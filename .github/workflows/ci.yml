@@ -19,6 +19,8 @@ jobs:
       - run: bun run build
       - name: dist is current
         run: git diff --exit-code -- dist theme.css
+      - run: bunx playwright install --with-deps chromium
+      - run: bunx playwright test
       - name: brand-neutral
         run: |
           n1=scri

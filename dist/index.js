@@ -502,16 +502,18 @@ var DropdownMenuSubContent = React.forwardRef(({ className, ...props }, ref) => 
   }
 ));
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
-var DropdownMenuContent = React.forwardRef(({ className, sideOffset = 4, ...props }, ref) => /* @__PURE__ */ jsx(DropdownMenuPrimitive.Portal, { children: /* @__PURE__ */ jsx(
+var DropdownMenuContent = React.forwardRef(({ className, sideOffset = 4, collisionPadding = 8, side = "bottom", ...props }, ref) => /* @__PURE__ */ jsx(DropdownMenuPrimitive.Portal, { children: /* @__PURE__ */ jsx(
   DropdownMenuPrimitive.Content,
   {
     ref,
+    ...props,
+    side,
     sideOffset,
+    collisionPadding,
     className: cn(
       "sh-dropdown-content z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
       className
-    ),
-    ...props
+    )
   }
 ) }));
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
@@ -710,7 +712,7 @@ function AppWechseln({
     /* @__PURE__ */ jsx(
       DropdownMenuContent,
       {
-        align: "end",
+        align: "start",
         className: "max-h-[min(70vh,32rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible",
         children: /* @__PURE__ */ jsx("ul", { className: "grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3", children: list.map((app) => {
           const href = appDeepLink(app, kontext, { ...urls, apps: list.concat(app) });
@@ -960,12 +962,12 @@ function Hauptmenue(props = {}) {
   const neuesManuskript = props.neuesManuskript ?? { mode: "organizer", returnHref: "" };
   const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage });
   const organizerHref = appDeepLink("organizer", kontext, { ...urls, apps });
-  return /* @__PURE__ */ jsxs("div", { className: cn("flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2", props.className), children: [
+  return /* @__PURE__ */ jsxs("div", { className: cn("sh-header", props.className), "data-shell-header": "", children: [
     includeBrand ? /* @__PURE__ */ jsxs(
       "a",
       {
         href: home,
-        className: "flex shrink-0 items-center gap-3",
+        className: "sh-brand",
         "aria-label": `${brandName} ${wordmark} \u2013 zur Homepage`.trim(),
         onClick: (e) => {
           if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

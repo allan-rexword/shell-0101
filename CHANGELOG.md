@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- Kopfzeile: Layout über `sh-header` / `sh-brand` / `sh-nav-*` in `@layer shell-chrome` (nach Host-Utilities), eine Zeile ab 64rem, darunter genau ein Hamburger.
+- Dropdowns: keine `transform: none` auf Popper-Content; Radix-Wrapper behält die Position. «App wechseln» mit `align="start"` und `collisionPadding`.
+- Playwright (Chromium) gegen einen Tailwind-v4-Host mit `theme.css` danach, Viewports 1920 / 1280 / 375.
+
 ## 1.0.2
 
 - `theme.css` liefert generische Utilities in `@layer components`, damit Host-Utilities/`lg:` gewinnen — unabhängig von der Import-Reihenfolge. Nav-Breakpoint (64rem) und Dropdown-Fade liegen in `shell-chrome.css` (`sh-nav-*`, `sh-dropdown-content` ohne transform).

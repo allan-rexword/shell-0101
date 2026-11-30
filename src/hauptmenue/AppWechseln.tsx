@@ -36,7 +36,7 @@ export function AppWechseln({
         <ChevronDown className="size-4 opacity-80" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
+        align="start"
         className="max-h-[min(70vh,32rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible"
       >
         <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">

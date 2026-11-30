@@ -75,13 +75,16 @@ describe("theme.css cascade vs host Tailwind", () => {
 
   test("package chrome owns the 64rem nav breakpoint and fade-only dropdown", () => {
     expect(chromeCss).toMatch(/@media \(min-width:\s*64rem\)/);
+    expect(chromeCss).toContain(".sh-header");
     expect(chromeCss).toContain(".sh-nav-desktop");
     expect(chromeCss).toContain(".sh-nav-toggle");
     expect(chromeCss).toContain(".sh-dropdown-content");
     expect(chromeCss).toMatch(/@keyframes sh-fade-in/);
-    expect(chromeCss).not.toMatch(/sh-fade-in[\s\S]*transform/);
+    expect(chromeCss).not.toMatch(/transform:\s*none/);
+    expect(chromeCss).not.toContain("data-radix-popper");
     expect(themeCss).toContain(".sh-nav-desktop");
     expect(themeCss).toContain(".sh-dropdown-content");
+    expect(themeCss).toContain("@layer shell-chrome");
   });
 
   test("generic .hidden from the package cannot sit in an unlayered sheet ahead of host responsive utilities", () => {
@@ -112,6 +115,7 @@ describe("theme.css cascade vs host Tailwind", () => {
         onLogout={() => {}}
       />,
     );
+    expect(html).toContain("sh-header");
     expect(html).toContain("sh-nav-desktop");
     expect(html).toContain("sh-nav-toggle");
     expect(html).toContain("data-nav-desktop");

@@ -106,6 +106,7 @@ test("Meine Apps uses a responsive grid without a desktop inner scrollbar class"
   const src = readFileSync(resolve(dir, "AppWechseln.tsx"), "utf8");
   expect(src).toContain("sm:grid-cols-2");
   expect(src).toContain("lg:grid-cols-3");
+  expect(src).toContain('align="start"');
   expect(src).toContain("sm:overflow-visible");
   expect(src).toContain("sm:max-h-none");
   expect(src).toContain("min-h-12");

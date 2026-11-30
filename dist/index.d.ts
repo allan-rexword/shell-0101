@@ -196,7 +196,7 @@ declare function openHomepage(href: string): Window | null;
 declare function appDeepLink(app: AppId | ShellApp, ctx?: AuftragKontext, cfg?: UrlConfig): string;
 declare function organizerUploadUrl(returnHref: string, cfg?: UrlConfig): string;
 
-declare function AppWechseln({ aktuelleApp, kontext, urls, link: Link, className, apps, }: {
+declare function AppWechseln({ aktuelleApp, kontext, urls, link: HostLink, className, apps, }: {
     aktuelleApp: AppId;
     kontext: AuftragKontext;
     urls: UrlConfig;

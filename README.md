@@ -83,7 +83,7 @@ Exportierte Konstanten (`KAUF_CHANNEL`, `STORAGE_KEY`, …) sind diese Defaults 
 
 ## Update
 
-Nach einem Git-Tag `v1.0.3` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
+Nach einem Git-Tag `v1.0.4` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
 
 ## Entwicklung
 

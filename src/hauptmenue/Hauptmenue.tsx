@@ -58,7 +58,8 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
   const brandName = props.brandName ?? cfg?.brand.name ?? wordmark;
   const logo = props.logo ?? cfg?.brand.logo;
   const logoSrc = props.logoSrc ?? (typeof logo === "string" ? logo : undefined);
-  const Link = props.link ?? cfg?.link ?? ((linkProps) => <a {...linkProps} />);
+  const hostLink = props.link ?? cfg?.link;
+  const Link = hostLink ?? (({ app: _app, caseId: _caseId, ...linkProps }) => <a {...linkProps} />);
   const onFahrplan = props.onFahrplan ?? (() => {});
   const kontoHref = props.kontoHref ?? cfg?.urls.kontoHref ?? "#";
   const shopHref = props.shopHref ?? cfg?.urls.shopHref ?? "#";
@@ -106,6 +107,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           kontext={kontext}
           urls={{ ...urls, apps }}
           Link={Link}
+          hostLink={hostLink}
           neuesManuskript={neuesManuskript}
           onFahrplan={onFahrplan}
           organizerHref={organizerHref}
@@ -134,6 +136,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
               kontext={kontext}
               urls={{ ...urls, apps }}
               Link={Link}
+              hostLink={hostLink}
               neuesManuskript={neuesManuskript}
               onFahrplan={onFahrplan}
               organizerHref={organizerHref}
@@ -162,6 +165,7 @@ function NavEintraege({
   kontext,
   urls,
   Link,
+  hostLink,
   neuesManuskript,
   onFahrplan,
   organizerHref,
@@ -182,6 +186,7 @@ function NavEintraege({
   kontext: AuftragKontext;
   urls: UrlConfig;
   Link: LinkFn;
+  hostLink: LinkFn | undefined;
   neuesManuskript: NeuesManuskript;
   onFahrplan: () => void;
   organizerHref: string;
@@ -211,7 +216,7 @@ function NavEintraege({
       case "neu":
         return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={urls} className={navCls} />;
       case "apps":
-        return <AppWechseln key={key} aktuelleApp={aktuelleApp} kontext={kontext} urls={urls} link={Link} apps={apps} />;
+        return <AppWechseln key={key} aktuelleApp={aktuelleApp} kontext={kontext} urls={urls} link={hostLink} apps={apps} />;
       case "fahrplan": {
         const enabled = Boolean(kontext.auftrag?.trim());
         return (

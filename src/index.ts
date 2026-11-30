@@ -34,6 +34,7 @@ export {
   fmtZeichen,
   guthabenNavHref,
   guthabenNavLabel,
+  guthabenStandKurz,
   hatAktivenTarif,
   hatKontoZahlen,
   kontoKaufLabel,

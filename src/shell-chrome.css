@@ -1,0 +1,66 @@
+/**
+ * Package chrome. Namespaced so host `.hidden` / `.lg:block` cannot steal
+ * display, regardless of whether theme.css loads before or after the host sheet.
+ * Desktop breakpoint matches Tailwind `lg` (64rem).
+ */
+nav.sh-nav-desktop {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: 1rem;
+  row-gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+button.sh-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+@media (min-width: 64rem) {
+  nav.sh-nav-desktop {
+    display: flex;
+    width: auto;
+  }
+  button.sh-nav-toggle {
+    display: none;
+  }
+}
+
+/* Opacity only: transform/zoom fights Radix Popper placement. */
+.sh-dropdown-content,
+.sh-dropdown-content[data-state] {
+  transform: none;
+}
+.sh-dropdown-content[data-state="open"] {
+  animation: sh-fade-in 120ms ease;
+}
+.sh-dropdown-content[data-state="closed"] {
+  animation: sh-fade-out 100ms ease;
+}
+@keyframes sh-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sh-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

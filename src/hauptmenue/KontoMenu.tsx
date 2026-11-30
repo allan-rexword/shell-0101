@@ -7,6 +7,8 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import {
+  guthabenNavLabel,
+  guthabenStandKurz,
   kontoKaufLabel,
   kontoTankView,
   type KontoSprache,
@@ -23,6 +25,7 @@ export {
   fmtZeichen,
   guthabenNavHref,
   guthabenNavLabel,
+  guthabenStandKurz,
   hatAktivenTarif,
   hatKontoZahlen,
   kontoKaufLabel,
@@ -67,8 +70,8 @@ export function TarifTank({
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache);
   const kaufHref = shopHref || kontoHref;
   return (
-    <div data-testid="tarif-tank" className="flex items-center gap-2 border-b border-border px-3 py-2.5">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <div data-testid="tarif-tank" className="border-b border-border px-3 py-2.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <a
           href={kontoHref}
           data-kauf-tab="tarif"
@@ -103,18 +106,6 @@ export function TarifTank({
           </a>
         ) : null}
       </div>
-      <span
-        role="img"
-        tabIndex={0}
-        title={view.tooltip}
-        aria-label={`${view.title}: ${view.tooltip}`}
-        data-tooltip={view.tooltip}
-        data-hint="info"
-        data-no-toggle
-        className="inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded-full align-middle text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40"
-      >
-        i
-      </span>
     </div>
   );
 }
@@ -142,6 +133,7 @@ export function KontoDropdown({
 }) {
   const kaufHref = shopHref || kontoHref;
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
+  const standKurz = guthabenStandKurz({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger data-nav-key="konto" className="inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary">
@@ -156,7 +148,16 @@ export function KontoDropdown({
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem asChild className={itemCls}>
-          <a href={kontoHref} data-kauf-tab="tarif" data-nav-guthaben="" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>Guthaben</a>
+          <a href={kontoHref} data-kauf-tab="tarif" data-nav-guthaben="" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span>{guthabenNavLabel(konto, status, sprache ?? "de")}</span>
+              {standKurz ? (
+                <span data-konto-stand="" className="text-xs font-normal text-muted-foreground">
+                  {standKurz}
+                </span>
+              ) : null}
+            </span>
+          </a>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={itemCls}>
           <a href={kontoHref} data-kauf-tab="tarif" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>Tarif & Zeichen</a>

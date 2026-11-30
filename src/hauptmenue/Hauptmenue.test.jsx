@@ -1,7 +1,8 @@
 import { expect, test, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Hauptmenue } from "./Hauptmenue";
-import { kaufNavClick } from "./KontoMenu";
+import { kaufNavClick, TarifTank } from "./KontoMenu";
+import { fmtZeichen, guthabenStandKurz } from "./konto-stand";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,23 +67,39 @@ test("onPdfUpload appears as PDF-as-text next to the upload action", () => {
   expect(src).toContain("neu.onPdfUpload");
 });
 
-test("Guthaben sits between Fahrplan and Konto for signed-in users", () => {
+function desktopNav(html) {
+  return html.match(/<nav[^>]*data-nav-desktop[\s\S]*?<\/nav>/)?.[0] ?? html;
+}
+
+test("signed-in bar has no top-level Guthaben entry", () => {
   const html = renderToStaticMarkup(
-    <Hauptmenue {...base} auth="user" konto={{ zeichenGesamt: 10, paketZeichen: 10 }} tankStatus="kein_tarif" />,
+    <Hauptmenue {...base} auth="user" konto={{ zeichenGesamt: 6900549, paketZeichen: 6900549 }} tankStatus="werte" />,
   );
-  const keys = [...html.matchAll(/data-nav-key="([^"]+)"/g)].map((m) => m[1]);
-  expect(keys).toEqual(["organizer", "neu", "apps", "fahrplan", "guthaben", "konto"]);
-  expect(html).toMatch(/data-nav-key="guthaben"[^>]*data-kauf-tab="tarif"/);
-  expect(html).toContain("Guthaben: 10 Zeichen");
-  expect(html).toMatch(/href="\/k"[^>]*data-nav-key="guthaben"/);
-  const zero = renderToStaticMarkup(
-    <Hauptmenue {...base} auth="user" konto={{ zeichenGesamt: 0, paketZeichen: 0 }} tankStatus="kein_tarif" />,
-  );
-  expect(zero).toMatch(/href="\/s"[^>]*data-nav-key="guthaben"/);
-  expect(zero).toContain("Guthaben: 0 Zeichen");
+  const keys = [...desktopNav(html).matchAll(/data-nav-key="([^"]+)"/g)].map((m) => m[1]);
+  expect(keys).toEqual(["organizer", "neu", "apps", "fahrplan", "konto"]);
+  expect(desktopNav(html)).not.toContain('data-nav-key="guthaben"');
+  expect(html).not.toContain('data-nav-key="guthaben"');
   expect(renderToStaticMarkup(<Hauptmenue {...base} auth="guest" />)).not.toContain('data-nav-key="guthaben"');
   const menu = readFileSync(resolve(dir, "KontoMenu.tsx"), "utf8");
-  expect(menu).toContain(">Guthaben<");
+  expect(menu).toContain("data-nav-guthaben");
+});
+
+test("Konto submenu shows the character count on Guthaben and has no i-hint", () => {
+  const konto = { zeichenGesamt: 6900549, paketZeichen: 6900549 };
+  const tank = renderToStaticMarkup(
+    <TarifTank tarif={null} konto={konto} kontoHref="/k" shopHref="/s" status="werte" sprache="de" />,
+  );
+  expect(tank).toContain(`${fmtZeichen(6900549, "de")} Zeichen verfügbar`);
+  expect(tank).not.toContain('data-hint="info"');
+  expect(tank).not.toMatch(/>i</);
+  const src = readFileSync(resolve(dir, "KontoMenu.tsx"), "utf8");
+  expect(src).toContain("data-nav-guthaben");
+  expect(src).toContain("data-konto-stand");
+  expect(src).toContain("guthabenStandKurz");
+  expect(src).not.toContain("data-hint");
+  expect(guthabenStandKurz(konto, "werte", "de")).toBe(`${fmtZeichen(6900549, "de")} Zeichen`);
+  expect(guthabenStandKurz(konto, "werte", "de")).toMatch(/\d/);
+  expect(guthabenStandKurz(konto, "werte", "de")).toMatch(/Zeichen/);
 });
 
 test("Meine Apps uses a responsive grid without a desktop inner scrollbar class", () => {

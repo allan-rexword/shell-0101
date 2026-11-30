@@ -5,6 +5,7 @@ import {
   fmtZeichen,
   guthabenNavHref,
   guthabenNavLabel,
+  guthabenStandKurz,
   kontoKaufLabel,
   kontoTankTooltip,
   kontoTankView,
@@ -163,14 +164,17 @@ describe("konto tank without a plan", () => {
     expect(kontoTankView(stand).title).toBe("10 Zeichen verfügbar");
   });
 
-  it("labels the Guthaben entry from the same available count", () => {
+  it("keeps Guthaben as a submenu label and puts the count in guthabenStandKurz", () => {
     const zehn = readKontoStand(session1724);
-    expect(guthabenNavLabel(zehn, "kein_tarif")).toBe("Guthaben: 10 Zeichen");
+    expect(guthabenNavLabel(zehn, "kein_tarif")).toBe("Guthaben");
+    expect(guthabenStandKurz(zehn, "kein_tarif")).toBe("10 Zeichen");
     expect(guthabenNavHref(zehn, "kein_tarif", "/k", "/s")).toBe("/k");
     const zero = readKontoStand(sessionZero);
-    expect(guthabenNavLabel(zero, "kein_tarif")).toBe("Guthaben: 0 Zeichen");
+    expect(guthabenStandKurz(zero, "kein_tarif")).toBe("0 Zeichen");
     expect(guthabenNavHref(zero, "kein_tarif", "/k", "/s")).toBe("/s");
-    expect(guthabenNavLabel(readKontoStand(sessionHobbyFlat), "werte")).toBe("Guthaben: unbegrenzt");
+    expect(guthabenStandKurz(readKontoStand(sessionHobbyFlat), "werte")).toBe("unbegrenzt");
+    expect(guthabenNavLabel(zehn, "werte", "en")).toBe("Balance");
+    expect(guthabenStandKurz(zehn, "werte", "en")).toBe("10 characters");
   });
 
   it("shows 10 available characters without a plan in the account title", () => {
@@ -195,6 +199,8 @@ describe("konto tank without a plan", () => {
     expect(view.title).toBe("10 Zeichen verfügbar");
     expect(view.title.toLowerCase()).not.toContain("unbegrenzt");
     expect(view.extra).not.toBe("unbegrenzt");
-    expect(guthabenNavLabel(stand, "werte")).not.toMatch(/unbegrenzt/i);
+    expect(guthabenNavLabel(stand, "werte")).toBe("Guthaben");
+    expect(guthabenStandKurz(stand, "werte")).toBe("10 Zeichen");
+    expect(guthabenStandKurz(stand, "werte")).not.toMatch(/unbegrenzt/i);
   });
 });

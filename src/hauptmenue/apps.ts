@@ -1,7 +1,7 @@
 import { getResolvedShellConfig } from "../runtime";
-import type { AppId, AuftragKontext, ShellApp } from "../config";
+import type { AppId, AuftragKontext, ResolvedShellApp, ShellApp } from "../config";
 
-export type { AppId, AuftragKontext, ShellApp };
+export type { AppId, AuftragKontext, ResolvedShellApp, ShellApp };
 export type AppIconId = string;
 export type AppKatalogEintrag = ShellApp;
 

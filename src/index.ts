@@ -2,19 +2,33 @@ export { ShellProvider, useShell, useOptionalShell, type ShellContextValue } fro
 export type {
   AppId,
   AuftragKontext,
+  EnvBoundUrl,
   LinkFn,
   LinkProps,
+  ResolvedShellApp,
   ResolvedShellConfig,
+  ResolvedShellUrls,
   ShellApi,
   ShellApp,
   ShellBrand,
   ShellConfig,
   ShellConsent,
   ShellEndpoints,
+  ShellEnv,
   ShellStorageKeys,
   ShellUrls,
 } from "./config";
-export { DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, resolveShellConfig } from "./config";
+export {
+  DEFAULT_ENDPOINTS,
+  DEFAULT_ENV_PARAM,
+  DEFAULT_STORAGE_KEYS,
+  defaultPreviewHost,
+  resolveAppHref,
+  resolveEnvUrl,
+  resolveApps,
+  resolveShellConfig,
+  resolveShellEnv,
+} from "./config";
 export { cn } from "./lib/cn";
 
 export {
@@ -28,6 +42,7 @@ export {
   navOrder,
   findApp,
   appDeepLink,
+  fahrplanZielHref,
   homepageUrl,
   openHomepage,
   organizerUploadUrl,

@@ -35,11 +35,27 @@ export function appDeepLink(app: AppId | ShellApp, ctx: AuftragKontext = {}, cfg
   const entry = typeof app === "string" ? findApp(app, cfg.apps) : app;
   if (!entry) return "";
   if (entry.deepLink) return entry.deepLink(ctx);
+  const href = entry.href ?? "";
+  if (!href) return "";
   const id = (ctx.auftrag ?? "").trim();
-  if (entry.href.includes("{id}")) {
-    return entry.href.replaceAll("{id}", id ? encodeURIComponent(id) : "");
+  if (href.includes("{id}")) {
+    return href.replaceAll("{id}", id ? encodeURIComponent(id) : "");
   }
-  return entry.href;
+  return href;
+}
+
+/** Fahrplan-Ziel: `app` über denselben Katalog wie App-Wechsel, sonst `href`. */
+export function fahrplanZielHref(
+  link: { app?: string; href?: string } | null | undefined,
+  ctx: AuftragKontext = {},
+  cfg: UrlConfig = {},
+): string {
+  const appId = link?.app?.trim();
+  if (appId) {
+    const fromCatalog = appDeepLink(appId, ctx, cfg);
+    if (fromCatalog) return fromCatalog;
+  }
+  return link?.href?.trim() ?? "";
 }
 
 export function organizerUploadUrl(returnHref: string, cfg: UrlConfig = {}): string {

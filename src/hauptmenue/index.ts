@@ -1,4 +1,4 @@
-export { menueApps, navOrder, catalog, findApp, type AppId, type AppIconId, type AppKatalogEintrag, type AuftragKontext, type NavKey, type ShellApp } from "./apps";
+export { menueApps, navOrder, catalog, findApp, type AppId, type AppIconId, type AppKatalogEintrag, type AuftragKontext, type NavKey, type ResolvedShellApp, type ShellApp } from "./apps";
 export { AppWechseln } from "./AppWechseln";
 export { AppGlyph } from "./glyphs";
 export { Hauptmenue, type HauptmenueAuth, type HauptmenueProps, type NeuesManuskript } from "./Hauptmenue";
@@ -28,4 +28,4 @@ export {
   type Tarif,
   type TankStatus,
 } from "./KontoMenu";
-export { appDeepLink, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";
+export { appDeepLink, fahrplanZielHref, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";

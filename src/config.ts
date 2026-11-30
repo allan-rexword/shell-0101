@@ -1,4 +1,16 @@
 import type { ComponentProps, ReactNode } from "react";
+import {
+  DEFAULT_ENV_PARAM,
+  defaultPreviewHost,
+  resolveAppHref,
+  resolveEnvUrl,
+  resolveShellEnv,
+  type EnvBoundUrl,
+  type ShellEnv,
+} from "./env";
+
+export type { EnvBoundUrl, ShellEnv } from "./env";
+export { DEFAULT_ENV_PARAM, defaultPreviewHost, resolveAppHref, resolveEnvUrl, resolveShellEnv } from "./env";
 
 export type AppId = string;
 
@@ -10,12 +22,16 @@ export type AuftragKontext = {
 export type ShellApp = {
   id: AppId;
   label: string;
-  href: string;
+  href?: string;
+  previewHref?: string;
+  liveHref?: string;
   claim?: string;
   icon?: string | ReactNode;
   optional?: boolean;
   deepLink?: (ctx: AuftragKontext) => string;
 };
+
+export type ResolvedShellApp = ShellApp & { href: string };
 
 export type ShellBrand = {
   name: string;
@@ -24,6 +40,19 @@ export type ShellBrand = {
 };
 
 export type ShellUrls = {
+  kontoHref: EnvBoundUrl;
+  shopHref: EnvBoundUrl;
+  loginHref: EnvBoundUrl;
+  preiseHref: EnvBoundUrl;
+  homepage?: EnvBoundUrl;
+  homepageTab?: string;
+  organizerHref?: EnvBoundUrl;
+  uploadHref?: EnvBoundUrl;
+  /** Hostname whose Woo catalog uses `wooIdStage`. Hosts pass this; the package has no built-in shop hosts. */
+  shopStageHostname?: string;
+};
+
+export type ResolvedShellUrls = {
   kontoHref: string;
   shopHref: string;
   loginHref: string;
@@ -32,7 +61,6 @@ export type ShellUrls = {
   homepageTab?: string;
   organizerHref?: string;
   uploadHref?: string;
-  /** Hostname whose Woo catalog uses `wooIdStage`. Hosts pass this; the package has no built-in shop hosts. */
   shopStageHostname?: string;
 };
 
@@ -62,6 +90,7 @@ export type ShellStorageKeys = {
   pendingAktion: string;
   simZeichen: string;
   simKauf: string;
+  envMode: string;
 };
 
 export type ShellConsent = {
@@ -90,13 +119,17 @@ export type ShellConfig = {
   onKaufHref?: (href: string) => boolean;
   link?: LinkFn;
   previewHost?: (hostname: string) => boolean;
+  extraPreviewHosts?: readonly string[];
+  envParam?: string;
+  /** Pin preview/live. When omitted, `resolveShellEnv` runs (SSR without hostname → live). */
+  env?: ShellEnv;
 };
 
 export type ResolvedShellConfig = {
   brand: ShellBrand;
-  apps: ShellApp[];
+  apps: ResolvedShellApp[];
   aktuelleApp: AppId;
-  urls: Required<Pick<ShellUrls, "kontoHref" | "shopHref" | "loginHref" | "preiseHref">> & ShellUrls;
+  urls: ResolvedShellUrls;
   api: ShellApi;
   endpoints: ShellEndpoints;
   storageKeys: ShellStorageKeys;
@@ -105,6 +138,9 @@ export type ResolvedShellConfig = {
   onKaufHref?: (href: string) => boolean;
   link?: LinkFn;
   previewHost: (hostname: string) => boolean;
+  extraPreviewHosts: readonly string[];
+  envParam: string;
+  env: ShellEnv;
 };
 
 export const DEFAULT_STORAGE_KEYS: ShellStorageKeys = {
@@ -126,6 +162,7 @@ export const DEFAULT_STORAGE_KEYS: ShellStorageKeys = {
   pendingAktion: "shell:pending-aktion",
   simZeichen: "shell:sim_zeichen",
   simKauf: "shell:sim_kauf",
+  envMode: "shell:env",
 };
 
 export const DEFAULT_ENDPOINTS: ShellEndpoints = {
@@ -133,17 +170,74 @@ export const DEFAULT_ENDPOINTS: ShellEndpoints = {
   fahrplan: (id) => `/faelle/${encodeURIComponent(id)}/prozess`,
 };
 
-export function defaultPreviewHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
-  return h === "localhost" || h === "127.0.0.1" || /\.(local|localhost|test)$/.test(h);
+function requiredUrl(value: EnvBoundUrl | undefined, env: ShellEnv): string {
+  return resolveEnvUrl(value, env) ?? "";
+}
+
+function optionalUrl(value: EnvBoundUrl | undefined, env: ShellEnv): string | undefined {
+  return resolveEnvUrl(value, env);
+}
+
+export function resolveApps(apps: readonly ShellApp[] | undefined, env: ShellEnv): ResolvedShellApp[] {
+  const out: ResolvedShellApp[] = [];
+  for (const app of apps ?? []) {
+    const href = resolveAppHref(app, env);
+    if (!href) continue;
+    out.push({ ...app, href });
+  }
+  return out;
+}
+
+function resolveUrls(urls: ShellUrls, env: ShellEnv): ResolvedShellUrls {
+  const homepage = optionalUrl(urls.homepage, env);
+  const organizerHref = optionalUrl(urls.organizerHref, env);
+  const uploadHref = optionalUrl(urls.uploadHref, env);
+  return {
+    kontoHref: requiredUrl(urls.kontoHref, env),
+    shopHref: requiredUrl(urls.shopHref, env),
+    loginHref: requiredUrl(urls.loginHref, env),
+    preiseHref: requiredUrl(urls.preiseHref, env),
+    homepageTab: urls.homepageTab,
+    shopStageHostname: urls.shopStageHostname,
+    ...(homepage ? { homepage } : {}),
+    ...(organizerHref ? { organizerHref } : {}),
+    ...(uploadHref ? { uploadHref } : {}),
+  };
+}
+
+function browserEnvInput(config: ShellConfig): { hostname?: string; search?: string; storedMode?: string | null } {
+  if (typeof window === "undefined") return {};
+  let storedMode: string | null | undefined;
+  try {
+    const key = config.storageKeys?.envMode ?? DEFAULT_STORAGE_KEYS.envMode;
+    storedMode = window.localStorage?.getItem(key) ?? null;
+  } catch {
+    storedMode = undefined;
+  }
+  return {
+    hostname: window.location?.hostname,
+    search: window.location?.search,
+    storedMode,
+  };
 }
 
 export function resolveShellConfig(config: ShellConfig): ResolvedShellConfig {
+  const previewHost = config.previewHost ?? defaultPreviewHost;
+  const extraPreviewHosts = config.extraPreviewHosts ?? [];
+  const envParam = config.envParam ?? DEFAULT_ENV_PARAM;
+  const env =
+    config.env ??
+    resolveShellEnv({
+      ...browserEnvInput(config),
+      isPreviewHost: previewHost,
+      extraPreviewHosts,
+      envParam,
+    });
   return {
     brand: config.brand,
-    apps: config.apps ?? [],
+    apps: resolveApps(config.apps, env),
     aktuelleApp: config.aktuelleApp ?? "",
-    urls: { ...config.urls },
+    urls: resolveUrls(config.urls, env),
     api: config.api,
     endpoints: {
       session: config.endpoints?.session ?? DEFAULT_ENDPOINTS.session,
@@ -154,6 +248,9 @@ export function resolveShellConfig(config: ShellConfig): ResolvedShellConfig {
     onLogout: config.onLogout,
     onKaufHref: config.onKaufHref,
     link: config.link,
-    previewHost: config.previewHost ?? defaultPreviewHost,
+    previewHost,
+    extraPreviewHosts,
+    envParam,
+    env,
   };
 }

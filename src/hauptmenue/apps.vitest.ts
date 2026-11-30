@@ -3,7 +3,7 @@ import { resolveShellConfig } from "../config";
 import { setResolvedShellConfig } from "../runtime";
 import { FIXTURE_APPS, testShellConfig } from "../test/fixture-apps";
 import { menueApps, navOrder } from "./apps";
-import { appDeepLink, homepageUrl, organizerUploadUrl } from "./urls";
+import { appDeepLink, fahrplanZielHref, homepageUrl, organizerUploadUrl } from "./urls";
 
 describe("hauptmenue catalog", () => {
   it("never lists the current app", () => {
@@ -39,5 +39,43 @@ describe("hauptmenue catalog", () => {
     expect(homepageUrl()).toBe("https://www.example");
     expect(organizerUploadUrl("https://app.example/intern?fall=1", { apps: FIXTURE_APPS })).toContain("upload=1");
     expect(organizerUploadUrl("https://app.example/intern?fall=1", { apps: FIXTURE_APPS })).toContain("rueckkehr=");
+  });
+
+  it("builds Fahrplan and app-switch deep links from the resolved catalog", () => {
+    const apps = resolveShellConfig(
+      testShellConfig({
+        env: "preview",
+        apps: [
+          {
+            id: "layout",
+            label: "Layout",
+            previewHref: "https://layout-preview.example/buch/{id}",
+            liveHref: "https://layout.example/buch/{id}",
+          },
+        ],
+      }),
+    ).apps;
+    expect(appDeepLink("layout", { auftrag: "12" }, { apps })).toBe("https://layout-preview.example/buch/12");
+    expect(fahrplanZielHref({ app: "layout" }, { auftrag: "12" }, { apps })).toBe(
+      "https://layout-preview.example/buch/12",
+    );
+
+    const liveApps = resolveShellConfig(
+      testShellConfig({
+        env: "live",
+        apps: [
+          {
+            id: "layout",
+            label: "Layout",
+            previewHref: "https://layout-preview.example/buch/{id}",
+            liveHref: "https://layout.example/buch/{id}",
+          },
+        ],
+      }),
+    ).apps;
+    expect(appDeepLink("layout", { auftrag: "12" }, { apps: liveApps })).toBe("https://layout.example/buch/12");
+    expect(fahrplanZielHref({ app: "missing", href: "https://fallback.example/x" }, {}, { apps: liveApps })).toBe(
+      "https://fallback.example/x",
+    );
   });
 });

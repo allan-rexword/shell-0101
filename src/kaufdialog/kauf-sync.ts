@@ -1,6 +1,9 @@
-export const KAUF_CHANNEL = "shell:kauf";
-export const KAUF_STORAGE_KEY = "shell:kauf-rueckkehr";
-export const KAUF_MESSAGE_TYPE = "shell:kauf-rueckkehr";
+import { DEFAULT_STORAGE_KEYS } from "../config";
+import { keys } from "../runtime";
+
+export const KAUF_CHANNEL = DEFAULT_STORAGE_KEYS.kaufChannel;
+export const KAUF_STORAGE_KEY = DEFAULT_STORAGE_KEYS.kaufStorage;
+export const KAUF_MESSAGE_TYPE = DEFAULT_STORAGE_KEYS.kaufMessageType;
 
 export type KaufRueckkehrNotice = { ts: number; aktion?: string; type?: string };
 
@@ -33,7 +36,7 @@ export function kaufMessageTrusted(origin: string, selfOrigin = typeof window ==
 export function parseKaufRueckkehrNotice(data: unknown): KaufRueckkehrNotice | null {
   if (!data || typeof data !== "object") return null;
   const notice = data as KaufRueckkehrNotice;
-  if (notice.type !== KAUF_MESSAGE_TYPE || typeof notice.ts !== "number") return null;
+  if (notice.type !== keys().kaufMessageType || typeof notice.ts !== "number") return null;
   return notice;
 }
 
@@ -43,16 +46,16 @@ export function kaufNoticeFromMessage(origin: string, data: unknown, selfOrigin?
 }
 
 export function announceKaufRueckkehr(aktion?: string): KaufRueckkehrNotice {
-  const notice: KaufRueckkehrNotice = { ts: Date.now(), type: KAUF_MESSAGE_TYPE, ...(aktion ? { aktion } : {}) };
+  const notice: KaufRueckkehrNotice = { ts: Date.now(), type: keys().kaufMessageType, ...(aktion ? { aktion } : {}) };
   try {
-    const channel = new BroadcastChannel(KAUF_CHANNEL);
+    const channel = new BroadcastChannel(keys().kaufChannel);
     channel.postMessage(notice);
     channel.close();
   } catch {
     /* BroadcastChannel is optional; localStorage still wakes other tabs. */
   }
   try {
-    window.localStorage.setItem(KAUF_STORAGE_KEY, JSON.stringify(notice));
+    window.localStorage.setItem(keys().kaufStorage, JSON.stringify(notice));
   } catch {
     /* Optional storage. */
   }
@@ -72,7 +75,7 @@ export function announceKaufRueckkehr(aktion?: string): KaufRueckkehrNotice {
 export function subscribeKaufRueckkehr(onNotice: (notice: KaufRueckkehrNotice) => void): () => void {
   let channel: BroadcastChannel | undefined;
   try {
-    channel = new BroadcastChannel(KAUF_CHANNEL);
+    channel = new BroadcastChannel(keys().kaufChannel);
     channel.onmessage = (event) => {
       const notice = parseKaufRueckkehrNotice(event.data);
       if (notice) onNotice(notice);
@@ -81,7 +84,7 @@ export function subscribeKaufRueckkehr(onNotice: (notice: KaufRueckkehrNotice) =
     channel = undefined;
   }
   const storage = (event: StorageEvent) => {
-    if (event.key !== KAUF_STORAGE_KEY || !event.newValue) return;
+    if (event.key !== keys().kaufStorage || !event.newValue) return;
     try {
       const notice = parseKaufRueckkehrNotice(JSON.parse(event.newValue));
       if (notice) onNotice(notice);

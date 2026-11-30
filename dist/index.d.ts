@@ -331,6 +331,16 @@ declare function FahrplanPanel({ open, onOpenChange, orderId, fetchFahrplan, lin
 declare function parseFahrplan(raw: unknown, fallbackOrderId?: string): FahrplanDokument | null;
 declare function statusLabel(status: FahrplanStatus): string;
 
+/** Reine Document-Flat-Vertragstypen und toleranten Parser; keine React- oder API-Abhängigkeit. */
+type DocumentFlatStatus = {
+    aktiv: boolean;
+    ausgeschoepft: boolean;
+    zeichen_gesamt: number | null;
+    zeichen_verbraucht: number | null;
+    zeichen_uebrig: number | null;
+    guthaben: number;
+    kann_aktivieren: boolean;
+};
 type DocumentFlatInput = {
     aktiv: boolean;
     ausgeschoepft?: boolean | undefined;
@@ -338,6 +348,16 @@ type DocumentFlatInput = {
     guthaben?: number | undefined;
     kannAktivieren?: boolean | undefined;
 };
+type DocumentFlatKonto = {
+    guthaben: number;
+    produkt_id?: number | undefined;
+    quelle?: string | undefined;
+};
+/** Fehlende oder falsch typisierte Felder erzeugen niemals Guthaben oder eine aktive Flat. */
+declare function normalizeDocumentFlatStatus(raw: unknown): DocumentFlatStatus | undefined;
+declare function documentFlatInput(status?: DocumentFlatStatus | undefined, legacyAktiv?: boolean): DocumentFlatInput;
+/** /session document_flat hat Vorrang; alte optionale Felder bleiben nur als Fallback lesbar. */
+declare function readDocumentFlatKonto(raw: unknown): DocumentFlatKonto;
 
 /** Öffentliche, Organizer-unabhängige Produktdarstellung für Kaufdialog und Kasse. */
 type KaufProdukt = {
@@ -425,6 +445,59 @@ declare function oeffneCheckoutTab(url: string, reserviert?: Window | null): boo
 /** Checkout always navigates a fresh tab, never reuses a stale named cart or this window. */
 declare function oeffneKasse(option: KaufOption, shopOrigin: string, waehrung: string, onClose: () => void, onPurchaseStarted?: (url: string, option: KaufOption) => void, rueckkehr?: string, reserviert?: Window | null): boolean;
 
+type FallBestandEintrag = {
+    id: string;
+    document_flat?: boolean | undefined;
+    document_flat_status?: DocumentFlatStatus | undefined;
+};
+/** Organizer-Anbindung injiziert Fallaktualisierung; das Modul selbst kennt keinen API-Client. */
+declare function KaufBestandProvider({ cases, refreshCase, children }: {
+    cases: readonly FallBestandEintrag[];
+    refreshCase?: ((caseId: string) => void | Promise<unknown>) | undefined;
+    children: ReactNode;
+}): react.JSX.Element;
+declare function useFallDocumentFlatStatus(caseId?: string): DocumentFlatInput;
+/** Kompatibler boolescher Zugriff für ältere Anzeigen; Karte 3 nutzt den vollständigen Status. */
+declare function useFallDocumentFlat(caseId?: string): boolean;
+declare function useKaufBestandActions(): {
+    setStatus: (caseId: string, status: DocumentFlatStatus) => void;
+    refreshCase: ((caseId: string) => void | Promise<unknown>) | undefined;
+};
+
+type DocumentFlatRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
+
+type KaufSessionBestand = {
+    aktuellerTarif?: string | undefined;
+    documentFlatGuthaben: number;
+    documentFlatProduktId?: number | undefined;
+    simuliert?: boolean | undefined;
+    /** Remaining characters from GET /session; used as the checkout-return baseline. */
+    zeichenUebrig?: number | undefined;
+    /** Pack characters from GET /session `paket_zeichen`. */
+    paketZeichen?: number | undefined;
+};
+/** The existing app client retains session, credentials, environment and error handling. */
+type KaufDialogAdapter = {
+    request: DocumentFlatRequest;
+    bestand: KaufSessionBestand;
+    shopOrigin: string;
+    preiseUrl: string;
+    refreshSession: () => void | Promise<unknown>;
+    rueckkehrUrl?: ((aktion?: string) => string | undefined) | undefined;
+    onDocumentFlatActivated?: ((caseId: string) => void | Promise<unknown>) | undefined;
+    onPurchaseStarted?: ((url: string, option: KaufOption) => void) | undefined;
+    onClose?: (() => void) | undefined;
+    tracking?: ((event: "purchase_started" | "document_flat_activated", data: {
+        caseId?: string | undefined;
+    }) => void) | undefined;
+};
+declare const createKaufDialogAdapter: (adapter: KaufDialogAdapter) => KaufDialogAdapter;
+declare function KaufDialogProvider({ adapter, children }: {
+    adapter: KaufDialogAdapter;
+    children: ReactNode;
+}): react.JSX.Element;
+declare function useKaufDialogAdapter(): KaufDialogAdapter;
+
 type PaketKaufDialogProps = Pick<KaufDialogProps, "aktion" | "geschaetzt" | "waehrung" | "returnFocus" | "onClose"> & {
     caseId?: string | undefined;
     /** Identifies the caller; the package never starts this action (including xray). */
@@ -441,6 +514,9 @@ type PaketKaufDialogProps = Pick<KaufDialogProps, "aktion" | "geschaetzt" | "wae
 /** Complete reusable orchestration. Apps supply only their existing session client and callbacks. */
 declare function PaketKaufDialog({ caseId, full_chars, available_chars, missing_chars, availableIncludesDocumentFlat, onRefresh, onClose, verbuchungPending, ...props }: PaketKaufDialogProps): react.JSX.Element;
 
+/** Checkout returns to a closer page on this origin, never a second editor tab. */
+declare function rueckkehrUrl(href?: string, aktion?: string): string | undefined;
+
 type KaufVerbuchung = "idle" | "pending" | "booked" | "timeout";
 /** A return marker is a refresh hint, never proof of payment or permission to start. */
 declare function useKaufRueckkehr(opts?: {
@@ -451,6 +527,20 @@ declare function useKaufRueckkehr(opts?: {
     verbuchung: KaufVerbuchung;
 };
 
+declare const KAUF_CHANNEL: string;
+declare const KAUF_STORAGE_KEY: string;
+declare const KAUF_MESSAGE_TYPE: string;
+type KaufRueckkehrNotice = {
+    ts: number;
+    aktion?: string;
+    type?: string;
+};
+declare function kaufRueckkehrHref(origin: string, aktion?: string): string | undefined;
+declare function announceKaufRueckkehr(aktion?: string): KaufRueckkehrNotice;
+declare function subscribeKaufRueckkehr(onNotice: (notice: KaufRueckkehrNotice) => void): () => void;
+/** Script-opened checkout tabs can close themselves; otherwise the reader closes the window. */
+declare function closeCheckoutTab(): boolean;
+
 type ConsentState = {
     statistik: boolean;
     marketing: boolean;
@@ -458,6 +548,13 @@ type ConsentState = {
     version: number;
 };
 type Consent = "1" | "0" | null;
+declare const STORAGE_KEY: string;
+declare const CONSENT_EVENT: string;
+declare const CONSENT_OPEN_EVENT: string;
+declare const LEGACY_CONSENT_KEY = "matomo_consent";
+declare const LEGACY_CONSENT_COOKIE = "matomo_consent";
+declare function privacySignal(): boolean;
+declare function withConsentQuery(href: string, state?: ConsentState | null): string;
 declare function ladeConsent(): ConsentState | null;
 declare function speichereConsent(auswahl: {
     statistik: boolean;
@@ -504,6 +601,10 @@ declare function trackEvent(category: string, action: string, name?: string, val
 declare function trackFunnel(action: string, name?: string, value?: number): void;
 declare function trackFunnelOnce(action: string, name?: string, value?: number): void;
 
+/** Banner stays through the click that dismisses it, so that click cannot land on a link underneath. */
+declare const CONSENT_DISMISS_HOLD_MS = 450;
+/** Above typical preview badges (`z-index: 1000000`). */
+declare const CONSENT_BANNER_CLASS = "no-print pointer-events-auto fixed inset-x-3 bottom-3 z-[1000001] md:inset-x-auto md:left-5 md:bottom-5 md:max-w-md";
 declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, privacyHref, PrivacyLink, onPageHref, }: TrackingOptions & {
     privacyHref?: string;
     PrivacyLink?: (props: {
@@ -512,5 +613,6 @@ declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, priv
     }) => ReactNode;
     onPageHref?: string;
 }): react.JSX.Element | null;
+declare function trackProdukteOnce(pathname: string): void;
 
-export { AppGlyph, type AppId, AppWechseln, type AuftragKontext, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, type KaufAktion, KaufDialog, type KaufDialogProps, KontoDropdown, type KontoSprache, type KontoStand, type LinkFn, type LinkProps$1 as LinkProps, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellConfig, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, appDeepLink, applyTrackingConsent, catalog, cn, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, readConsent, readKontoStand, readKontoTarif, resolveShellConfig, speichereConsent, statusLabel, tankPercent, tankTooltip, uiSprache, useKaufRueckkehr, useOptionalShell, useShell, writeConsent };
+export { AppGlyph, type AppId, AppWechseln, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellConfig, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, documentFlatInput, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveShellConfig, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };

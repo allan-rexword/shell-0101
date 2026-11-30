@@ -1,3 +1,5 @@
+import { keys } from "../runtime";
+
 export type KontoSprache = "de" | "en" | "fr";
 
 export type Tarif = {
@@ -36,7 +38,6 @@ export type KontoTankView = {
 };
 
 const LOCALE: Record<KontoSprache, string> = { de: "de-DE", en: "en-US", fr: "fr-FR" };
-const DEFAULT_LANG_KEY = "shell:lang";
 
 const TEXT = {
   de: {
@@ -140,7 +141,7 @@ function validSprache(v: string): v is KontoSprache {
 }
 
 /** UI language: `?lang=`, then stored explicit choice (`storageKeys.lang`), otherwise `"de"`. Never `navigator.languages`. */
-export function uiSprache(storageKey: string = DEFAULT_LANG_KEY): KontoSprache {
+export function uiSprache(storageKey: string = keys().lang): KontoSprache {
   if (typeof window === "undefined") return "de";
   try {
     const param = new URLSearchParams(window.location.search).get("lang") || "";

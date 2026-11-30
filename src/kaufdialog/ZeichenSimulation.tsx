@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { resolveZeichenSimulation, resolveKaufSimulation, previewSimulationHost, KAUF_SIMULATION_KEY, ZEICHEN_SIMULATION_KEY, type KaufSimulation } from "./simulation";
+import { keys } from "../runtime";
+import { resolveZeichenSimulation, resolveKaufSimulation, previewSimulationHost, type KaufSimulation } from "./simulation";
 
 const ZeichenSimulationContext = createContext<number | null>(null);
 const KaufSimulationContext = createContext<KaufSimulation>({});
@@ -13,20 +14,20 @@ export function ZeichenSimulationProvider({ children }: { children: ReactNode })
   const [kauf, setKauf] = useState<KaufSimulation>({});
   useEffect(() => {
     let stored: string | null = null;
-    try { stored = window.sessionStorage.getItem(ZEICHEN_SIMULATION_KEY); } catch { /* Optionaler Speicher. */ }
+    try { stored = window.sessionStorage.getItem(keys().simZeichen); } catch { /* Optionaler Speicher. */ }
     const entscheid = resolveZeichenSimulation({ hostname: window.location.hostname, search: window.location.search, stored });
     try {
-      if (entscheid.loeschen) window.sessionStorage.removeItem(ZEICHEN_SIMULATION_KEY);
-      if (entscheid.speichern !== undefined) window.sessionStorage.setItem(ZEICHEN_SIMULATION_KEY, String(entscheid.speichern));
+      if (entscheid.loeschen) window.sessionStorage.removeItem(keys().simZeichen);
+      if (entscheid.speichern !== undefined) window.sessionStorage.setItem(keys().simZeichen, String(entscheid.speichern));
     } catch { /* Die Simulation funktioniert auch ohne Speicher für diese Seite. */ }
     setWert(entscheid.wert);
     let kaufStored: string | null = null;
-    try { kaufStored = window.sessionStorage.getItem(KAUF_SIMULATION_KEY); } catch { /* Optional. */ }
+    try { kaufStored = window.sessionStorage.getItem(keys().simKauf); } catch { /* Optional. */ }
     const neueKaufSimulation = resolveKaufSimulation(window.location.hostname, window.location.search, kaufStored);
     if (previewSimulationHost(window.location.hostname)) {
       try {
-        if (entscheid.loeschen) window.sessionStorage.removeItem(KAUF_SIMULATION_KEY);
-        else window.sessionStorage.setItem(KAUF_SIMULATION_KEY, JSON.stringify(neueKaufSimulation));
+        if (entscheid.loeschen) window.sessionStorage.removeItem(keys().simKauf);
+        else window.sessionStorage.setItem(keys().simKauf, JSON.stringify(neueKaufSimulation));
       } catch { /* Optional. */ }
     }
     setKauf(neueKaufSimulation);
@@ -34,7 +35,7 @@ export function ZeichenSimulationProvider({ children }: { children: ReactNode })
   const setKaufSimulation = useCallback((next: KaufSimulation) => {
     if (!previewSimulationHost(window.location.hostname)) return;
     setKauf(next);
-    try { window.sessionStorage.setItem(KAUF_SIMULATION_KEY, JSON.stringify(next)); } catch { /* Optional. */ }
+    try { window.sessionStorage.setItem(keys().simKauf, JSON.stringify(next)); } catch { /* Optional. */ }
   }, []);
   return <KaufSimulationSetterContext.Provider value={setKaufSimulation}><KaufSimulationContext.Provider value={kauf}><ZeichenSimulationContext.Provider value={wert}>{children}</ZeichenSimulationContext.Provider></KaufSimulationContext.Provider></KaufSimulationSetterContext.Provider>;
 }

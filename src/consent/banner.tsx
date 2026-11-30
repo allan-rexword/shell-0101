@@ -8,6 +8,7 @@ import {
   trackPage,
   type TrackingOptions,
 } from "./matomo";
+import { keys } from "../runtime";
 import {
   CONSENT_OPEN_EVENT,
   ladeConsent,
@@ -62,8 +63,8 @@ export function ConsentBanner({
       decided.current = false;
       setShow(true);
     };
-    window.addEventListener(CONSENT_OPEN_EVENT, open);
-    return () => window.removeEventListener(CONSENT_OPEN_EVENT, open);
+    window.addEventListener(keys().consentOpenEvent, open);
+    return () => window.removeEventListener(keys().consentOpenEvent, open);
   }, []);
 
   useEffect(() => {

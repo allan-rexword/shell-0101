@@ -1,6 +1,9 @@
 /** Pending funnel action across checkout tab/reload; never a start. */
 
-export const PENDING_AKTION_KEY = "shell:pending-aktion";
+import { DEFAULT_STORAGE_KEYS } from "../config";
+import { keys } from "../runtime";
+
+export const PENDING_AKTION_KEY = DEFAULT_STORAGE_KEYS.pendingAktion;
 
 export type PendingAktion = {
   ts: number;
@@ -42,7 +45,7 @@ function parse(raw: string | null): PendingAktion | undefined {
 export function readPendingAktion(): PendingAktion | undefined {
   for (const store of stores()) {
     try {
-      const pending = parse(store.getItem(PENDING_AKTION_KEY));
+      const pending = parse(store.getItem(keys().pendingAktion));
       if (pending) return pending;
     } catch { /* Unreadable store. */ }
   }
@@ -58,7 +61,7 @@ export function writePendingAktion(next: Omit<PendingAktion, "ts"> & { ts?: numb
   const pending: PendingAktion = { ts: next.ts ?? Date.now(), aktion: next.aktion, ...(next.caseId ? { caseId: next.caseId } : {}), ...(next.label ? { label: next.label } : {}), ...(next.resume ? { resume: true } : {}) };
   const raw = JSON.stringify(pending);
   for (const store of stores()) {
-    try { store.setItem(PENDING_AKTION_KEY, raw); } catch { /* Optional storage. */ }
+    try { store.setItem(keys().pendingAktion, raw); } catch { /* Optional storage. */ }
   }
   return pending;
 }
@@ -72,7 +75,7 @@ export function markPendingAktionResume(aktion?: string): PendingAktion | undefi
 
 export function clearPendingAktion(): void {
   for (const store of stores()) {
-    try { store.removeItem(PENDING_AKTION_KEY); } catch { /* Optional storage. */ }
+    try { store.removeItem(keys().pendingAktion); } catch { /* Optional storage. */ }
   }
   if (typeof window === "undefined") return;
   try {

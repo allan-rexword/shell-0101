@@ -1,7 +1,6 @@
 import {
   consumeConsentQuery,
   consentAusMessage,
-  CONSENT_EVENT,
   CONSENT_MESSAGE_TYPE,
   ladeConsent,
   matomoWidersprochen,
@@ -10,6 +9,7 @@ import {
   type ConsentState,
 } from "./storage";
 import { istVertrauensOrigin } from "./origins";
+import { DEFAULT_STORAGE_KEYS } from "../config";
 import {
   consentEnabled,
   cookieDomains,
@@ -56,8 +56,8 @@ let activeCfg: MatomoConfig | undefined;
 let activeUserId: string | undefined;
 let cookiesEnabled = false;
 
-export const MATOMO_TEST_QUERY = "shell_matomo_test";
-export const MATOMO_TEST_STORAGE_KEY = "shell:matomo-test";
+export const MATOMO_TEST_QUERY = DEFAULT_STORAGE_KEYS.matomoTestQuery;
+export const MATOMO_TEST_STORAGE_KEY = DEFAULT_STORAGE_KEYS.matomoTest;
 
 export function resetTrackingForTests() {
   loaded = false;

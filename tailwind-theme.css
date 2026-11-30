@@ -1,0 +1,111 @@
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.65;
+  --radius-sm: calc(var(--sh-radius, var(--radius)) - 4px);
+  --radius-md: calc(var(--sh-radius, var(--radius)) - 2px);
+  --radius-lg: var(--sh-radius, var(--radius));
+  --radius-xl: calc(var(--sh-radius, var(--radius)) + 4px);
+  --radius-2xl: calc(var(--sh-radius, var(--radius)) + 8px);
+  --color-background: var(--sh-background, var(--background));
+  --color-foreground: var(--sh-foreground, var(--foreground));
+  --color-card: var(--sh-card, var(--card));
+  --color-card-foreground: var(--sh-card-foreground, var(--card-foreground));
+  --color-popover: var(--sh-popover, var(--popover));
+  --color-popover-foreground: var(--sh-popover-foreground, var(--popover-foreground));
+  --color-primary: var(--sh-primary, var(--primary));
+  --color-primary-text: var(--sh-primary-text, var(--primary-text, var(--primary)));
+  --color-primary-foreground: var(--sh-primary-foreground, var(--primary-foreground));
+  --color-secondary: var(--sh-secondary, var(--secondary));
+  --color-secondary-foreground: var(--sh-secondary-foreground, var(--secondary-foreground));
+  --color-muted: var(--sh-muted, var(--muted));
+  --color-muted-foreground: var(--sh-muted-foreground, var(--muted-foreground));
+  --color-accent: var(--sh-accent, var(--accent));
+  --color-accent-foreground: var(--sh-accent-foreground, var(--accent-foreground));
+  --color-destructive: var(--sh-destructive, var(--destructive));
+  --color-destructive-foreground: var(--sh-destructive-foreground, var(--destructive-foreground));
+  --color-border: var(--sh-border, var(--border));
+  --color-input: var(--sh-input, var(--input));
+  --color-ring: var(--sh-ring, var(--ring));
+  --color-gold: var(--sh-gold, var(--gold));
+  --color-ink: var(--sh-ink, var(--ink));
+  --color-ink-foreground: var(--sh-ink-foreground, var(--ink-foreground));
+  --color-ink-muted: var(--sh-ink-muted, var(--ink-muted));
+  --color-ink-border: var(--sh-ink-border, var(--ink-border));
+  --color-cream: var(--sh-cream, var(--cream));
+  --color-sand: var(--sh-sand, var(--sand));
+  --color-petrol: var(--sh-petrol, var(--petrol));
+  --font-display: var(--sh-font-display, "Outfit", ui-sans-serif, system-ui, sans-serif);
+  --font-sans: var(--sh-font-sans, "Source Sans 3", ui-sans-serif, system-ui, sans-serif);
+  --shadow-editorial: 0 24px 60px -30px color-mix(in oklab, var(--sh-ink, var(--ink)) 45%, transparent);
+}
+
+:root {
+  --radius: 0.625rem;
+  --sh-radius: 0.625rem;
+  --background: oklch(0.977 0.007 85);
+  --foreground: oklch(0.16 0.006 60);
+  --card: oklch(0.988 0.005 85);
+  --card-foreground: oklch(0.16 0.006 60);
+  --popover: oklch(0.988 0.005 85);
+  --popover-foreground: oklch(0.16 0.006 60);
+  --primary: oklch(0.66 0.19 45);
+  --primary-foreground: oklch(0.13 0.01 60);
+  --secondary: oklch(0.94 0.008 85);
+  --secondary-foreground: oklch(0.2 0.006 60);
+  --muted: oklch(0.945 0.008 85);
+  --muted-foreground: oklch(0.52 0.012 65);
+  --accent: oklch(0.66 0.19 45);
+  --accent-foreground: oklch(0.13 0.01 60);
+  --ink: oklch(0.145 0.006 60);
+  --ink-foreground: oklch(0.96 0.008 85);
+  --ink-muted: oklch(0.68 0.012 75);
+  --ink-border: oklch(1 0 0 / 12%);
+  --cream: oklch(0.965 0.015 85);
+  --sand: oklch(0.925 0.026 80);
+  --petrol: oklch(0.31 0.045 205);
+  --gold: var(--primary);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.89 0.01 80);
+  --input: oklch(0.89 0.01 80);
+  --ring: oklch(0.66 0.19 45);
+  --sh-background: var(--background);
+  --sh-foreground: var(--foreground);
+  --sh-card: var(--card);
+  --sh-card-foreground: var(--card-foreground);
+  --sh-popover: var(--popover);
+  --sh-popover-foreground: var(--popover-foreground);
+  --sh-primary: var(--primary);
+  --sh-primary-foreground: var(--primary-foreground);
+  --sh-secondary: var(--secondary);
+  --sh-secondary-foreground: var(--secondary-foreground);
+  --sh-muted: var(--muted);
+  --sh-muted-foreground: var(--muted-foreground);
+  --sh-accent: var(--accent);
+  --sh-accent-foreground: var(--accent-foreground);
+  --sh-destructive: var(--destructive);
+  --sh-destructive-foreground: var(--destructive-foreground);
+  --sh-border: var(--border);
+  --sh-input: var(--input);
+  --sh-ring: var(--ring);
+  --sh-gold: var(--gold);
+  --sh-ink: var(--ink);
+  --sh-ink-foreground: var(--ink-foreground);
+  --sh-ink-muted: var(--ink-muted);
+  --sh-ink-border: var(--ink-border);
+  --sh-cream: var(--cream);
+  --sh-sand: var(--sand);
+  --sh-petrol: var(--petrol);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+}

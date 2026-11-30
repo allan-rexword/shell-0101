@@ -1,0 +1,265 @@
+import { type ReactNode } from "react";
+import { Button } from "../ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { cn } from "../lib/cn";
+import type { AppId, AuftragKontext, LinkFn, ShellApp } from "../config";
+import { useOptionalShell } from "../provider";
+import { navOrder } from "./apps";
+import { AppWechseln } from "./AppWechseln";
+import { KontoDropdown, kaufNavClick, type KontoSprache, type KontoStand, type Tarif, type TankStatus } from "./KontoMenu";
+import { guthabenNavHref, guthabenNavLabel } from "./konto-stand";
+import { appDeepLink, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";
+
+const navCls =
+  "shrink-0 whitespace-nowrap text-sm font-semibold text-ink-foreground transition-colors duration-200 hover:text-primary";
+
+export type NeuesManuskript =
+  | { mode: "upload"; onClick: () => void; onPdfUpload?: () => void }
+  | { mode: "organizer"; returnHref?: string; onPdfUpload?: () => void };
+
+export type HauptmenueAuth = "loading" | "user" | "guest";
+
+export type HauptmenueProps = {
+  aktuelleApp?: AppId;
+  auth?: HauptmenueAuth;
+  kontext?: AuftragKontext | undefined;
+  urls?: UrlConfig | undefined;
+  wordmark?: string;
+  brandName?: string;
+  logoSrc?: string | undefined;
+  logo?: ReactNode;
+  link?: LinkFn | undefined;
+  neuesManuskript?: NeuesManuskript | undefined;
+  onFahrplan?: () => void;
+  kontoHref?: string;
+  shopHref?: string;
+  loginHref?: string;
+  preiseHref?: string;
+  tarif?: Tarif | null;
+  konto?: KontoStand | undefined;
+  tankStatus?: TankStatus;
+  sprache?: KontoSprache | undefined;
+  onLogout?: () => void;
+  className?: string | undefined;
+  includeBrand?: boolean | undefined;
+  onKaufHref?: ((href: string) => boolean) | undefined;
+  apps?: ShellApp[];
+};
+
+export function Hauptmenue(props: HauptmenueProps = {}) {
+  const shell = useOptionalShell();
+  const cfg = shell?.config;
+  const aktuelleApp = props.aktuelleApp ?? cfg?.aktuelleApp ?? "";
+  const auth = props.auth ?? shell?.auth ?? "guest";
+  const kontext = props.kontext ?? {};
+  const urls = props.urls ?? {};
+  const wordmark = props.wordmark ?? cfg?.brand.wordmark ?? "";
+  const brandName = props.brandName ?? cfg?.brand.name ?? wordmark;
+  const logo = props.logo ?? cfg?.brand.logo;
+  const logoSrc = props.logoSrc ?? (typeof logo === "string" ? logo : undefined);
+  const Link = props.link ?? cfg?.link ?? ((linkProps) => <a {...linkProps} />);
+  const onFahrplan = props.onFahrplan ?? (() => {});
+  const kontoHref = props.kontoHref ?? cfg?.urls.kontoHref ?? "#";
+  const shopHref = props.shopHref ?? cfg?.urls.shopHref ?? "#";
+  const loginHref = props.loginHref ?? cfg?.urls.loginHref ?? "#";
+  const preiseHref = props.preiseHref ?? cfg?.urls.preiseHref ?? "#";
+  const tarif = props.tarif !== undefined ? props.tarif : (shell?.tarif ?? null);
+  const konto = props.konto ?? shell?.konto;
+  const tankStatus = props.tankStatus ?? shell?.tankStatus ?? "loading";
+  const sprache = props.sprache ?? shell?.sprache;
+  const onLogout = props.onLogout ?? cfg?.onLogout ?? (() => {});
+  const onKaufHref = props.onKaufHref ?? cfg?.onKaufHref;
+  const includeBrand = props.includeBrand ?? true;
+  const apps = props.apps ?? cfg?.apps;
+  const neuesManuskript = props.neuesManuskript ?? { mode: "organizer" as const, returnHref: "" };
+
+  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage });
+  const organizerHref = appDeepLink("organizer", kontext, { ...urls, apps });
+
+  return (
+    <div className={cn("flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2", props.className)}>
+      {includeBrand ? (
+        <a
+          href={home}
+          className="flex shrink-0 items-center gap-3"
+          aria-label={`${brandName} ${wordmark} – zur Homepage`.trim()}
+          onClick={(e) => {
+            if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            if (openHomepage(home)) e.preventDefault();
+          }}
+        >
+          {typeof logo !== "string" && logo ? (
+            logo
+          ) : logoSrc ? (
+            <img src={logoSrc} alt={brandName} className="h-6 w-auto lg:h-7" />
+          ) : (
+            <span className="font-display text-sm font-semibold">{brandName}</span>
+          )}
+          {wordmark ? <span className="border-l border-ink-border pl-3 font-display text-sm text-ink-muted">{wordmark}</span> : null}
+        </a>
+      ) : null}
+      <nav
+        aria-label="Hauptnavigation"
+        className="flex w-full min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 sm:ml-auto sm:w-auto"
+      >
+        {auth === "loading" ? (
+          <div aria-hidden="true" className="h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" />
+        ) : (
+          navOrder(auth === "user").map((key) => {
+            switch (key) {
+              case "organizer":
+                return aktuelleApp === "organizer" ? null : (
+                  <Link key={key} href={organizerHref} app="organizer" className={navCls} data-nav-key="organizer">
+                    Organizer
+                  </Link>
+                );
+              case "neu":
+                return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={{ ...urls, apps }} className={navCls} />;
+              case "apps":
+                return <AppWechseln key={key} aktuelleApp={aktuelleApp} kontext={kontext} urls={{ ...urls, apps }} link={Link} apps={apps} />;
+              case "fahrplan": {
+                const enabled = Boolean(kontext.auftrag?.trim());
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={cn(navCls, !enabled && "cursor-not-allowed opacity-40")}
+                    data-nav-key="fahrplan"
+                    disabled={!enabled}
+                    title={enabled ? "Fahrplan" : "Fahrplan: kein Auftrag geöffnet"}
+                    onClick={() => {
+                      if (enabled) onFahrplan();
+                    }}
+                  >
+                    Fahrplan
+                  </button>
+                );
+              }
+              case "guthaben": {
+                const stand = { ...konto, tarif: konto?.tarif ?? tarif };
+                const href = guthabenNavHref(stand, tankStatus, kontoHref, shopHref);
+                return (
+                  <a
+                    key={key}
+                    href={href}
+                    className={navCls}
+                    data-nav-key="guthaben"
+                    data-kauf-tab="tarif"
+                    onClick={(event) => kaufNavClick(event, href, onKaufHref)}
+                  >
+                    {guthabenNavLabel(stand, tankStatus, sprache ?? "de")}
+                  </a>
+                );
+              }
+              case "konto":
+                return (
+                  <KontoDropdown
+                    key={key}
+                    kontoHref={kontoHref}
+                    shopHref={shopHref}
+                    tarif={tarif}
+                    konto={konto}
+                    status={tankStatus}
+                    sprache={sprache}
+                    onLogout={onLogout}
+                    onKaufHref={onKaufHref}
+                  />
+                );
+              case "preise":
+                return (
+                  <a key={key} href={preiseHref} className={navCls} data-nav-key="preise" data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, preiseHref, onKaufHref)}>
+                    Preise
+                  </a>
+                );
+              case "anmelden":
+                return (
+                  <a key={key} href={loginHref} className={navCls} data-nav-key="anmelden">
+                    Anmelden
+                  </a>
+                );
+              case "registrieren":
+                return (
+                  <Button asChild key={key} className="shrink-0 rounded-full px-5 py-2.5">
+                    <a href={loginHref} data-nav-key="registrieren">
+                      Registrieren
+                    </a>
+                  </Button>
+                );
+            }
+          })
+        )}
+      </nav>
+    </div>
+  );
+}
+
+function NeuesManuskriptKnopf({
+  neu,
+  urls,
+  className,
+}: {
+  neu: NeuesManuskript;
+  urls: UrlConfig;
+  className: string;
+}) {
+  const pdf = neu.onPdfUpload ? (
+    <DropdownMenuItem
+      className="cursor-pointer"
+      onSelect={() => neu.onPdfUpload?.()}
+      data-neues-manuskript="pdf"
+    >
+      PDF als Text extrahieren
+    </DropdownMenuItem>
+  ) : null;
+
+  if (neu.mode === "upload") {
+    if (!pdf) {
+      return (
+        <button type="button" className={className} onClick={neu.onClick} data-neues-manuskript="upload" data-nav-key="neu">
+          Neues Manuskript
+        </button>
+      );
+    }
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className={className} data-neues-manuskript="upload" data-nav-key="neu">
+            Neues Manuskript
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem className="cursor-pointer" onSelect={() => neu.onClick()} data-neues-manuskript="upload-file">
+            Datei hochladen
+          </DropdownMenuItem>
+          {pdf}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
+  const href = organizerUploadUrl(neu.returnHref ?? "", urls);
+  if (!pdf) {
+    return (
+      <a href={href} className={className} data-neues-manuskript="organizer" data-nav-key="neu">
+        Neues Manuskript
+      </a>
+    );
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className={className} data-neues-manuskript="organizer" data-nav-key="neu">
+          Neues Manuskript
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <a href={href} data-neues-manuskript="organizer-file">
+            Datei hochladen
+          </a>
+        </DropdownMenuItem>
+        {pdf}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

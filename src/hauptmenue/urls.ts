@@ -1,0 +1,72 @@
+import type { AppId, AuftragKontext, ShellApp } from "../config";
+import { getResolvedShellConfig } from "../runtime";
+import { catalog, findApp } from "./apps";
+
+export type UrlConfig = {
+  homepage?: string | undefined;
+  apps?: ShellApp[] | undefined;
+  organizerHref?: string | undefined;
+  uploadHref?: string | undefined;
+};
+
+export function homepageUrl(cfg: UrlConfig = {}): string {
+  if (cfg.homepage) return cfg.homepage;
+  return getResolvedShellConfig()?.urls.homepage ?? "";
+}
+
+export function homepageTabName(): string {
+  return getResolvedShellConfig()?.urls.homepageTab ?? "shell-homepage";
+}
+
+export function openHomepage(href: string): Window | null {
+  if (typeof window === "undefined") return null;
+  const tab = window.open("", homepageTabName());
+  if (!tab) return null;
+  try {
+    if (!tab.location.href || tab.location.href === "about:blank") tab.location.href = href;
+  } catch {
+    /* Existing homepage tab: focus only. */
+  }
+  tab.focus();
+  return tab;
+}
+
+export function appDeepLink(app: AppId | ShellApp, ctx: AuftragKontext = {}, cfg: UrlConfig = {}): string {
+  const entry = typeof app === "string" ? findApp(app, cfg.apps) : app;
+  if (!entry) return "";
+  if (entry.deepLink) return entry.deepLink(ctx);
+  const id = (ctx.auftrag ?? "").trim();
+  if (entry.href.includes("{id}")) {
+    return entry.href.replaceAll("{id}", id ? encodeURIComponent(id) : "");
+  }
+  return entry.href;
+}
+
+export function organizerUploadUrl(returnHref: string, cfg: UrlConfig = {}): string {
+  const configured = cfg.uploadHref ?? getResolvedShellConfig()?.urls.uploadHref;
+  if (configured) {
+    try {
+      const url = new URL(configured, typeof window !== "undefined" ? window.location.origin : "https://example.invalid");
+      url.searchParams.set("upload", "1");
+      if (returnHref) url.searchParams.set("rueckkehr", returnHref);
+      return url.toString();
+    } catch {
+      return configured;
+    }
+  }
+  const organizer = findApp("organizer", cfg.apps);
+  const base = (cfg.organizerHref ?? organizer?.href ?? "").replace(/\/$/, "");
+  if (!base) return returnHref;
+  try {
+    const url = new URL(`${base}/intern`);
+    url.searchParams.set("upload", "1");
+    if (returnHref) url.searchParams.set("rueckkehr", returnHref);
+    return url.toString();
+  } catch {
+    return base;
+  }
+}
+
+export function kenntApp(id: string, apps?: ShellApp[]): boolean {
+  return catalog(apps).some((a) => a.id === id);
+}

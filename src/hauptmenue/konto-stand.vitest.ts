@@ -1,0 +1,200 @@
+import { describe, expect, it } from "vitest";
+import {
+  TANK_FEHLER_HINT,
+  TANK_LEER_HINT,
+  fmtZeichen,
+  guthabenNavHref,
+  guthabenNavLabel,
+  kontoKaufLabel,
+  kontoTankTooltip,
+  kontoTankView,
+  readKontoStand,
+  uiSprache,
+} from "./konto-stand";
+
+const session1724 = {
+  logged_in: true,
+  tarif: null,
+  paket_zeichen: 10,
+  monat_verfuegbar: 50_000,
+  monat_gesamt: 50_000,
+  zeichen: { gesamt: 10, tarif: 0, paket: 10, unlesbar: false },
+};
+
+const session1725 = {
+  logged_in: true,
+  tarif: null,
+  paket_zeichen: 50_000,
+  monat_verfuegbar: 50_000,
+  monat_gesamt: 50_000,
+  zeichen: { gesamt: 50_000, tarif: 0, paket: 50_000, unlesbar: false },
+};
+
+const sessionHobby = {
+  logged_in: true,
+  tarif: { name: "Hobby-Tarif", zeichen_gesamt: 10_000, zeichen_uebrig: 0 },
+  paket_zeichen: 6_900_549,
+  zeichen: { gesamt: 6_900_549, tarif: 0, paket: 6_900_549, unlesbar: false },
+};
+
+const sessionHobbyFlat = {
+  logged_in: true,
+  tarif: { name: "Hobby-Tarif", zeichen_gesamt: null, unbegrenzt: true },
+  paket_zeichen: 6_900_549,
+  zeichen: { gesamt: 6_900_549, tarif: 0, paket: 6_900_549, unlesbar: false },
+};
+
+const sessionZero = {
+  logged_in: true,
+  tarif: null,
+  paket_zeichen: 0,
+  monat_verfuegbar: 50_000,
+  monat_gesamt: 50_000,
+  zeichen: { gesamt: 0, tarif: 0, paket: 0, unlesbar: false },
+};
+
+const sessionUnlesbar = {
+  zeichen: { unlesbar: true },
+};
+
+describe("konto tank without a plan", () => {
+  it("shows pack characters for session 1724 (no plan, small pack)", () => {
+    const stand = readKontoStand(session1724);
+    const view = kontoTankView(stand, "kein_tarif");
+    expect(view.title).toBe("10 Zeichen verfügbar");
+    expect(view.subtitle).toBe("Kein aktiver Tarif");
+    expect(view.showKauf).toBe(false);
+    expect(view.unavailable).toBe(false);
+    expect(view.barHidden).toBe(false);
+    expect(view.barPercent).toBe(100);
+    expect(view.barLabel).not.toMatch(/nicht verfügbar/);
+    expect(kontoTankTooltip(stand, "de")).toBe(
+      `10 Paketzeichen (verfallen nie)\nBasis-Korrektur: ${fmtZeichen(50_000, "de")} von ${fmtZeichen(50_000, "de")} Zeichen in diesem Monat frei`,
+    );
+    expect(view.tooltip).toBe(kontoTankTooltip(stand, "de"));
+  });
+
+  it("shows pack characters for session 1725 (no plan, 50k starter pack)", () => {
+    const stand = readKontoStand(session1725);
+    const de = kontoTankView(stand, "kein_tarif", "de");
+    expect(de.title).toBe(`${fmtZeichen(50_000, "de")} Zeichen verfügbar`);
+    expect(de.subtitle).toBe("Kein aktiver Tarif");
+    expect(kontoTankTooltip(stand, "de")).toContain(`${fmtZeichen(50_000, "de")} Paketzeichen (verfallen nie)`);
+    expect(kontoTankTooltip(stand, "en")).toBe(
+      `${fmtZeichen(50_000, "en")} pack characters (never expire)\nBasic correction: ${fmtZeichen(50_000, "en")} of ${fmtZeichen(50_000, "en")} characters free this month`,
+    );
+    expect(kontoTankView(stand, "kein_tarif", "fr").title).toBe(`${fmtZeichen(50_000, "fr")} caractères disponibles`);
+  });
+
+  it("keeps available characters as the title with an active Hobby plan", () => {
+    const stand = readKontoStand(sessionHobby);
+    const view = kontoTankView(stand, "werte", "de");
+    expect(view.title).toBe(`${fmtZeichen(6_900_549, "de")} Zeichen verfügbar`);
+    expect(view.subtitle).toBe("Hobby-Tarif");
+    expect(view.barHidden).toBe(true);
+    expect(view.barPercent).toBeNull();
+    expect(view.tooltip).toContain(`${fmtZeichen(0, "de")} von ${fmtZeichen(10_000, "de")} Zeichen übrig`);
+    expect(view.tooltip).toContain(`${fmtZeichen(6_900_549, "de")} Paketzeichen (verfallen nie)`);
+    expect(view.showKauf).toBe(false);
+  });
+
+  it("shows unlimited characters when the plan has no quota", () => {
+    const stand = readKontoStand(sessionHobbyFlat);
+    const view = kontoTankView(stand, "werte", "de");
+    expect(view.title).toBe("Unbegrenzte Zeichen");
+    expect(view.extra).toBe("unbegrenzt");
+    expect(view.subtitle).toBe("Hobby-Tarif");
+    expect(view.barHidden).toBe(true);
+    expect(view.tooltip).toContain("Unbegrenzte Zeichen");
+    expect(view.tooltip).toContain(`${fmtZeichen(6_900_549, "de")} Paketzeichen (verfallen nie)`);
+    expect(view.showKauf).toBe(false);
+  });
+
+  it("shows zero available characters and a purchase action", () => {
+    const stand = readKontoStand(sessionZero);
+    const view = kontoTankView(stand, "kein_tarif", "de");
+    expect(view.title).toBe("0 Zeichen verfügbar");
+    expect(view.subtitle).toBe("Kein aktiver Tarif");
+    expect(view.showKauf).toBe(true);
+    expect(kontoKaufLabel("de")).toBe("Zeichen kaufen");
+    expect(kontoKaufLabel("en")).toBe("Buy characters");
+    expect(kontoKaufLabel("fr")).toBe("Acheter des caractères");
+    expect(view.tooltip).toContain("Basis-Korrektur:");
+    expect(view.tooltip).not.toContain("0 Paketzeichen");
+  });
+
+  it("uses the missing-balance copy when zeichen.unlesbar is true", () => {
+    const stand = readKontoStand(sessionUnlesbar);
+    expect(stand.unlesbar).toBe(true);
+    const view = kontoTankView(stand, "werte", "de");
+    expect(view.unavailable).toBe(true);
+    expect(view.title).toBe("Zeichenstand nicht verfügbar");
+    expect(view.showKauf).toBe(false);
+    expect(view.barHidden).toBe(true);
+  });
+
+  it("defaults labels to German when sprache is omitted", () => {
+    expect(kontoTankView({}, "loading").title).toBe("Tarif & Zeichen");
+    expect(kontoTankView({}, "loading").title).not.toBe("Plan & characters");
+    expect(uiSprache()).toBe("de");
+  });
+
+  it("uses the missing-balance copy only when the session has no figures", () => {
+    expect(readKontoStand({ tarif: null })).toEqual({});
+    expect(readKontoStand({ logged_in: true })).toEqual({ loggedIn: true });
+    const leer = kontoTankView({}, "kein_tarif", "de");
+    expect(leer.unavailable).toBe(true);
+    expect(leer.title).toBe("Tarif & Zeichen");
+    expect(leer.barLabel).toBe("Zeichenstand nicht verfügbar");
+    expect(leer.barPercent).toBeNull();
+    expect(leer.barHidden).toBe(true);
+    expect(leer.showKauf).toBe(false);
+    expect(leer.tooltip).toBe("Zeichenstand nicht verfügbar");
+    expect(kontoTankView({}, "loading", "de").tooltip).toBe(TANK_LEER_HINT);
+    expect(kontoTankView({}, "error", "de").title).toBe("Zeichenstand nicht verfügbar");
+    expect(kontoTankView({}, "error", "de").tooltip).toBe(TANK_FEHLER_HINT);
+    expect(kontoTankView({}, "error", "en").tooltip).toBe("The plan could not be loaded.");
+  });
+
+  it("falls back to zeichen.paket when paket_zeichen is missing", () => {
+    const stand = readKontoStand({ logged_in: true, zeichen: { gesamt: 10, tarif: 0, paket: 10, unlesbar: false } });
+    expect(stand.paketZeichen).toBe(10);
+    expect(stand.zeichenGesamt).toBe(10);
+    expect(kontoTankView(stand).title).toBe("10 Zeichen verfügbar");
+  });
+
+  it("labels the Guthaben entry from the same available count", () => {
+    const zehn = readKontoStand(session1724);
+    expect(guthabenNavLabel(zehn, "kein_tarif")).toBe("Guthaben: 10 Zeichen");
+    expect(guthabenNavHref(zehn, "kein_tarif", "/k", "/s")).toBe("/k");
+    const zero = readKontoStand(sessionZero);
+    expect(guthabenNavLabel(zero, "kein_tarif")).toBe("Guthaben: 0 Zeichen");
+    expect(guthabenNavHref(zero, "kein_tarif", "/k", "/s")).toBe("/s");
+    expect(guthabenNavLabel(readKontoStand(sessionHobbyFlat), "werte")).toBe("Guthaben: unbegrenzt");
+  });
+
+  it("shows 10 available characters without a plan in the account title", () => {
+    const view = kontoTankView(readKontoStand(session1724), "kein_tarif");
+    expect(view.title).toBe("10 Zeichen verfügbar");
+    expect(view.subtitle).toBe("Kein aktiver Tarif");
+    expect(view.extra).not.toBe("unbegrenzt");
+  });
+
+  it("shows 50.000 pack characters as the title", () => {
+    expect(kontoTankView(readKontoStand(session1725), "kein_tarif").title).toBe("50.000 Zeichen verfügbar");
+  });
+
+  it("does not show Unbegrenzt when max_chars is <= 0 without a flat plan", () => {
+    const stand = readKontoStand({
+      logged_in: true,
+      has_flatrate: false,
+      tarif: { name: "Hobby", max_chars: 0, zeichen_gesamt: 0 },
+      zeichen: { gesamt: 10, paket: 10, tarif: 0 },
+    });
+    const view = kontoTankView(stand, "werte");
+    expect(view.title).toBe("10 Zeichen verfügbar");
+    expect(view.title.toLowerCase()).not.toContain("unbegrenzt");
+    expect(view.extra).not.toBe("unbegrenzt");
+    expect(guthabenNavLabel(stand, "werte")).not.toMatch(/unbegrenzt/i);
+  });
+});

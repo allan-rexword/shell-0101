@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from "react";
+import { useOptionalKaufDialogAdapter, type KaufDialogAdapter } from "./adapter";
+import { subscribeKaufRueckkehr, type KaufRueckkehrNotice } from "./kauf-sync";
+import {
+  KAUF_VERBUCHUNG_INTERVAL_MS,
+  KAUF_VERBUCHUNG_TIMEOUT_MS,
+  kaufStandAusRefresh,
+  kaufStandGeaendert,
+  kaufStandGeladen,
+  pollKaufVerbuchung,
+  type KaufStand,
+} from "./kauf-verbuchung";
+import {
+  registerKaufVerbuchungQuoteResolved,
+  showKaufVerbuchungAbgeschlossen,
+  showKaufVerbuchungBooked,
+  showKaufVerbuchungLoading,
+  showKaufVerbuchungTimeoutHint,
+} from "./kauf-verbuchung-toast";
+import { kaufStandAusBestand, clearKaufStandSnapshot, resolveKaufRueckkehrBaseline } from "./kauf-stand-snapshot";
+import { markPendingAktionResume, readPendingAktion } from "./pending-aktion";
+
+export type KaufVerbuchung = "idle" | "pending" | "booked" | "timeout";
+
+function baselineFromAdapter(adapter: KaufDialogAdapter | null): KaufStand {
+  return kaufStandAusBestand(adapter?.bestand);
+}
+
+/** A return marker is a refresh hint, never proof of payment or permission to start. */
+export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => void; showToast?: boolean | undefined }) {
+  const adapter = useOptionalKaufDialogAdapter();
+  const adapterRef = useRef(adapter);
+  adapterRef.current = adapter;
+  const optsRef = useRef(opts);
+  optsRef.current = opts;
+  const handled = useRef(false);
+  const lastNoticeTs = useRef(0);
+  const pollRef = useRef<AbortController | null>(null);
+  const [aktion, setAktion] = useState<string | undefined>(() => readPendingAktion()?.aktion);
+  const [verbuchung, setVerbuchung] = useState<KaufVerbuchung>("idle");
+  useEffect(() => {
+    registerKaufVerbuchungQuoteResolved(() => {
+      pollRef.current?.abort();
+      setVerbuchung((v) => (v === "pending" ? "booked" : v));
+    });
+    return () => registerKaufVerbuchungQuoteResolved(undefined);
+  }, []);
+  useEffect(() => {
+    const toastOn = () => optsRef.current?.showToast !== false;
+    const booked = (action?: string) => {
+      setVerbuchung("booked");
+      markPendingAktionResume(action);
+      clearKaufStandSnapshot();
+      if (toastOn()) showKaufVerbuchungBooked();
+    };
+    const bookedNeutral = (action?: string) => {
+      setVerbuchung("booked");
+      markPendingAktionResume(action);
+      clearKaufStandSnapshot();
+      if (toastOn()) showKaufVerbuchungAbgeschlossen();
+    };
+    const apply = (action?: string, noticeTs?: number) => {
+      if (noticeTs !== undefined) {
+        if (noticeTs <= lastNoticeTs.current) return;
+        lastNoticeTs.current = noticeTs;
+      }
+      setAktion(action || readPendingAktion()?.aktion);
+      optsRef.current?.onRueckkehr?.(action);
+      pollRef.current?.abort();
+      const controller = new AbortController();
+      pollRef.current = controller;
+      const baseline = resolveKaufRueckkehrBaseline(baselineFromAdapter(adapterRef.current), action);
+      setVerbuchung("pending");
+      if (toastOn()) showKaufVerbuchungLoading();
+      const refresh = () => adapterRef.current?.refreshSession();
+      const sleep = (ms: number) => new Promise<void>((resolve) => {
+        const timer = window.setTimeout(resolve, ms);
+        controller.signal.addEventListener("abort", () => { window.clearTimeout(timer); resolve(); }, { once: true });
+      });
+      const readStand = async (): Promise<KaufStand> => {
+        try { return kaufStandAusRefresh(await refresh()); } catch { return {}; }
+      };
+      if (!kaufStandGeladen(baseline)) {
+        void (async () => {
+          if (!adapterRef.current?.refreshSession) {
+            bookedNeutral(action);
+            return;
+          }
+          const started = Date.now();
+          let stand = await readStand();
+          while (!kaufStandGeladen(stand) && !controller.signal.aborted && Date.now() - started < KAUF_VERBUCHUNG_TIMEOUT_MS) {
+            await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
+            if (controller.signal.aborted) return;
+            stand = await readStand();
+          }
+          if (controller.signal.aborted) return;
+          bookedNeutral(action);
+        })();
+        return;
+      }
+      void pollKaufVerbuchung({
+        refresh,
+        baseline,
+        signal: controller.signal,
+      }).then(async (result) => {
+        if (controller.signal.aborted) return;
+        if (result === "booked") {
+          booked(action);
+          return;
+        }
+        if (result === "unknown") {
+          bookedNeutral(action);
+          return;
+        }
+        setVerbuchung("timeout");
+        if (toastOn()) showKaufVerbuchungTimeoutHint();
+        while (!controller.signal.aborted) {
+          await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
+          if (controller.signal.aborted) return;
+          if (kaufStandGeaendert(baseline, await readStand())) {
+            booked(action);
+            return;
+          }
+        }
+      }).catch(() => {
+        if (controller.signal.aborted) return;
+        bookedNeutral(action);
+      });
+    };
+    if (!handled.current) {
+      handled.current = true;
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("sgo_kauf") === "1" && url.pathname !== "/kauf-rueckkehr") {
+        const action = url.searchParams.get("sgo_aktion") || readPendingAktion()?.aktion;
+        url.searchParams.delete("sgo_kauf");
+        url.searchParams.delete("sgo_aktion");
+        window.history.replaceState(window.history.state, "", url.href);
+        apply(action);
+      }
+    }
+    const onNotice = (notice: KaufRueckkehrNotice) => apply(notice.aktion || readPendingAktion()?.aktion, notice.ts);
+    return subscribeKaufRueckkehr(onNotice);
+  }, []);
+  return { aktion, verbuchung };
+}

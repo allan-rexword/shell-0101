@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Playwright-Screenshots nur nach `E2E_SCREENSHOT_DIR` (Default `test-results`).
+- `AppWechseln` reicht `caseId` nur an eine Host-`link`-Komponente durch, nicht an ein natives `<a>`.
+
 ## 1.0.3
 
 - Kopfzeile: Layout über `sh-header` / `sh-brand` / `sh-nav-*` in `@layer shell-chrome` (nach Host-Utilities), eine Zeile ab 64rem, darunter genau ein Hamburger.

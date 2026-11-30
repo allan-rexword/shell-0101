@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-const shotDir = process.env.CURSOR_ARTIFACTS ?? resolve("e2e/screenshots");
+const shotDir = process.env.E2E_SCREENSHOT_DIR ?? resolve("test-results");
 
 function boxOverlapX(a: { x: number; width: number }, b: { x: number; width: number }) {
   return a.x < b.x + b.width && b.x < a.x + a.width;
@@ -10,9 +10,7 @@ function boxOverlapX(a: { x: number; width: number }, b: { x: number; width: num
 
 async function shot(page: Page, name: string) {
   mkdirSync(shotDir, { recursive: true });
-  mkdirSync("/opt/cursor/artifacts", { recursive: true });
   await page.screenshot({ path: resolve(shotDir, name), fullPage: true });
-  await page.screenshot({ path: resolve("/opt/cursor/artifacts", name), fullPage: true });
 }
 
 async function assertUnderTrigger(page: Page, trigger: Locator, content: Locator) {

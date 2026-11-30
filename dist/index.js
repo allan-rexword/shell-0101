@@ -698,12 +698,13 @@ function AppWechseln({
   aktuelleApp,
   kontext,
   urls,
-  link: Link = (props) => /* @__PURE__ */ jsx("a", { ...props }),
+  link: HostLink,
   className = navCls,
   apps
 }) {
   const list = menueApps(aktuelleApp, apps ?? urls.apps);
   const caseId = kontext.auftrag?.trim() || "";
+  const itemCls2 = "flex min-h-12 items-start gap-3 rounded-md px-3 py-3 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none sm:min-h-0 sm:px-2 sm:py-2";
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { className, "data-app-wechseln": "", "data-nav-key": "apps", children: [
       "App wechseln",
@@ -716,22 +717,14 @@ function AppWechseln({
         className: "max-h-[min(70vh,32rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible",
         children: /* @__PURE__ */ jsx("ul", { className: "grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3", children: list.map((app) => {
           const href = appDeepLink(app, kontext, { ...urls, apps: list.concat(app) });
-          return /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsxs(
-            Link,
-            {
-              href,
-              app: app.id,
-              ...caseId ? { caseId } : {},
-              className: "flex min-h-12 items-start gap-3 rounded-md px-3 py-3 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none sm:min-h-0 sm:px-2 sm:py-2",
-              children: [
-                typeof app.icon !== "string" && app.icon ? app.icon : /* @__PURE__ */ jsx(AppGlyph, { app: typeof app.icon === "string" ? app.icon : app.id, className: "mt-0.5 size-9 shrink-0" }),
-                /* @__PURE__ */ jsxs("span", { className: "min-w-0", children: [
-                  /* @__PURE__ */ jsx("span", { className: "block text-sm font-semibold", children: app.label }),
-                  app.claim ? /* @__PURE__ */ jsx("span", { className: "block text-xs font-normal text-muted-foreground", children: app.claim }) : null
-                ] })
-              ]
-            }
-          ) }, app.id);
+          const body = /* @__PURE__ */ jsxs(Fragment, { children: [
+            typeof app.icon !== "string" && app.icon ? app.icon : /* @__PURE__ */ jsx(AppGlyph, { app: typeof app.icon === "string" ? app.icon : app.id, className: "mt-0.5 size-9 shrink-0" }),
+            /* @__PURE__ */ jsxs("span", { className: "min-w-0", children: [
+              /* @__PURE__ */ jsx("span", { className: "block text-sm font-semibold", children: app.label }),
+              app.claim ? /* @__PURE__ */ jsx("span", { className: "block text-xs font-normal text-muted-foreground", children: app.claim }) : null
+            ] })
+          ] });
+          return /* @__PURE__ */ jsx("li", { children: HostLink ? /* @__PURE__ */ jsx(HostLink, { href, app: app.id, ...caseId ? { caseId } : {}, className: itemCls2, children: body }) : /* @__PURE__ */ jsx("a", { href, className: itemCls2, children: body }) }, app.id);
         }) })
       }
     )
@@ -943,7 +936,8 @@ function Hauptmenue(props = {}) {
   const brandName = props.brandName ?? cfg?.brand.name ?? wordmark;
   const logo = props.logo ?? cfg?.brand.logo;
   const logoSrc = props.logoSrc ?? (typeof logo === "string" ? logo : void 0);
-  const Link = props.link ?? cfg?.link ?? ((linkProps) => /* @__PURE__ */ jsx("a", { ...linkProps }));
+  const hostLink = props.link ?? cfg?.link;
+  const Link = hostLink ?? (({ app: _app, caseId: _caseId, ...linkProps }) => /* @__PURE__ */ jsx("a", { ...linkProps }));
   const onFahrplan = props.onFahrplan ?? (() => {
   });
   const kontoHref = props.kontoHref ?? cfg?.urls.kontoHref ?? "#";
@@ -987,6 +981,7 @@ function Hauptmenue(props = {}) {
         kontext,
         urls: { ...urls, apps },
         Link,
+        hostLink,
         neuesManuskript,
         onFahrplan,
         organizerHref,
@@ -1013,6 +1008,7 @@ function Hauptmenue(props = {}) {
           kontext,
           urls: { ...urls, apps },
           Link,
+          hostLink,
           neuesManuskript,
           onFahrplan,
           organizerHref,
@@ -1038,6 +1034,7 @@ function NavEintraege({
   kontext,
   urls,
   Link,
+  hostLink,
   neuesManuskript,
   onFahrplan,
   organizerHref,
@@ -1063,7 +1060,7 @@ function NavEintraege({
       case "neu":
         return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls, className: navCls2 }, key);
       case "apps":
-        return /* @__PURE__ */ jsx(AppWechseln, { aktuelleApp, kontext, urls, link: Link, apps }, key);
+        return /* @__PURE__ */ jsx(AppWechseln, { aktuelleApp, kontext, urls, link: hostLink, apps }, key);
       case "fahrplan": {
         const enabled = Boolean(kontext.auftrag?.trim());
         return /* @__PURE__ */ jsx(

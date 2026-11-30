@@ -5,7 +5,7 @@ export type { AppId, AuftragKontext, ShellApp };
 export type AppIconId = string;
 export type AppKatalogEintrag = ShellApp;
 
-export type NavKey = "organizer" | "neu" | "apps" | "fahrplan" | "guthaben" | "konto" | "preise" | "anmelden" | "registrieren";
+export type NavKey = "organizer" | "neu" | "apps" | "fahrplan" | "konto" | "preise" | "anmelden" | "registrieren";
 
 export function catalog(apps?: ShellApp[]): ShellApp[] {
   return apps ?? getResolvedShellConfig()?.apps ?? [];
@@ -17,7 +17,7 @@ export function menueApps(aktuelleApp: AppId, apps?: ShellApp[]): ShellApp[] {
 
 export function navOrder(signedIn: boolean): NavKey[] {
   return signedIn
-    ? ["organizer", "neu", "apps", "fahrplan", "guthaben", "konto"]
+    ? ["organizer", "neu", "apps", "fahrplan", "konto"]
     : ["organizer", "apps", "fahrplan", "preise", "anmelden", "registrieren"];
 }
 

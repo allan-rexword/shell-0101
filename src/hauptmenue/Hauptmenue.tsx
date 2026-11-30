@@ -1,13 +1,14 @@
 import { type ReactNode } from "react";
+import { Menu } from "lucide-react";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTrigger } from "../ui/sheet";
 import { cn } from "../lib/cn";
 import type { AppId, AuftragKontext, LinkFn, ShellApp } from "../config";
 import { useOptionalShell } from "../provider";
 import { navOrder } from "./apps";
 import { AppWechseln } from "./AppWechseln";
 import { KontoDropdown, kaufNavClick, type KontoSprache, type KontoStand, type Tarif, type TankStatus } from "./KontoMenu";
-import { guthabenNavHref, guthabenNavLabel } from "./konto-stand";
 import { appDeepLink, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";
 
 const navCls =
@@ -98,99 +99,173 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           {wordmark ? <span className="border-l border-ink-border pl-3 font-display text-sm text-ink-muted">{wordmark}</span> : null}
         </a>
       ) : null}
-      <nav
-        aria-label="Hauptnavigation"
-        className="flex w-full min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 sm:ml-auto sm:w-auto"
-      >
-        {auth === "loading" ? (
-          <div aria-hidden="true" className="h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" />
-        ) : (
-          navOrder(auth === "user").map((key) => {
-            switch (key) {
-              case "organizer":
-                return aktuelleApp === "organizer" ? null : (
-                  <Link key={key} href={organizerHref} app="organizer" className={navCls} data-nav-key="organizer">
-                    Organizer
-                  </Link>
-                );
-              case "neu":
-                return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={{ ...urls, apps }} className={navCls} />;
-              case "apps":
-                return <AppWechseln key={key} aktuelleApp={aktuelleApp} kontext={kontext} urls={{ ...urls, apps }} link={Link} apps={apps} />;
-              case "fahrplan": {
-                const enabled = Boolean(kontext.auftrag?.trim());
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    className={cn(navCls, !enabled && "cursor-not-allowed opacity-40")}
-                    data-nav-key="fahrplan"
-                    disabled={!enabled}
-                    title={enabled ? "Fahrplan" : "Fahrplan: kein Auftrag geöffnet"}
-                    onClick={() => {
-                      if (enabled) onFahrplan();
-                    }}
-                  >
-                    Fahrplan
-                  </button>
-                );
-              }
-              case "guthaben": {
-                const stand = { ...konto, tarif: konto?.tarif ?? tarif };
-                const href = guthabenNavHref(stand, tankStatus, kontoHref, shopHref);
-                return (
-                  <a
-                    key={key}
-                    href={href}
-                    className={navCls}
-                    data-nav-key="guthaben"
-                    data-kauf-tab="tarif"
-                    onClick={(event) => kaufNavClick(event, href, onKaufHref)}
-                  >
-                    {guthabenNavLabel(stand, tankStatus, sprache ?? "de")}
-                  </a>
-                );
-              }
-              case "konto":
-                return (
-                  <KontoDropdown
-                    key={key}
-                    kontoHref={kontoHref}
-                    shopHref={shopHref}
-                    tarif={tarif}
-                    konto={konto}
-                    status={tankStatus}
-                    sprache={sprache}
-                    onLogout={onLogout}
-                    onKaufHref={onKaufHref}
-                  />
-                );
-              case "preise":
-                return (
-                  <a key={key} href={preiseHref} className={navCls} data-nav-key="preise" data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, preiseHref, onKaufHref)}>
-                    Preise
-                  </a>
-                );
-              case "anmelden":
-                return (
-                  <a key={key} href={loginHref} className={navCls} data-nav-key="anmelden">
-                    Anmelden
-                  </a>
-                );
-              case "registrieren":
-                return (
-                  <Button asChild key={key} className="shrink-0 rounded-full px-5 py-2.5">
-                    <a href={loginHref} data-nav-key="registrieren">
-                      Registrieren
-                    </a>
-                  </Button>
-                );
-            }
-          })
-        )}
+      <nav aria-label="Hauptnavigation" data-nav-desktop="" className="sh-nav-desktop">
+        <NavEintraege
+          aktuelleApp={aktuelleApp}
+          auth={auth}
+          kontext={kontext}
+          urls={{ ...urls, apps }}
+          Link={Link}
+          neuesManuskript={neuesManuskript}
+          onFahrplan={onFahrplan}
+          organizerHref={organizerHref}
+          kontoHref={kontoHref}
+          shopHref={shopHref}
+          loginHref={loginHref}
+          preiseHref={preiseHref}
+          tarif={tarif}
+          konto={konto}
+          tankStatus={tankStatus}
+          sprache={sprache}
+          onLogout={onLogout}
+          onKaufHref={onKaufHref}
+          apps={apps}
+        />
       </nav>
+      <Sheet>
+        <SheetTrigger className="sh-nav-toggle" aria-label="Menü" data-nav-toggle="">
+          <Menu className="size-5" aria-hidden="true" />
+        </SheetTrigger>
+        <SheetContent side="right" className="flex flex-col gap-4 overflow-y-auto">
+          <nav aria-label="Mobilnavigation" className="flex flex-col items-stretch gap-3 pt-8">
+            <NavEintraege
+              aktuelleApp={aktuelleApp}
+              auth={auth}
+              kontext={kontext}
+              urls={{ ...urls, apps }}
+              Link={Link}
+              neuesManuskript={neuesManuskript}
+              onFahrplan={onFahrplan}
+              organizerHref={organizerHref}
+              kontoHref={kontoHref}
+              shopHref={shopHref}
+              loginHref={loginHref}
+              preiseHref={preiseHref}
+              tarif={tarif}
+              konto={konto}
+              tankStatus={tankStatus}
+              sprache={sprache}
+              onLogout={onLogout}
+              onKaufHref={onKaufHref}
+              apps={apps}
+            />
+          </nav>
+        </SheetContent>
+      </Sheet>
     </div>
   );
+}
+
+function NavEintraege({
+  aktuelleApp,
+  auth,
+  kontext,
+  urls,
+  Link,
+  neuesManuskript,
+  onFahrplan,
+  organizerHref,
+  kontoHref,
+  shopHref,
+  loginHref,
+  preiseHref,
+  tarif,
+  konto,
+  tankStatus,
+  sprache,
+  onLogout,
+  onKaufHref,
+  apps,
+}: {
+  aktuelleApp: AppId;
+  auth: HauptmenueAuth;
+  kontext: AuftragKontext;
+  urls: UrlConfig;
+  Link: LinkFn;
+  neuesManuskript: NeuesManuskript;
+  onFahrplan: () => void;
+  organizerHref: string;
+  kontoHref: string;
+  shopHref: string;
+  loginHref: string;
+  preiseHref: string;
+  tarif: Tarif | null;
+  konto: KontoStand | undefined;
+  tankStatus: TankStatus;
+  sprache: KontoSprache | undefined;
+  onLogout: () => void;
+  onKaufHref: ((href: string) => boolean) | undefined;
+  apps: ShellApp[] | undefined;
+}) {
+  if (auth === "loading") {
+    return <div aria-hidden="true" className="h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" />;
+  }
+  return navOrder(auth === "user").map((key) => {
+    switch (key) {
+      case "organizer":
+        return aktuelleApp === "organizer" ? null : (
+          <Link key={key} href={organizerHref} app="organizer" className={navCls} data-nav-key="organizer">
+            Organizer
+          </Link>
+        );
+      case "neu":
+        return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={urls} className={navCls} />;
+      case "apps":
+        return <AppWechseln key={key} aktuelleApp={aktuelleApp} kontext={kontext} urls={urls} link={Link} apps={apps} />;
+      case "fahrplan": {
+        const enabled = Boolean(kontext.auftrag?.trim());
+        return (
+          <button
+            key={key}
+            type="button"
+            className={cn(navCls, !enabled && "cursor-not-allowed opacity-40")}
+            data-nav-key="fahrplan"
+            disabled={!enabled}
+            title={enabled ? "Fahrplan" : "Fahrplan: kein Auftrag geöffnet"}
+            onClick={() => {
+              if (enabled) onFahrplan();
+            }}
+          >
+            Fahrplan
+          </button>
+        );
+      }
+      case "konto":
+        return (
+          <KontoDropdown
+            key={key}
+            kontoHref={kontoHref}
+            shopHref={shopHref}
+            tarif={tarif}
+            konto={konto}
+            status={tankStatus}
+            sprache={sprache}
+            onLogout={onLogout}
+            onKaufHref={onKaufHref}
+          />
+        );
+      case "preise":
+        return (
+          <a key={key} href={preiseHref} className={navCls} data-nav-key="preise" data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, preiseHref, onKaufHref)}>
+            Preise
+          </a>
+        );
+      case "anmelden":
+        return (
+          <a key={key} href={loginHref} className={navCls} data-nav-key="anmelden">
+            Anmelden
+          </a>
+        );
+      case "registrieren":
+        return (
+          <Button asChild key={key} className="shrink-0 rounded-full px-5 py-2.5">
+            <a href={loginHref} data-nav-key="registrieren">
+              Registrieren
+            </a>
+          </Button>
+        );
+    }
+  });
 }
 
 function NeuesManuskriptKnopf({

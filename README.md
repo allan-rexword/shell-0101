@@ -9,6 +9,8 @@ import { ShellProvider, Hauptmenue, FahrplanPanel, KaufDialog, ConsentBanner } f
 import "shell-0101/theme.css";
 ```
 
+Die Reihenfolge zu einem Host-`@import "tailwindcss"` ist egal: `theme.css` überschreibt keine Host-Utilities wie `.hidden` / `.lg:block`. Nav-Sichtbarkeit steuert das Paket über `sh-nav-desktop` / `sh-nav-toggle` (Breakpoint 64rem).
+
 Oder Tokens selbst einbinden: `import "shell-0101/tailwind-theme.css"`.
 
 ```tsx
@@ -81,7 +83,7 @@ Exportierte Konstanten (`KAUF_CHANNEL`, `STORAGE_KEY`, …) sind diese Defaults 
 
 ## Update
 
-Nach einem Git-Tag `v1.0.1` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
+Nach einem Git-Tag `v1.0.2` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
 
 ## Entwicklung
 

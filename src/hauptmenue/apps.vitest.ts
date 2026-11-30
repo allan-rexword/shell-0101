@@ -15,7 +15,7 @@ describe("hauptmenue catalog", () => {
   });
 
   it("keeps signed-in order without the current module as a bar item", () => {
-    expect(navOrder(true)).toEqual(["organizer", "neu", "apps", "fahrplan", "guthaben", "konto"]);
+    expect(navOrder(true)).toEqual(["organizer", "neu", "apps", "fahrplan", "konto"]);
     expect(navOrder(false)).toEqual(["organizer", "apps", "fahrplan", "preise", "anmelden", "registrieren"]);
   });
 

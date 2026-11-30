@@ -58,8 +58,8 @@ const TEXT = {
     balkenMonat: (p: number) => `Monatskontingent ${p} Prozent`,
     balkenUnbegrenzt: "Unbegrenzte Zeichen",
     flatrate: "Flatrate",
-    guthaben: (n: string) => `Guthaben: ${n} Zeichen`,
-    guthabenUnbegrenzt: "Guthaben: unbegrenzt",
+    guthabenNav: "Guthaben",
+    guthabenStand: (n: string) => `${n} Zeichen`,
   },
   en: {
     tarifZeichen: "Plan & characters",
@@ -79,8 +79,8 @@ const TEXT = {
     balkenMonat: (p: number) => `Monthly allowance ${p} percent`,
     balkenUnbegrenzt: "Unlimited characters",
     flatrate: "Flat rate",
-    guthaben: (n: string) => `Guthaben: ${n} Zeichen`,
-    guthabenUnbegrenzt: "Guthaben: unbegrenzt",
+    guthabenNav: "Balance",
+    guthabenStand: (n: string) => `${n} characters`,
   },
   fr: {
     tarifZeichen: "Tarif et caractères",
@@ -100,8 +100,8 @@ const TEXT = {
     balkenMonat: (p: number) => `Quota mensuel ${p} pour cent`,
     balkenUnbegrenzt: "Caractères illimités",
     flatrate: "Forfait",
-    guthaben: (n: string) => `Guthaben: ${n} Zeichen`,
-    guthabenUnbegrenzt: "Guthaben: unbegrenzt",
+    guthabenNav: "Solde",
+    guthabenStand: (n: string) => `${n} caractères`,
   },
 } as const;
 
@@ -372,11 +372,16 @@ export function kontoKaufLabel(sprache: KontoSprache = "de"): string {
   return TEXT[sprache].kaufen;
 }
 
-export function guthabenNavLabel(stand: KontoStand, status: TankStatus = "werte", sprache: KontoSprache = "de"): string {
+export function guthabenNavLabel(_stand?: KontoStand, _status?: TankStatus, sprache: KontoSprache = "de"): string {
+  return TEXT[sprache].guthabenNav;
+}
+
+/** Compact count for the account submenu; not used as a top-level nav label. */
+export function guthabenStandKurz(stand: KontoStand, status: TankStatus = "werte", sprache: KontoSprache = "de"): string | null {
   const view = kontoTankView(stand, status, sprache);
-  if (view.unavailable) return "Guthaben";
-  if (istUnbegrenzt(stand)) return TEXT[sprache].guthabenUnbegrenzt;
-  return TEXT[sprache].guthaben(fmtZeichen(verfuegbarZeichen(stand), sprache));
+  if (view.unavailable) return null;
+  if (istUnbegrenzt(stand)) return TEXT[sprache].unbegrenzt;
+  return TEXT[sprache].guthabenStand(fmtZeichen(verfuegbarZeichen(stand), sprache));
 }
 
 export function guthabenNavHref(stand: KontoStand, status: TankStatus, kontoHref: string, shopHref: string): string {

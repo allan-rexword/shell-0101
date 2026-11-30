@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- `theme.css` liefert generische Utilities in `@layer components`, damit Host-Utilities/`lg:` gewinnen — unabhängig von der Import-Reihenfolge. Nav-Breakpoint (64rem) und Dropdown-Fade liegen in `shell-chrome.css` (`sh-nav-*`, `sh-dropdown-content` ohne transform).
+- Top-Level-Nav-Eintrag «Guthaben» entfällt; Zeichenstand erscheint klein im Konto-Submenü am Guthaben-Eintrag. Das «i»-Hinweis-Icon entfällt.
+
 ## 1.0.1
 
 - Öffentliche Paket-API: alle Host-Pilot-Exporte (Kaufdialog-Adapter/Bestand/Sync, Consent-Tracking-Helfer, Storage-Key-Konstanten) inkl. Typen aus dem Paket-Einstieg/`dist`.

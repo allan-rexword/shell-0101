@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, useState, useRef, useEffect, useCal
 import { jsxs, jsx, Fragment } from 'react/jsx-runtime';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { ChevronRight, Check, Circle, X, ChevronDown, Loader2, BadgeCheck, RefreshCw, ArrowUpRight } from 'lucide-react';
+import { ChevronRight, Check, Circle, X, ChevronDown, Menu, Loader2, BadgeCheck, RefreshCw, ArrowUpRight } from 'lucide-react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { Slot } from '@radix-ui/react-slot';
 import { cva } from 'class-variance-authority';
@@ -119,8 +119,8 @@ var TEXT = {
     balkenMonat: (p) => `Monatskontingent ${p} Prozent`,
     balkenUnbegrenzt: "Unbegrenzte Zeichen",
     flatrate: "Flatrate",
-    guthaben: (n) => `Guthaben: ${n} Zeichen`,
-    guthabenUnbegrenzt: "Guthaben: unbegrenzt"
+    guthabenNav: "Guthaben",
+    guthabenStand: (n) => `${n} Zeichen`
   },
   en: {
     tarifZeichen: "Plan & characters",
@@ -140,8 +140,8 @@ var TEXT = {
     balkenMonat: (p) => `Monthly allowance ${p} percent`,
     balkenUnbegrenzt: "Unlimited characters",
     flatrate: "Flat rate",
-    guthaben: (n) => `Guthaben: ${n} Zeichen`,
-    guthabenUnbegrenzt: "Guthaben: unbegrenzt"
+    guthabenNav: "Balance",
+    guthabenStand: (n) => `${n} characters`
   },
   fr: {
     tarifZeichen: "Tarif et caract\xE8res",
@@ -161,8 +161,8 @@ var TEXT = {
     balkenMonat: (p) => `Quota mensuel ${p} pour cent`,
     balkenUnbegrenzt: "Caract\xE8res illimit\xE9s",
     flatrate: "Forfait",
-    guthaben: (n) => `Guthaben: ${n} Zeichen`,
-    guthabenUnbegrenzt: "Guthaben: unbegrenzt"
+    guthabenNav: "Solde",
+    guthabenStand: (n) => `${n} caract\xE8res`
   }
 };
 var TANK_LEER_HINT = "Tarif und Zeichenstand sind noch nicht verf\xFCgbar.";
@@ -384,11 +384,14 @@ function kontoTankView(stand, status = "werte", sprache = "de") {
 function kontoKaufLabel(sprache = "de") {
   return TEXT[sprache].kaufen;
 }
-function guthabenNavLabel(stand, status = "werte", sprache = "de") {
+function guthabenNavLabel(_stand, _status, sprache = "de") {
+  return TEXT[sprache].guthabenNav;
+}
+function guthabenStandKurz(stand, status = "werte", sprache = "de") {
   const view = kontoTankView(stand, status, sprache);
-  if (view.unavailable) return "Guthaben";
-  if (istUnbegrenzt(stand)) return TEXT[sprache].guthabenUnbegrenzt;
-  return TEXT[sprache].guthaben(fmtZeichen(verfuegbarZeichen(stand), sprache));
+  if (view.unavailable) return null;
+  if (istUnbegrenzt(stand)) return TEXT[sprache].unbegrenzt;
+  return TEXT[sprache].guthabenStand(fmtZeichen(verfuegbarZeichen(stand), sprache));
 }
 function guthabenNavHref(stand, status, kontoHref, shopHref) {
   return kontoTankView(stand, status).showKauf ? shopHref : kontoHref;
@@ -463,7 +466,7 @@ function menueApps(aktuelleApp, apps) {
   return catalog(apps).filter((app) => app.id !== aktuelleApp);
 }
 function navOrder(signedIn) {
-  return signedIn ? ["organizer", "neu", "apps", "fahrplan", "guthaben", "konto"] : ["organizer", "apps", "fahrplan", "preise", "anmelden", "registrieren"];
+  return signedIn ? ["organizer", "neu", "apps", "fahrplan", "konto"] : ["organizer", "apps", "fahrplan", "preise", "anmelden", "registrieren"];
 }
 function findApp(id, apps) {
   return catalog(apps).find((app) => app.id === id);
@@ -492,7 +495,7 @@ var DropdownMenuSubContent = React.forwardRef(({ className, ...props }, ref) => 
   {
     ref,
     className: cn(
-      "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
+      "sh-dropdown-content z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg",
       className
     ),
     ...props
@@ -505,8 +508,7 @@ var DropdownMenuContent = React.forwardRef(({ className, sideOffset = 4, ...prop
     ref,
     sideOffset,
     className: cn(
-      "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
-      "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
+      "sh-dropdown-content z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
       className
     ),
     ...props
@@ -765,6 +767,68 @@ var Button = React.forwardRef(
   }
 );
 Button.displayName = "Button";
+var Sheet = SheetPrimitive.Root;
+var SheetTrigger = SheetPrimitive.Trigger;
+var SheetPortal = SheetPrimitive.Portal;
+var SheetOverlay = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Overlay,
+  {
+    className: cn(
+      "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      className
+    ),
+    ...props,
+    ref
+  }
+));
+SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
+var sheetVariants = cva(
+  "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out",
+  {
+    variants: {
+      side: {
+        top: "inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+        bottom: "inset-x-0 bottom-0 border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+        left: "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+        right: "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm"
+      }
+    },
+    defaultVariants: {
+      side: "right"
+    }
+  }
+);
+var SheetContent = React.forwardRef(({ side = "right", className, children, ...props }, ref) => /* @__PURE__ */ jsxs(SheetPortal, { children: [
+  /* @__PURE__ */ jsx(SheetOverlay, {}),
+  /* @__PURE__ */ jsxs(SheetPrimitive.Content, { ref, className: cn(sheetVariants({ side }), className), ...props, children: [
+    /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary", children: [
+      /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
+      /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
+    ] }),
+    children
+  ] })
+] }));
+SheetContent.displayName = SheetPrimitive.Content.displayName;
+var SheetHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-2 text-center sm:text-left", className), ...props });
+SheetHeader.displayName = "SheetHeader";
+var SheetTitle = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Title,
+  {
+    ref,
+    className: cn("text-lg font-semibold text-foreground", className),
+    ...props
+  }
+));
+SheetTitle.displayName = SheetPrimitive.Title.displayName;
+var SheetDescription = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Description,
+  {
+    ref,
+    className: cn("text-sm text-muted-foreground", className),
+    ...props
+  }
+));
+SheetDescription.displayName = SheetPrimitive.Description.displayName;
 function kaufNavClick(event, href, open) {
   if (!open) return;
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -782,61 +846,45 @@ function TarifTank({
 }) {
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache);
   const kaufHref = shopHref || kontoHref;
-  return /* @__PURE__ */ jsxs("div", { "data-testid": "tarif-tank", className: "flex items-center gap-2 border-b border-border px-3 py-2.5", children: [
-    /* @__PURE__ */ jsxs("div", { className: "flex min-w-0 flex-1 flex-col gap-1.5", children: [
-      /* @__PURE__ */ jsxs(
-        "a",
-        {
-          href: kontoHref,
-          "data-kauf-tab": "tarif",
-          onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref),
-          className: "flex min-w-0 flex-col gap-1.5 rounded-sm text-xs outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40",
-          children: [
-            /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 items-baseline gap-1.5", children: [
-              /* @__PURE__ */ jsx("span", { className: "truncate font-semibold text-foreground", children: view.title }),
-              view.extra ? /* @__PURE__ */ jsx("span", { className: "shrink-0 font-normal text-muted-foreground", children: view.extra }) : null
-            ] }),
-            view.subtitle ? /* @__PURE__ */ jsx("span", { className: "truncate text-muted-foreground", children: view.subtitle }) : null,
-            view.barHidden ? null : /* @__PURE__ */ jsx(
-              "span",
-              {
-                role: "img",
-                "aria-label": view.barLabel,
-                "data-empty": view.barPercent === null ? "true" : void 0,
-                className: "relative h-1.5 w-full overflow-hidden rounded-full bg-muted",
-                children: view.barPercent !== null ? /* @__PURE__ */ jsx("span", { className: "absolute inset-y-0 left-0 rounded-full bg-primary", style: { width: `${view.barPercent}%` } }) : null
-              }
-            )
-          ]
-        }
-      ),
-      view.showKauf ? /* @__PURE__ */ jsx(
-        "a",
-        {
-          href: kaufHref,
-          "data-kauf-tab": "shop",
-          "data-testid": "konto-tank-kaufen",
-          onClick: (event) => kaufNavClick(event, kaufHref, onKaufHref),
-          className: "rounded-sm text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40",
-          children: kontoKaufLabel(sprache)
-        }
-      ) : null
-    ] }),
-    /* @__PURE__ */ jsx(
-      "span",
+  return /* @__PURE__ */ jsx("div", { "data-testid": "tarif-tank", className: "border-b border-border px-3 py-2.5", children: /* @__PURE__ */ jsxs("div", { className: "flex min-w-0 flex-col gap-1.5", children: [
+    /* @__PURE__ */ jsxs(
+      "a",
       {
-        role: "img",
-        tabIndex: 0,
-        title: view.tooltip,
-        "aria-label": `${view.title}: ${view.tooltip}`,
-        "data-tooltip": view.tooltip,
-        "data-hint": "info",
-        "data-no-toggle": true,
-        className: "inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded-full align-middle text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40",
-        children: "i"
+        href: kontoHref,
+        "data-kauf-tab": "tarif",
+        onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref),
+        className: "flex min-w-0 flex-col gap-1.5 rounded-sm text-xs outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40",
+        children: [
+          /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 items-baseline gap-1.5", children: [
+            /* @__PURE__ */ jsx("span", { className: "truncate font-semibold text-foreground", children: view.title }),
+            view.extra ? /* @__PURE__ */ jsx("span", { className: "shrink-0 font-normal text-muted-foreground", children: view.extra }) : null
+          ] }),
+          view.subtitle ? /* @__PURE__ */ jsx("span", { className: "truncate text-muted-foreground", children: view.subtitle }) : null,
+          view.barHidden ? null : /* @__PURE__ */ jsx(
+            "span",
+            {
+              role: "img",
+              "aria-label": view.barLabel,
+              "data-empty": view.barPercent === null ? "true" : void 0,
+              className: "relative h-1.5 w-full overflow-hidden rounded-full bg-muted",
+              children: view.barPercent !== null ? /* @__PURE__ */ jsx("span", { className: "absolute inset-y-0 left-0 rounded-full bg-primary", style: { width: `${view.barPercent}%` } }) : null
+            }
+          )
+        ]
       }
-    )
-  ] });
+    ),
+    view.showKauf ? /* @__PURE__ */ jsx(
+      "a",
+      {
+        href: kaufHref,
+        "data-kauf-tab": "shop",
+        "data-testid": "konto-tank-kaufen",
+        onClick: (event) => kaufNavClick(event, kaufHref, onKaufHref),
+        className: "rounded-sm text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40",
+        children: kontoKaufLabel(sprache)
+      }
+    ) : null
+  ] }) });
 }
 var itemCls = "cursor-pointer rounded-sm px-3 py-2 text-sm font-semibold focus:bg-muted";
 function KontoDropdown({
@@ -851,6 +899,7 @@ function KontoDropdown({
 }) {
   const kaufHref = shopHref || kontoHref;
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
+  const standKurz = guthabenStandKurz({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { "data-nav-key": "konto", className: "inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary", children: [
       "Mein Konto",
@@ -859,7 +908,10 @@ function KontoDropdown({
     /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", className: "min-w-56 rounded-md border border-ink-border bg-card p-1 text-ink shadow-lg", children: [
       /* @__PURE__ */ jsx(TarifTank, { tarif, konto, kontoHref, shopHref, status, sprache, onKaufHref }),
       view.showKauf ? /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kaufHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, kaufHref, onKaufHref), children: kontoKaufLabel(sprache ?? "de") }) }) : null,
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", "data-nav-guthaben": "", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: "Guthaben" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", "data-nav-guthaben": "", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 flex-col gap-0.5", children: [
+        /* @__PURE__ */ jsx("span", { children: guthabenNavLabel(konto, status, sprache ?? "de") }),
+        standKurz ? /* @__PURE__ */ jsx("span", { "data-konto-stand": "", className: "text-xs font-normal text-muted-foreground", children: standKurz }) : null
+      ] }) }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: "Tarif & Zeichen" }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: "Kontodaten" }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: "Shop" }) }),
@@ -925,79 +977,132 @@ function Hauptmenue(props = {}) {
         ]
       }
     ) : null,
-    /* @__PURE__ */ jsx(
-      "nav",
+    /* @__PURE__ */ jsx("nav", { "aria-label": "Hauptnavigation", "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsx(
+      NavEintraege,
       {
-        "aria-label": "Hauptnavigation",
-        className: "flex w-full min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 sm:ml-auto sm:w-auto",
-        children: auth === "loading" ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" }) : navOrder(auth === "user").map((key) => {
-          switch (key) {
-            case "organizer":
-              return aktuelleApp === "organizer" ? null : /* @__PURE__ */ jsx(Link, { href: organizerHref, app: "organizer", className: navCls2, "data-nav-key": "organizer", children: "Organizer" }, key);
-            case "neu":
-              return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls: { ...urls, apps }, className: navCls2 }, key);
-            case "apps":
-              return /* @__PURE__ */ jsx(AppWechseln, { aktuelleApp, kontext, urls: { ...urls, apps }, link: Link, apps }, key);
-            case "fahrplan": {
-              const enabled = Boolean(kontext.auftrag?.trim());
-              return /* @__PURE__ */ jsx(
-                "button",
-                {
-                  type: "button",
-                  className: cn(navCls2, !enabled && "cursor-not-allowed opacity-40"),
-                  "data-nav-key": "fahrplan",
-                  disabled: !enabled,
-                  title: enabled ? "Fahrplan" : "Fahrplan: kein Auftrag ge\xF6ffnet",
-                  onClick: () => {
-                    if (enabled) onFahrplan();
-                  },
-                  children: "Fahrplan"
-                },
-                key
-              );
-            }
-            case "guthaben": {
-              const stand = { ...konto, tarif: konto?.tarif ?? tarif };
-              const href = guthabenNavHref(stand, tankStatus, kontoHref, shopHref);
-              return /* @__PURE__ */ jsx(
-                "a",
-                {
-                  href,
-                  className: navCls2,
-                  "data-nav-key": "guthaben",
-                  "data-kauf-tab": "tarif",
-                  onClick: (event) => kaufNavClick(event, href, onKaufHref),
-                  children: guthabenNavLabel(stand, tankStatus, sprache ?? "de")
-                },
-                key
-              );
-            }
-            case "konto":
-              return /* @__PURE__ */ jsx(
-                KontoDropdown,
-                {
-                  kontoHref,
-                  shopHref,
-                  tarif,
-                  konto,
-                  status: tankStatus,
-                  sprache,
-                  onLogout,
-                  onKaufHref
-                },
-                key
-              );
-            case "preise":
-              return /* @__PURE__ */ jsx("a", { href: preiseHref, className: navCls2, "data-nav-key": "preise", "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, preiseHref, onKaufHref), children: "Preise" }, key);
-            case "anmelden":
-              return /* @__PURE__ */ jsx("a", { href: loginHref, className: navCls2, "data-nav-key": "anmelden", children: "Anmelden" }, key);
-            case "registrieren":
-              return /* @__PURE__ */ jsx(Button, { asChild: true, className: "shrink-0 rounded-full px-5 py-2.5", children: /* @__PURE__ */ jsx("a", { href: loginHref, "data-nav-key": "registrieren", children: "Registrieren" }) }, key);
-          }
-        })
+        aktuelleApp,
+        auth,
+        kontext,
+        urls: { ...urls, apps },
+        Link,
+        neuesManuskript,
+        onFahrplan,
+        organizerHref,
+        kontoHref,
+        shopHref,
+        loginHref,
+        preiseHref,
+        tarif,
+        konto,
+        tankStatus,
+        sprache,
+        onLogout,
+        onKaufHref,
+        apps
       }
-    )
+    ) }),
+    /* @__PURE__ */ jsxs(Sheet, { children: [
+      /* @__PURE__ */ jsx(SheetTrigger, { className: "sh-nav-toggle", "aria-label": "Men\xFC", "data-nav-toggle": "", children: /* @__PURE__ */ jsx(Menu, { className: "size-5", "aria-hidden": "true" }) }),
+      /* @__PURE__ */ jsx(SheetContent, { side: "right", className: "flex flex-col gap-4 overflow-y-auto", children: /* @__PURE__ */ jsx("nav", { "aria-label": "Mobilnavigation", className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(
+        NavEintraege,
+        {
+          aktuelleApp,
+          auth,
+          kontext,
+          urls: { ...urls, apps },
+          Link,
+          neuesManuskript,
+          onFahrplan,
+          organizerHref,
+          kontoHref,
+          shopHref,
+          loginHref,
+          preiseHref,
+          tarif,
+          konto,
+          tankStatus,
+          sprache,
+          onLogout,
+          onKaufHref,
+          apps
+        }
+      ) }) })
+    ] })
   ] });
+}
+function NavEintraege({
+  aktuelleApp,
+  auth,
+  kontext,
+  urls,
+  Link,
+  neuesManuskript,
+  onFahrplan,
+  organizerHref,
+  kontoHref,
+  shopHref,
+  loginHref,
+  preiseHref,
+  tarif,
+  konto,
+  tankStatus,
+  sprache,
+  onLogout,
+  onKaufHref,
+  apps
+}) {
+  if (auth === "loading") {
+    return /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" });
+  }
+  return navOrder(auth === "user").map((key) => {
+    switch (key) {
+      case "organizer":
+        return aktuelleApp === "organizer" ? null : /* @__PURE__ */ jsx(Link, { href: organizerHref, app: "organizer", className: navCls2, "data-nav-key": "organizer", children: "Organizer" }, key);
+      case "neu":
+        return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls, className: navCls2 }, key);
+      case "apps":
+        return /* @__PURE__ */ jsx(AppWechseln, { aktuelleApp, kontext, urls, link: Link, apps }, key);
+      case "fahrplan": {
+        const enabled = Boolean(kontext.auftrag?.trim());
+        return /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            className: cn(navCls2, !enabled && "cursor-not-allowed opacity-40"),
+            "data-nav-key": "fahrplan",
+            disabled: !enabled,
+            title: enabled ? "Fahrplan" : "Fahrplan: kein Auftrag ge\xF6ffnet",
+            onClick: () => {
+              if (enabled) onFahrplan();
+            },
+            children: "Fahrplan"
+          },
+          key
+        );
+      }
+      case "konto":
+        return /* @__PURE__ */ jsx(
+          KontoDropdown,
+          {
+            kontoHref,
+            shopHref,
+            tarif,
+            konto,
+            status: tankStatus,
+            sprache,
+            onLogout,
+            onKaufHref
+          },
+          key
+        );
+      case "preise":
+        return /* @__PURE__ */ jsx("a", { href: preiseHref, className: navCls2, "data-nav-key": "preise", "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, preiseHref, onKaufHref), children: "Preise" }, key);
+      case "anmelden":
+        return /* @__PURE__ */ jsx("a", { href: loginHref, className: navCls2, "data-nav-key": "anmelden", children: "Anmelden" }, key);
+      case "registrieren":
+        return /* @__PURE__ */ jsx(Button, { asChild: true, className: "shrink-0 rounded-full px-5 py-2.5", children: /* @__PURE__ */ jsx("a", { href: loginHref, "data-nav-key": "registrieren", children: "Registrieren" }) }, key);
+    }
+  });
 }
 function NeuesManuskriptKnopf({
   neu,
@@ -1042,67 +1147,6 @@ function NeuesManuskriptKnopf({
 function fahrplanPfad(orderId) {
   return `/faelle/${encodeURIComponent(orderId)}/prozess`;
 }
-var Sheet = SheetPrimitive.Root;
-var SheetPortal = SheetPrimitive.Portal;
-var SheetOverlay = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
-  SheetPrimitive.Overlay,
-  {
-    className: cn(
-      "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className
-    ),
-    ...props,
-    ref
-  }
-));
-SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
-var sheetVariants = cva(
-  "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out",
-  {
-    variants: {
-      side: {
-        top: "inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
-        bottom: "inset-x-0 bottom-0 border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-        left: "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
-        right: "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm"
-      }
-    },
-    defaultVariants: {
-      side: "right"
-    }
-  }
-);
-var SheetContent = React.forwardRef(({ side = "right", className, children, ...props }, ref) => /* @__PURE__ */ jsxs(SheetPortal, { children: [
-  /* @__PURE__ */ jsx(SheetOverlay, {}),
-  /* @__PURE__ */ jsxs(SheetPrimitive.Content, { ref, className: cn(sheetVariants({ side }), className), ...props, children: [
-    /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary", children: [
-      /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
-      /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
-    ] }),
-    children
-  ] })
-] }));
-SheetContent.displayName = SheetPrimitive.Content.displayName;
-var SheetHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-2 text-center sm:text-left", className), ...props });
-SheetHeader.displayName = "SheetHeader";
-var SheetTitle = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
-  SheetPrimitive.Title,
-  {
-    ref,
-    className: cn("text-lg font-semibold text-foreground", className),
-    ...props
-  }
-));
-SheetTitle.displayName = SheetPrimitive.Title.displayName;
-var SheetDescription = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
-  SheetPrimitive.Description,
-  {
-    ref,
-    className: cn("text-sm text-muted-foreground", className),
-    ...props
-  }
-));
-SheetDescription.displayName = SheetPrimitive.Description.displayName;
 
 // src/fahrplan/parse.ts
 var str = (v) => typeof v === "string" && v.trim() ? v.trim() : "";
@@ -3370,6 +3414,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, documentFlatInput, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveShellConfig, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, documentFlatInput, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveShellConfig, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

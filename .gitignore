@@ -3,3 +3,9 @@ node_modules/
 .DS_Store
 /tmp/
 smoke-vite/
+/test-results/
+/playwright-report/
+/e2e/screenshots/
+/e2e/host/generated.css
+/e2e/host/package-theme.css
+/blob-report/

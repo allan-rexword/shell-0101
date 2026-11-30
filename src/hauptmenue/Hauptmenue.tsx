@@ -78,11 +78,11 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
   const organizerHref = appDeepLink("organizer", kontext, { ...urls, apps });
 
   return (
-    <div className={cn("flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2", props.className)}>
+    <div className={cn("sh-header", props.className)} data-shell-header="">
       {includeBrand ? (
         <a
           href={home}
-          className="flex shrink-0 items-center gap-3"
+          className="sh-brand"
           aria-label={`${brandName} ${wordmark} – zur Homepage`.trim()}
           onClick={(e) => {
             if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

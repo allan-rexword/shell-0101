@@ -1,17 +1,32 @@
 /**
- * Package chrome. Namespaced so host `.hidden` / `.lg:block` cannot steal
- * display, regardless of whether theme.css loads before or after the host sheet.
- * Desktop breakpoint matches Tailwind `lg` (64rem).
+ * Layout chrome in a layer after `utilities` so it wins over host Tailwind
+ * regardless of stylesheet order. Namespaced classes do not fight `.hidden`.
  */
+.sh-header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  column-gap: 0.75rem;
+  row-gap: 0;
+}
+.sh-brand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  column-gap: 0.75rem;
+}
 nav.sh-nav-desktop {
   display: none;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
   column-gap: 1rem;
-  row-gap: 0.5rem;
-  width: 100%;
+  margin-left: auto;
   min-width: 0;
+  width: auto;
 }
 button.sh-nav-toggle {
   display: inline-flex;
@@ -30,18 +45,13 @@ button.sh-nav-toggle {
 @media (min-width: 64rem) {
   nav.sh-nav-desktop {
     display: flex;
-    width: auto;
   }
   button.sh-nav-toggle {
     display: none;
   }
 }
 
-/* Opacity only: transform/zoom fights Radix Popper placement. */
-.sh-dropdown-content,
-.sh-dropdown-content[data-state] {
-  transform: none;
-}
+/* Opacity-only; never set transform (Radix Popper uses it on the wrapper). */
 .sh-dropdown-content[data-state="open"] {
   animation: sh-fade-in 120ms ease;
 }

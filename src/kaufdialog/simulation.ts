@@ -1,7 +1,8 @@
+import { DEFAULT_STORAGE_KEYS } from "../config";
 import { isPreviewHostname } from "../runtime";
 
-export const ZEICHEN_SIMULATION_KEY = "shell:sim_zeichen";
-export const KAUF_SIMULATION_KEY = "shell:sim_kauf";
+export const ZEICHEN_SIMULATION_KEY = DEFAULT_STORAGE_KEYS.simZeichen;
+export const KAUF_SIMULATION_KEY = DEFAULT_STORAGE_KEYS.simKauf;
 export type KaufSimulation = { tarif?: "hobby" | "author" | "unlimited" | "none"; dfGuthaben?: number; dfAktiv?: boolean };
 /** Nur echte Flat-Schalter ersetzen GET/POST; sim_zeichen oder sim_tarif allein tun das nicht. */
 export const hasDocumentFlatSimulation = (simulation: KaufSimulation) => typeof simulation.dfGuthaben === "number" || typeof simulation.dfAktiv === "boolean";

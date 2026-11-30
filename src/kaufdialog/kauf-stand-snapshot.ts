@@ -1,8 +1,10 @@
 /** Pre-checkout counters in localStorage so a noopener return tab can compare. No tokens, no personal data. */
 
+import { DEFAULT_STORAGE_KEYS } from "../config";
+import { keys } from "../runtime";
 import { kaufStandGeladen, type KaufStand } from "./kauf-verbuchung";
 
-export const KAUF_STAND_SNAPSHOT_KEY = "shell:kauf-stand";
+export const KAUF_STAND_SNAPSHOT_KEY = DEFAULT_STORAGE_KEYS.kaufStand;
 export const KAUF_STAND_SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000;
 
 export type KaufStandSnapshot = {
@@ -66,13 +68,13 @@ export function writeKaufStandSnapshot(next: { aktion?: string | undefined; stan
     ...(next.aktion?.trim() ? { aktion: next.aktion.trim() } : {}),
     stand: asStand(next.stand),
   };
-  try { localStore()?.setItem(KAUF_STAND_SNAPSHOT_KEY, JSON.stringify(snapshot)); } catch { /* Optional storage. */ }
+  try { localStore()?.setItem(keys().kaufStand, JSON.stringify(snapshot)); } catch { /* Optional storage. */ }
   return snapshot;
 }
 
 export function readKaufStandSnapshot(aktion?: string): KaufStandSnapshot | undefined {
   let snapshot: KaufStandSnapshot | undefined;
-  try { snapshot = parse(localStore()?.getItem(KAUF_STAND_SNAPSHOT_KEY) ?? null); } catch { snapshot = undefined; }
+  try { snapshot = parse(localStore()?.getItem(keys().kaufStand) ?? null); } catch { snapshot = undefined; }
   if (!snapshot) return undefined;
   if (aktion && snapshot.aktion && snapshot.aktion !== aktion) return undefined;
   return snapshot;
@@ -87,5 +89,5 @@ export function resolveKaufRueckkehrBaseline(adapterStand: KaufStand, aktion?: s
 }
 
 export function clearKaufStandSnapshot(): void {
-  try { localStore()?.removeItem(KAUF_STAND_SNAPSHOT_KEY); } catch { /* Optional storage. */ }
+  try { localStore()?.removeItem(keys().kaufStand); } catch { /* Optional storage. */ }
 }

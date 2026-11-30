@@ -3,6 +3,7 @@
  * config) plus localStorage. Hosts pass storage keys so existing decisions stay.
  */
 
+import { DEFAULT_STORAGE_KEYS } from "../config";
 import { cookieDomain as configuredCookieDomain, keys } from "../runtime";
 import { postMessageAnVertrauensOrigins } from "./origins";
 
@@ -18,13 +19,13 @@ export type ConsentState = {
 export type Consent = "1" | "0" | null;
 
 export const CONSENT_VERSION = 1;
-export const STORAGE_KEY = "shell:consent";
-export const CONSENT_EVENT = "shell:consent-change";
-export const CONSENT_OPEN_EVENT = "shell:consent-open";
-export const MATOMO_OPTOUT_KEY = "shell:matomo-optout";
-export const MATOMO_OPTOUT_EVENT = "shell:matomo-optout-change";
-export const CONSENT_MESSAGE_TYPE = "shell:consent";
-export const CONSENT_QUERY = "shell_consent";
+export const STORAGE_KEY = DEFAULT_STORAGE_KEYS.consent;
+export const CONSENT_EVENT = DEFAULT_STORAGE_KEYS.consentEvent;
+export const CONSENT_OPEN_EVENT = DEFAULT_STORAGE_KEYS.consentOpenEvent;
+export const MATOMO_OPTOUT_KEY = DEFAULT_STORAGE_KEYS.matomoOptout;
+export const MATOMO_OPTOUT_EVENT = DEFAULT_STORAGE_KEYS.matomoOptoutEvent;
+export const CONSENT_MESSAGE_TYPE = DEFAULT_STORAGE_KEYS.consentMessageType;
+export const CONSENT_QUERY = DEFAULT_STORAGE_KEYS.consentQuery;
 export const LEGACY_CONSENT_QUERY = "matomo_consent";
 export const LEGACY_CONSENT_KEY = "matomo_consent";
 export const LEGACY_CONSENT_COOKIE = "matomo_consent";

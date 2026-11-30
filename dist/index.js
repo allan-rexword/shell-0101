@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import * as React from 'react';
-import { createContext, useContext, useMemo, useState, useRef, useEffect } from 'react';
+import { createContext, useContext, useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { jsxs, jsx, Fragment } from 'react/jsx-runtime';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -100,7 +100,6 @@ function skipHosts() {
 
 // src/hauptmenue/konto-stand.ts
 var LOCALE = { de: "de-DE", en: "en-US", fr: "fr-FR" };
-var DEFAULT_LANG_KEY = "shell:lang";
 var TEXT = {
   de: {
     tarifZeichen: "Tarif & Zeichen",
@@ -193,7 +192,7 @@ function datum(iso, sprache) {
 function validSprache(v) {
   return /^(de|en|fr)$/i.test(v);
 }
-function uiSprache(storageKey = DEFAULT_LANG_KEY) {
+function uiSprache(storageKey = keys().lang) {
   if (typeof window === "undefined") return "de";
   try {
     const param = new URLSearchParams(window.location.search).get("lang") || "";
@@ -1491,6 +1490,28 @@ function documentFlatRestZeichen(input, loading = false) {
 function verfuegbarMitDocumentFlat(verfuegbar, input, loading = false) {
   return verfuegbar + documentFlatRestZeichen(input, loading);
 }
+function readDocumentFlatKonto(raw) {
+  if (!raw || typeof raw !== "object") return { guthaben: 0 };
+  const r = raw;
+  if (Object.prototype.hasOwnProperty.call(r, "document_flat")) {
+    const flat = r["document_flat"];
+    if (!flat || typeof flat !== "object" || Array.isArray(flat)) return { guthaben: 0 };
+    const f = flat;
+    const produkt = zeichen(f["produkt_id"]);
+    return {
+      guthaben: zeichen(f["guthaben"]) ?? 0,
+      produkt_id: produkt && produkt > 0 ? produkt : void 0,
+      quelle: typeof f["quelle"] === "string" ? f["quelle"] : void 0
+    };
+  }
+  for (const key of ["document_flat_guthaben", "documentFlatGuthaben", "document_flat_balance"]) {
+    const value = r[key];
+    if ((typeof value === "number" || typeof value === "string") && String(value).trim() && Number.isFinite(Number(value)) && Number(value) >= 0) {
+      return { guthaben: Math.round(Number(value)) };
+    }
+  }
+  return r["tarif"] && typeof r["tarif"] === "object" ? readDocumentFlatKonto(r["tarif"]) : { guthaben: 0 };
+}
 function normalizeDocumentFlatActivation(raw) {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const nested = r["document_flat_status"] ?? (r["status"] && typeof r["status"] === "object" ? r["status"] : void 0);
@@ -1733,9 +1754,9 @@ function formuliereKarte(karte, kontext) {
 }
 
 // src/kaufdialog/kauf-sync.ts
-var KAUF_CHANNEL = "shell:kauf";
-var KAUF_STORAGE_KEY = "shell:kauf-rueckkehr";
-var KAUF_MESSAGE_TYPE = "shell:kauf-rueckkehr";
+var KAUF_CHANNEL = DEFAULT_STORAGE_KEYS.kaufChannel;
+var KAUF_STORAGE_KEY = DEFAULT_STORAGE_KEYS.kaufStorage;
+var KAUF_MESSAGE_TYPE = DEFAULT_STORAGE_KEYS.kaufMessageType;
 function kaufRueckkehrHref(origin, aktion) {
   try {
     const url = new URL("/kauf-rueckkehr", origin);
@@ -1747,23 +1768,54 @@ function kaufRueckkehrHref(origin, aktion) {
     return void 0;
   }
 }
+function trustedMessageOrigins() {
+  const out = /* @__PURE__ */ new Set();
+  try {
+    if (typeof window !== "undefined") out.add(window.location.origin);
+  } catch {
+  }
+  return [...out];
+}
 function kaufMessageTrusted(origin, selfOrigin = typeof window === "undefined" ? "" : window.location.origin) {
   return !!origin && origin === selfOrigin;
 }
 function parseKaufRueckkehrNotice(data) {
   if (!data || typeof data !== "object") return null;
   const notice = data;
-  if (notice.type !== KAUF_MESSAGE_TYPE || typeof notice.ts !== "number") return null;
+  if (notice.type !== keys().kaufMessageType || typeof notice.ts !== "number") return null;
   return notice;
 }
 function kaufNoticeFromMessage(origin, data, selfOrigin) {
   if (!kaufMessageTrusted(origin, (typeof window === "undefined" ? "" : window.location.origin))) return null;
   return parseKaufRueckkehrNotice(data);
 }
+function announceKaufRueckkehr(aktion) {
+  const notice = { ts: Date.now(), type: keys().kaufMessageType, ...aktion ? { aktion } : {} };
+  try {
+    const channel = new BroadcastChannel(keys().kaufChannel);
+    channel.postMessage(notice);
+    channel.close();
+  } catch {
+  }
+  try {
+    window.localStorage.setItem(keys().kaufStorage, JSON.stringify(notice));
+  } catch {
+  }
+  const opener = typeof window !== "undefined" ? window.opener : null;
+  if (opener) {
+    for (const origin of trustedMessageOrigins()) {
+      try {
+        opener.postMessage(notice, origin);
+      } catch {
+      }
+    }
+  }
+  return notice;
+}
 function subscribeKaufRueckkehr(onNotice) {
   let channel;
   try {
-    channel = new BroadcastChannel(KAUF_CHANNEL);
+    channel = new BroadcastChannel(keys().kaufChannel);
     channel.onmessage = (event) => {
       const notice = parseKaufRueckkehrNotice(event.data);
       if (notice) onNotice(notice);
@@ -1772,7 +1824,7 @@ function subscribeKaufRueckkehr(onNotice) {
     channel = void 0;
   }
   const storage = (event) => {
-    if (event.key !== KAUF_STORAGE_KEY || !event.newValue) return;
+    if (event.key !== keys().kaufStorage || !event.newValue) return;
     try {
       const notice = parseKaufRueckkehrNotice(JSON.parse(event.newValue));
       if (notice) onNotice(notice);
@@ -1797,6 +1849,17 @@ function subscribeKaufRueckkehr(onNotice) {
       window.removeEventListener("message", message);
     }
   };
+}
+function closeCheckoutTab() {
+  try {
+    window.opener?.focus();
+  } catch {
+  }
+  try {
+    window.close();
+  } catch {
+  }
+  return typeof window.closed === "boolean" ? window.closed : false;
 }
 
 // src/kaufdialog/rueckkehr.ts
@@ -2144,6 +2207,8 @@ function KaufDialog({
 }
 
 // src/kaufdialog/simulation.ts
+DEFAULT_STORAGE_KEYS.simZeichen;
+DEFAULT_STORAGE_KEYS.simKauf;
 var hasDocumentFlatSimulation = (simulation) => typeof simulation.dfGuthaben === "number" || typeof simulation.dfAktiv === "boolean";
 var DOC_FLAT_INSUFFICIENT_CODE = "docflat_insufficient_docu_flats";
 var SimulatedDocumentFlatError = class extends Error {
@@ -2163,6 +2228,14 @@ var KaufSimulationSetterContext = createContext(() => void 0);
 var useKaufSimulation = () => useContext(KaufSimulationContext);
 var useKaufSimulationSetter = () => useContext(KaufSimulationSetterContext);
 var FallBestand = createContext({ cases: [], overrides: {}, setStatus: () => void 0 });
+function KaufBestandProvider({ cases, refreshCase, children }) {
+  const [overrides, setOverrides] = useState({});
+  const setStatus = useCallback((caseId, status) => {
+    setOverrides((current2) => ({ ...current2, [caseId]: status }));
+  }, []);
+  const value = useMemo(() => ({ cases, overrides, setStatus, refreshCase }), [cases, overrides, setStatus, refreshCase]);
+  return /* @__PURE__ */ jsx(FallBestand.Provider, { value, children });
+}
 function useFallDocumentFlatStatus(caseId) {
   const { cases, overrides } = useContext(FallBestand);
   const simulation = useKaufSimulation();
@@ -2182,6 +2255,9 @@ function useFallDocumentFlatStatus(caseId) {
     // Nur die Vorschau darf kann_aktivieren allein aus simuliertem Guthaben ableiten.
     kannAktivieren: !aktiv && guthaben > 0
   };
+}
+function useFallDocumentFlat(caseId) {
+  return useFallDocumentFlatStatus(caseId).aktiv;
 }
 function useKaufBestandActions() {
   const { setStatus, refreshCase } = useContext(FallBestand);
@@ -2251,7 +2327,7 @@ async function pollKaufVerbuchung(opts) {
 }
 
 // src/kaufdialog/kauf-stand-snapshot.ts
-var KAUF_STAND_SNAPSHOT_KEY = "shell:kauf-stand";
+DEFAULT_STORAGE_KEYS.kaufStand;
 var KAUF_STAND_SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1e3;
 function localStore() {
   if (typeof window === "undefined") return void 0;
@@ -2301,7 +2377,7 @@ function writeKaufStandSnapshot(next) {
     stand: asStand(next.stand)
   };
   try {
-    localStore()?.setItem(KAUF_STAND_SNAPSHOT_KEY, JSON.stringify(snapshot));
+    localStore()?.setItem(keys().kaufStand, JSON.stringify(snapshot));
   } catch {
   }
   return snapshot;
@@ -2309,7 +2385,7 @@ function writeKaufStandSnapshot(next) {
 function readKaufStandSnapshot(aktion) {
   let snapshot;
   try {
-    snapshot = parse(localStore()?.getItem(KAUF_STAND_SNAPSHOT_KEY) ?? null);
+    snapshot = parse(localStore()?.getItem(keys().kaufStand) ?? null);
   } catch {
     snapshot = void 0;
   }
@@ -2325,13 +2401,13 @@ function resolveKaufRueckkehrBaseline(adapterStand, aktion) {
 }
 function clearKaufStandSnapshot() {
   try {
-    localStore()?.removeItem(KAUF_STAND_SNAPSHOT_KEY);
+    localStore()?.removeItem(keys().kaufStand);
   } catch {
   }
 }
 
 // src/kaufdialog/pending-aktion.ts
-var PENDING_AKTION_KEY = "shell:pending-aktion";
+DEFAULT_STORAGE_KEYS.pendingAktion;
 var MAX_AGE_MS = 60 * 60 * 1e3;
 function stores() {
   if (typeof window === "undefined") return [];
@@ -2366,7 +2442,7 @@ function parse2(raw) {
 function readPendingAktion() {
   for (const store of stores()) {
     try {
-      const pending = parse2(store.getItem(PENDING_AKTION_KEY));
+      const pending = parse2(store.getItem(keys().pendingAktion));
       if (pending) return pending;
     } catch {
     }
@@ -2384,7 +2460,7 @@ function writePendingAktion(next) {
   const raw = JSON.stringify(pending);
   for (const store of stores()) {
     try {
-      store.setItem(PENDING_AKTION_KEY, raw);
+      store.setItem(keys().pendingAktion, raw);
     } catch {
     }
   }
@@ -2396,7 +2472,21 @@ function markPendingAktionResume(aktion) {
   if (!id) return void 0;
   return writePendingAktion({ ...current2, aktion: id});
 }
+var createKaufDialogAdapter = (adapter) => adapter;
 var AdapterContext = createContext(null);
+function KaufDialogProvider({ adapter, children }) {
+  const value = {
+    ...adapter,
+    onPurchaseStarted: (url, option2) => {
+      writeKaufStandSnapshot({
+        aktion: readPendingAktion()?.aktion,
+        stand: kaufStandAusBestand(adapter.bestand)
+      });
+      adapter.onPurchaseStarted?.(url, option2);
+    }
+  };
+  return /* @__PURE__ */ jsx(AdapterContext.Provider, { value, children });
+}
 function useKaufDialogAdapter() {
   const adapter = useOptionalKaufDialogAdapter();
   if (!adapter) throw new Error("KaufDialogProvider fehlt.");
@@ -2728,7 +2818,13 @@ function postMessageAnVertrauensOrigins(target, payload, extra = [], kind = "par
 
 // src/consent/storage.ts
 var CONSENT_VERSION = 1;
-var CONSENT_OPEN_EVENT = "shell:consent-open";
+var STORAGE_KEY = DEFAULT_STORAGE_KEYS.consent;
+var CONSENT_EVENT = DEFAULT_STORAGE_KEYS.consentEvent;
+var CONSENT_OPEN_EVENT = DEFAULT_STORAGE_KEYS.consentOpenEvent;
+DEFAULT_STORAGE_KEYS.matomoOptout;
+DEFAULT_STORAGE_KEYS.matomoOptoutEvent;
+DEFAULT_STORAGE_KEYS.consentMessageType;
+DEFAULT_STORAGE_KEYS.consentQuery;
 var LEGACY_CONSENT_QUERY = "matomo_consent";
 var LEGACY_CONSENT_KEY = "matomo_consent";
 var LEGACY_CONSENT_COOKIE = "matomo_consent";
@@ -2881,6 +2977,21 @@ function parseConsentQuery(search) {
     return null;
   }
 }
+function consentQueryValue(state) {
+  return state.statistik ? "1" : "0";
+}
+function withConsentQuery(href, state) {
+  const current2 = state ?? (typeof window !== "undefined" ? ladeConsent() : null);
+  if (!current2) return href;
+  try {
+    const u = new URL(href, typeof window !== "undefined" ? window.location.origin : "https://example.invalid");
+    u.searchParams.set(k().consentQuery, consentQueryValue(current2));
+    if (current2.statistik) u.searchParams.set(LEGACY_CONSENT_QUERY, "1");
+    return u.toString();
+  } catch {
+    return href;
+  }
+}
 function consumeConsentQuery() {
   if (typeof window === "undefined") return null;
   const found = parseConsentQuery(window.location.search);
@@ -2981,6 +3092,8 @@ function consentAusMessage(data) {
 // src/consent/matomo.ts
 var loaded = false;
 var cookiesEnabled = false;
+DEFAULT_STORAGE_KEYS.matomoTestQuery;
+DEFAULT_STORAGE_KEYS.matomoTest;
 function push(...args) {
   if (typeof window === "undefined") return;
   const paq = window._paq = window._paq || [];
@@ -3188,8 +3301,8 @@ function ConsentBanner({
       decided.current = false;
       setShow(true);
     };
-    window.addEventListener(CONSENT_OPEN_EVENT, open);
-    return () => window.removeEventListener(CONSENT_OPEN_EVENT, open);
+    window.addEventListener(keys().consentOpenEvent, open);
+    return () => window.removeEventListener(keys().consentOpenEvent, open);
   }, []);
   useEffect(() => {
     if (first.current) {
@@ -3253,7 +3366,10 @@ function ConsentBanner({
     }
   );
 }
+function trackProdukteOnce(pathname) {
+  if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
+}
 
-export { AppGlyph, AppWechseln, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KaufDialog, KontoDropdown, PaketKaufDialog, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, appDeepLink, applyTrackingConsent, catalog, cn, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, readConsent, readKontoStand, readKontoTarif, resolveShellConfig, speichereConsent, statusLabel, tankPercent, tankTooltip, uiSprache, useKaufRueckkehr, useOptionalShell, useShell, writeConsent };
+export { AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, documentFlatInput, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveShellConfig, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

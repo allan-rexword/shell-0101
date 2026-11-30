@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install
+      - run: bunx vitest run
+      - run: bunx tsc --noEmit
+      - run: bun run build
+      - name: dist is current
+        run: git diff --exit-code -- dist theme.css
+      - name: brand-neutral
+        run: |
+          n1=scri
+          n2=bigo
+          n3=text
+          n4=buddy
+          n5=buch
+          n6=worx
+          if git grep -i "$n1$n2"; then echo "forbidden brand string found" >&2; exit 1; fi
+          if git grep -i "$n3$n4"; then echo "forbidden brand string found" >&2; exit 1; fi
+          if git grep -i "$n5$n6"; then echo "forbidden brand string found" >&2; exit 1; fi

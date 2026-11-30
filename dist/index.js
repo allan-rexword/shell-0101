@@ -1,0 +1,3259 @@
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import * as React from 'react';
+import { createContext, useContext, useMemo, useState, useRef, useEffect } from 'react';
+import { jsxs, jsx, Fragment } from 'react/jsx-runtime';
+import { clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+import { ChevronRight, Check, Circle, X, ChevronDown, Loader2, BadgeCheck, RefreshCw, ArrowUpRight } from 'lucide-react';
+import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
+import { Slot } from '@radix-ui/react-slot';
+import { cva } from 'class-variance-authority';
+import * as SheetPrimitive from '@radix-ui/react-dialog';
+import { toast } from 'sonner';
+
+// src/provider.tsx
+
+// src/config.ts
+var DEFAULT_STORAGE_KEYS = {
+  lang: "shell:lang",
+  consent: "shell:consent",
+  consentEvent: "shell:consent-change",
+  consentOpenEvent: "shell:consent-open",
+  consentMessageType: "shell:consent",
+  consentQuery: "shell_consent",
+  consentMigrated: "shell:consent-cmplz-migrated",
+  matomoOptout: "shell:matomo-optout",
+  matomoOptoutEvent: "shell:matomo-optout-change",
+  matomoTest: "shell:matomo-test",
+  matomoTestQuery: "shell_matomo_test",
+  kaufChannel: "shell:kauf",
+  kaufStorage: "shell:kauf-rueckkehr",
+  kaufMessageType: "shell:kauf-rueckkehr",
+  kaufStand: "shell:kauf-stand",
+  pendingAktion: "shell:pending-aktion",
+  simZeichen: "shell:sim_zeichen",
+  simKauf: "shell:sim_kauf"
+};
+var DEFAULT_ENDPOINTS = {
+  session: "/session",
+  fahrplan: (id) => `/faelle/${encodeURIComponent(id)}/prozess`
+};
+function defaultPreviewHost(hostname) {
+  const h = hostname.toLowerCase();
+  return h === "localhost" || h === "127.0.0.1" || /\.(local|localhost|test)$/.test(h);
+}
+function resolveShellConfig(config) {
+  return {
+    brand: config.brand,
+    apps: config.apps ?? [],
+    aktuelleApp: config.aktuelleApp ?? "",
+    urls: { ...config.urls },
+    api: config.api,
+    endpoints: {
+      session: config.endpoints?.session ?? DEFAULT_ENDPOINTS.session,
+      fahrplan: config.endpoints?.fahrplan ?? DEFAULT_ENDPOINTS.fahrplan
+    },
+    storageKeys: { ...DEFAULT_STORAGE_KEYS, ...config.storageKeys },
+    consent: { enabled: false, ...config.consent },
+    onLogout: config.onLogout,
+    onKaufHref: config.onKaufHref,
+    link: config.link,
+    previewHost: config.previewHost ?? defaultPreviewHost
+  };
+}
+
+// src/runtime.ts
+var current = null;
+function setResolvedShellConfig(config) {
+  current = config;
+}
+function getResolvedShellConfig() {
+  return current;
+}
+function keys() {
+  return current?.storageKeys ?? DEFAULT_STORAGE_KEYS;
+}
+function shopStageHostname() {
+  return current?.urls.shopStageHostname;
+}
+function consentOrigins() {
+  return current?.consent.origins ?? [];
+}
+function consentEnabled() {
+  return current?.consent.enabled === true;
+}
+function matomoUrl() {
+  return current?.consent.matomoUrl;
+}
+function matomoSiteId() {
+  return current?.consent.matomoSiteId;
+}
+function cookieDomain() {
+  return current?.consent.cookieDomain;
+}
+function cookieDomains() {
+  return current?.consent.cookieDomains ?? [];
+}
+function skipHosts() {
+  return current?.consent.skipHosts;
+}
+
+// src/hauptmenue/konto-stand.ts
+var LOCALE = { de: "de-DE", en: "en-US", fr: "fr-FR" };
+var DEFAULT_LANG_KEY = "shell:lang";
+var TEXT = {
+  de: {
+    tarifZeichen: "Tarif & Zeichen",
+    keinTarif: "Kein aktiver Tarif",
+    verfuegbar: (n) => `${n} Zeichen verf\xFCgbar`,
+    paket: (n) => `${n} Paketzeichen (verfallen nie)`,
+    monat: (a, b) => `Basis-Korrektur: ${a} von ${b} Zeichen in diesem Monat frei`,
+    nichtVerfuegbar: "Zeichenstand nicht verf\xFCgbar",
+    kaufen: "Zeichen kaufen",
+    unbegrenzt: "unbegrenzt",
+    unbegrenztTip: "Unbegrenzte Zeichen",
+    ausgeschoepft: "Kontingent ausgesch\xF6pft",
+    uebrig: (a, b) => `${a} von ${b} Zeichen \xFCbrig`,
+    bonus: (n) => ` (inkl. ${n} Bonuszeichen)`,
+    erneuert: (d) => `, erneuert am ${d}`,
+    balkenStand: (p) => `Zeichenstand ${p} Prozent`,
+    balkenMonat: (p) => `Monatskontingent ${p} Prozent`,
+    balkenUnbegrenzt: "Unbegrenzte Zeichen",
+    flatrate: "Flatrate",
+    guthaben: (n) => `Guthaben: ${n} Zeichen`,
+    guthabenUnbegrenzt: "Guthaben: unbegrenzt"
+  },
+  en: {
+    tarifZeichen: "Plan & characters",
+    keinTarif: "No active plan",
+    verfuegbar: (n) => `${n} characters available`,
+    paket: (n) => `${n} pack characters (never expire)`,
+    monat: (a, b) => `Basic correction: ${a} of ${b} characters free this month`,
+    nichtVerfuegbar: "Character balance unavailable",
+    kaufen: "Buy characters",
+    unbegrenzt: "unlimited",
+    unbegrenztTip: "Unlimited characters",
+    ausgeschoepft: "Quota exhausted",
+    uebrig: (a, b) => `${a} of ${b} characters remaining`,
+    bonus: (n) => ` (incl. ${n} bonus characters)`,
+    erneuert: (d) => `, renews on ${d}`,
+    balkenStand: (p) => `Character balance ${p} percent`,
+    balkenMonat: (p) => `Monthly allowance ${p} percent`,
+    balkenUnbegrenzt: "Unlimited characters",
+    flatrate: "Flat rate",
+    guthaben: (n) => `Guthaben: ${n} Zeichen`,
+    guthabenUnbegrenzt: "Guthaben: unbegrenzt"
+  },
+  fr: {
+    tarifZeichen: "Tarif et caract\xE8res",
+    keinTarif: "Aucun tarif actif",
+    verfuegbar: (n) => `${n} caract\xE8res disponibles`,
+    paket: (n) => `${n} caract\xE8res pack (n\u2019expirent jamais)`,
+    monat: (a, b) => `Correction de base : ${a} sur ${b} caract\xE8res gratuits ce mois-ci`,
+    nichtVerfuegbar: "Solde de caract\xE8res indisponible",
+    kaufen: "Acheter des caract\xE8res",
+    unbegrenzt: "illimit\xE9",
+    unbegrenztTip: "Caract\xE8res illimit\xE9s",
+    ausgeschoepft: "Contingent \xE9puis\xE9",
+    uebrig: (a, b) => `${a} sur ${b} caract\xE8res restants`,
+    bonus: (n) => ` (dont ${n} caract\xE8res bonus)`,
+    erneuert: (d) => `, renouvel\xE9 le ${d}`,
+    balkenStand: (p) => `Solde de caract\xE8res ${p} pour cent`,
+    balkenMonat: (p) => `Quota mensuel ${p} pour cent`,
+    balkenUnbegrenzt: "Caract\xE8res illimit\xE9s",
+    flatrate: "Forfait",
+    guthaben: (n) => `Guthaben: ${n} Zeichen`,
+    guthabenUnbegrenzt: "Guthaben: unbegrenzt"
+  }
+};
+var TANK_LEER_HINT = "Tarif und Zeichenstand sind noch nicht verf\xFCgbar.";
+var TANK_KEIN_TARIF_HINT = "Kein aktiver Tarif.";
+var TANK_FEHLER_HINT = "Tarif konnte nicht geladen werden.";
+var HINT = {
+  de: { leer: TANK_LEER_HINT, fehler: TANK_FEHLER_HINT },
+  en: { leer: "Plan and character balance are not available yet.", fehler: "The plan could not be loaded." },
+  fr: { leer: "Le tarif et le solde de caract\xE8res ne sont pas encore disponibles.", fehler: "Impossible de charger le tarif." }
+};
+var TARIF_QUELLEN = ["tarif", "plan", "kontingent"];
+function fmtZeichen(n, sprache = "de") {
+  return n.toLocaleString(LOCALE[sprache]);
+}
+function zahl(v) {
+  if (typeof v === "number" && Number.isFinite(v) && v >= 0) return v;
+  if (typeof v === "string" && /^\d+$/.test(v)) return Number(v);
+  return void 0;
+}
+function text(v) {
+  return typeof v === "string" && v.trim() ? v.trim() : void 0;
+}
+function datum(iso, sprache) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(LOCALE[sprache]);
+}
+function validSprache(v) {
+  return /^(de|en|fr)$/i.test(v);
+}
+function uiSprache(storageKey = DEFAULT_LANG_KEY) {
+  if (typeof window === "undefined") return "de";
+  try {
+    const param = new URLSearchParams(window.location.search).get("lang") || "";
+    if (validSprache(param)) {
+      const lang = param.toLowerCase();
+      window.localStorage.setItem(storageKey, lang);
+      return lang;
+    }
+  } catch {
+  }
+  try {
+    const stored = window.localStorage.getItem(storageKey) || "";
+    if (validSprache(stored)) return stored.toLowerCase();
+  } catch {
+  }
+  return "de";
+}
+function pick(objs, keys2) {
+  for (const o of objs) for (const k2 of keys2) if (o[k2] !== void 0 && o[k2] !== null) return o[k2];
+  return void 0;
+}
+function readKontoTarif(data) {
+  if (!data || typeof data !== "object") return null;
+  const d = data;
+  const objs = [
+    ...TARIF_QUELLEN.map((k2) => d[k2]).filter((v) => !!v && typeof v === "object"),
+    d
+  ];
+  const name = text(pick(objs.slice(0, -1), ["name"])) ?? text(d["tarif"]) ?? text(d["plan"]) ?? text(d["tarif_name"]) ?? text(d["plan_name"]);
+  const gesamt = zahl(pick(objs, ["zeichen_gesamt", "gesamt", "total_chars"]));
+  const verbraucht = zahl(pick(objs, ["zeichen_verbraucht", "verbraucht", "used_chars"]));
+  const uebrigDirekt = zahl(pick(objs, ["zeichen_uebrig", "uebrig", "remaining_chars"]));
+  const erneuertAm = text(pick(objs, ["erneuert_am", "renews_at"]));
+  const out = {};
+  if (name) out.name = name;
+  if (pick(objs, ["unbegrenzt", "unlimited"]) === true) out.unbegrenzt = true;
+  if (pick(objs, ["ausgeschoepft", "exhausted"]) === true) out.ausgeschoepft = true;
+  const bonus = zahl(pick(objs, ["bonus_zeichen", "bonus_chars"]));
+  if (bonus && bonus > 0) out.bonus = bonus;
+  if (gesamt && gesamt > 0) {
+    const uebrig = uebrigDirekt ?? (verbraucht !== void 0 ? Math.max(0, gesamt - verbraucht) : void 0);
+    if (uebrig !== void 0) {
+      out.gesamt = gesamt;
+      out.uebrig = Math.min(uebrig, gesamt);
+    }
+  }
+  if (erneuertAm) out.erneuertAm = erneuertAm;
+  return out.name || out.gesamt || out.unbegrenzt || out.ausgeschoepft ? out : null;
+}
+function readKontoStand(data) {
+  if (!data || typeof data !== "object") return {};
+  const d = data;
+  const zeichen2 = d["zeichen"] && typeof d["zeichen"] === "object" ? d["zeichen"] : void 0;
+  const stand = {};
+  if (d["logged_in"] === true) stand.loggedIn = true;
+  if (d["logged_in"] === false) stand.loggedIn = false;
+  if (zeichen2?.["unlesbar"] === true) stand.unlesbar = true;
+  if (d["has_flatrate"] === true || d["hasFlatrate"] === true) stand.hasFlatrate = true;
+  const paket = zahl(d["paket_zeichen"]) ?? zahl(d["paketZeichen"]) ?? zahl(zeichen2?.["paket"]);
+  if (paket !== void 0) stand.paketZeichen = paket;
+  const monatVerfuegbar = zahl(d["monat_verfuegbar"]) ?? zahl(d["monatVerfuegbar"]);
+  const monatGesamt = zahl(d["monat_gesamt"]) ?? zahl(d["monatGesamt"]);
+  if (monatVerfuegbar !== void 0) stand.monatVerfuegbar = monatVerfuegbar;
+  if (monatGesamt !== void 0) stand.monatGesamt = monatGesamt;
+  const zeichenTarif = zahl(zeichen2?.["tarif"]);
+  const zeichenGesamt = zahl(zeichen2?.["gesamt"]) ?? zahl(d["zeichen_gesamt"]) ?? zahl(d["zeichenGesamt"]) ?? (paket !== void 0 && zeichenTarif !== void 0 ? paket + zeichenTarif : void 0);
+  if (zeichenGesamt !== void 0) stand.zeichenGesamt = zeichenGesamt;
+  const tarif = readKontoTarif(data);
+  if (tarif) stand.tarif = tarif;
+  return stand;
+}
+function hatAktivenTarif(stand) {
+  if (stand.hasFlatrate) return true;
+  const t = stand.tarif;
+  return Boolean(t && (t.name || t.unbegrenzt || t.ausgeschoepft || t.gesamt));
+}
+function hatKontoZahlen(stand) {
+  if (stand.unlesbar) return false;
+  if (stand.zeichenGesamt !== void 0) return true;
+  if (stand.paketZeichen !== void 0) return true;
+  if (stand.monatGesamt !== void 0) return true;
+  const t = stand.tarif;
+  return Boolean(t && (t.unbegrenzt || t.ausgeschoepft || t.gesamt && t.uebrig !== void 0));
+}
+function istUnbegrenzt(stand) {
+  const t = stand.tarif;
+  return Boolean(t?.unbegrenzt || stand.hasFlatrate && !(t?.gesamt && t.gesamt > 0));
+}
+function verfuegbarZeichen(stand) {
+  if (stand.zeichenGesamt !== void 0) return stand.zeichenGesamt;
+  const paket = stand.paketZeichen ?? 0;
+  const uebrig = stand.tarif?.uebrig ?? 0;
+  if (stand.paketZeichen !== void 0 || stand.tarif?.uebrig !== void 0) return paket + uebrig;
+  return 0;
+}
+function tankPercent(t) {
+  return t.unbegrenzt ? 100 : t.ausgeschoepft ? 0 : t.gesamt ? Math.round((t.uebrig ?? 0) / t.gesamt * 100) : null;
+}
+function tankTooltip(t, sprache = "de") {
+  const tx = TEXT[sprache];
+  const erneuerung = t.erneuertAm ? tx.erneuert(datum(t.erneuertAm, sprache)) : "";
+  if (t.unbegrenzt) return `${tx.unbegrenztTip}${erneuerung}`;
+  if (t.ausgeschoepft) return `${tx.ausgeschoepft}${erneuerung}`;
+  if (!t.gesamt || t.uebrig === void 0) return null;
+  let s = tx.uebrig(fmtZeichen(t.uebrig, sprache), fmtZeichen(t.gesamt, sprache));
+  if (t.bonus) s += tx.bonus(fmtZeichen(t.bonus, sprache));
+  return s + erneuerung;
+}
+function paketZeile(stand, sprache) {
+  if (!stand.paketZeichen || stand.paketZeichen <= 0) return null;
+  return TEXT[sprache].paket(fmtZeichen(stand.paketZeichen, sprache));
+}
+function monatZeile(stand, sprache) {
+  if (!stand.monatGesamt || stand.monatGesamt <= 0 || stand.monatVerfuegbar === void 0) return null;
+  return TEXT[sprache].monat(fmtZeichen(stand.monatVerfuegbar, sprache), fmtZeichen(stand.monatGesamt, sprache));
+}
+function tarifZeile(stand, sprache) {
+  if (!hatAktivenTarif(stand)) return null;
+  if (stand.tarif) return tankTooltip(stand.tarif, sprache);
+  if (stand.hasFlatrate) return TEXT[sprache].unbegrenztTip;
+  return null;
+}
+function kontoTankTooltip(stand, sprache = "de") {
+  const parts = [tarifZeile(stand, sprache), paketZeile(stand, sprache), monatZeile(stand, sprache)].filter(
+    (x) => Boolean(x)
+  );
+  return parts.length ? parts.join("\n") : null;
+}
+function statusHinweis(status, sprache) {
+  if (status === "error") return HINT[sprache].fehler;
+  if (status === "loading") return HINT[sprache].leer;
+  return TEXT[sprache].nichtVerfuegbar;
+}
+function monatPercent(stand) {
+  if (stand.monatGesamt && stand.monatGesamt > 0 && stand.monatVerfuegbar !== void 0) {
+    return Math.round(stand.monatVerfuegbar / stand.monatGesamt * 100);
+  }
+  return null;
+}
+function balken(stand, unbegrenzt) {
+  if (unbegrenzt) return { percent: null, hidden: true, monat: false };
+  if (hatAktivenTarif(stand) && stand.tarif?.gesamt && stand.tarif.gesamt > 0) {
+    const percent2 = tankPercent(stand.tarif);
+    if (percent2 === null || percent2 <= 0) return { percent: null, hidden: true, monat: false };
+    return { percent: percent2, hidden: false, monat: false };
+  }
+  const percent = monatPercent(stand);
+  if (percent === null) return { percent: null, hidden: true, monat: true };
+  return { percent, hidden: false, monat: true };
+}
+function fehlstandTitel(stand, status, sprache) {
+  const tx = TEXT[sprache];
+  if (status === "loading") return tx.tarifZeichen;
+  if (stand.unlesbar || stand.loggedIn === false || status === "error") return tx.nichtVerfuegbar;
+  return tx.tarifZeichen;
+}
+function kontoTankView(stand, status = "werte", sprache = "de") {
+  const tx = TEXT[sprache];
+  if (!hatKontoZahlen(stand)) {
+    return {
+      title: fehlstandTitel(stand, status, sprache),
+      subtitle: null,
+      extra: null,
+      tooltip: statusHinweis(status, sprache),
+      barPercent: null,
+      barHidden: true,
+      barLabel: tx.nichtVerfuegbar,
+      showKauf: false,
+      unavailable: true
+    };
+  }
+  const unbegrenzt = istUnbegrenzt(stand);
+  const verfuegbar = verfuegbarZeichen(stand);
+  const subtitle = hatAktivenTarif(stand) ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : tx.keinTarif) : tx.keinTarif;
+  const gauge = balken(stand, unbegrenzt);
+  const tooltip = kontoTankTooltip(stand, sprache) ?? (unbegrenzt ? tx.unbegrenztTip : hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
+  return {
+    title: unbegrenzt ? tx.unbegrenztTip : tx.verfuegbar(fmtZeichen(verfuegbar, sprache)),
+    subtitle,
+    extra: unbegrenzt ? tx.unbegrenzt : null,
+    tooltip,
+    barPercent: gauge.hidden ? null : gauge.percent,
+    barHidden: gauge.hidden,
+    barLabel: unbegrenzt ? tx.balkenUnbegrenzt : gauge.hidden || gauge.percent === null ? tx.keinTarif : gauge.monat ? tx.balkenMonat(gauge.percent) : tx.balkenStand(gauge.percent),
+    showKauf: !unbegrenzt && verfuegbar === 0,
+    unavailable: false
+  };
+}
+function kontoKaufLabel(sprache = "de") {
+  return TEXT[sprache].kaufen;
+}
+function guthabenNavLabel(stand, status = "werte", sprache = "de") {
+  const view = kontoTankView(stand, status, sprache);
+  if (view.unavailable) return "Guthaben";
+  if (istUnbegrenzt(stand)) return TEXT[sprache].guthabenUnbegrenzt;
+  return TEXT[sprache].guthaben(fmtZeichen(verfuegbarZeichen(stand), sprache));
+}
+function guthabenNavHref(stand, status, kontoHref, shopHref) {
+  return kontoTankView(stand, status).showKauf ? shopHref : kontoHref;
+}
+var ShellContext = createContext(null);
+function useShell() {
+  const value = useContext(ShellContext);
+  if (!value) throw new Error("useShell must be used within ShellProvider");
+  return value;
+}
+function useOptionalShell() {
+  return useContext(ShellContext);
+}
+function ShellSession({ children }) {
+  const config = useOptionalShell()?.config;
+  if (!config) throw new Error("ShellSession requires ShellProvider");
+  const query = useQuery({
+    queryKey: ["shell-session", config.endpoints.session],
+    queryFn: () => config.api(config.endpoints.session),
+    enabled: typeof window !== "undefined",
+    retry: false
+  });
+  const konto = readKontoStand(query.data ?? {});
+  const tarif = konto.tarif ?? null;
+  const tankStatus = query.isLoading ? "loading" : query.isError ? "error" : hatKontoZahlen(konto) ? hatAktivenTarif(konto) ? "werte" : "kein_tarif" : "kein_tarif";
+  const auth = query.isLoading ? "loading" : konto.loggedIn === false ? "guest" : konto.loggedIn === true || hatKontoZahlen(konto) || Boolean(tarif) ? "user" : "guest";
+  const value = useMemo(
+    () => ({
+      config,
+      session: query.data,
+      konto,
+      tarif,
+      tankStatus,
+      auth,
+      sprache: uiSprache(config.storageKeys.lang),
+      refreshSession: query.refetch
+    }),
+    [auth, config, konto, query.data, query.refetch, tarif, tankStatus]
+  );
+  return /* @__PURE__ */ jsx(ShellContext.Provider, { value, children });
+}
+function ShellProvider({
+  config,
+  children,
+  queryClient
+}) {
+  const resolved = useMemo(() => resolveShellConfig(config), [config]);
+  setResolvedShellConfig(resolved);
+  const [owned] = useState(() => queryClient ?? new QueryClient());
+  const client = queryClient ?? owned;
+  const bootstrap = {
+    config: resolved,
+    session: void 0,
+    konto: {},
+    tarif: null,
+    tankStatus: "loading",
+    auth: "loading",
+    sprache: uiSprache(resolved.storageKeys.lang),
+    refreshSession: async () => void 0
+  };
+  return /* @__PURE__ */ jsx(QueryClientProvider, { client, children: /* @__PURE__ */ jsx(ShellContext.Provider, { value: bootstrap, children: /* @__PURE__ */ jsx(ShellSession, { children }) }) });
+}
+function cn(...inputs) {
+  return twMerge(clsx(inputs));
+}
+
+// src/hauptmenue/apps.ts
+function catalog(apps) {
+  return apps ?? getResolvedShellConfig()?.apps ?? [];
+}
+function menueApps(aktuelleApp, apps) {
+  return catalog(apps).filter((app) => app.id !== aktuelleApp);
+}
+function navOrder(signedIn) {
+  return signedIn ? ["organizer", "neu", "apps", "fahrplan", "guthaben", "konto"] : ["organizer", "apps", "fahrplan", "preise", "anmelden", "registrieren"];
+}
+function findApp(id, apps) {
+  return catalog(apps).find((app) => app.id === id);
+}
+var DropdownMenu = ({ modal = false, ...props }) => /* @__PURE__ */ jsx(DropdownMenuPrimitive.Root, { modal, ...props });
+var DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
+var DropdownMenuSubTrigger = React.forwardRef(({ className, inset, children, ...props }, ref) => /* @__PURE__ */ jsxs(
+  DropdownMenuPrimitive.SubTrigger,
+  {
+    ref,
+    className: cn(
+      "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent [&_svg]:pointer-events-none [&_svg:not([data-app-icon])]:size-4 [&_svg]:shrink-0",
+      inset && "pl-8",
+      className
+    ),
+    ...props,
+    children: [
+      children,
+      /* @__PURE__ */ jsx(ChevronRight, { className: "ml-auto" })
+    ]
+  }
+));
+DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName;
+var DropdownMenuSubContent = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  DropdownMenuPrimitive.SubContent,
+  {
+    ref,
+    className: cn(
+      "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
+      className
+    ),
+    ...props
+  }
+));
+DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
+var DropdownMenuContent = React.forwardRef(({ className, sideOffset = 4, ...props }, ref) => /* @__PURE__ */ jsx(DropdownMenuPrimitive.Portal, { children: /* @__PURE__ */ jsx(
+  DropdownMenuPrimitive.Content,
+  {
+    ref,
+    sideOffset,
+    className: cn(
+      "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
+      "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-dropdown-menu-content-transform-origin)",
+      className
+    ),
+    ...props
+  }
+) }));
+DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
+var DropdownMenuItem = React.forwardRef(({ className, inset, ...props }, ref) => /* @__PURE__ */ jsx(
+  DropdownMenuPrimitive.Item,
+  {
+    ref,
+    className: cn(
+      "relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0",
+      inset && "pl-8",
+      className
+    ),
+    ...props
+  }
+));
+DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName;
+var DropdownMenuCheckboxItem = React.forwardRef(({ className, children, ...props }, ref) => /* @__PURE__ */ jsxs(
+  DropdownMenuPrimitive.CheckboxItem,
+  {
+    ref,
+    className: cn(
+      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      className
+    ),
+    ...props,
+    children: [
+      /* @__PURE__ */ jsx("span", { className: "absolute left-2 flex h-3.5 w-3.5 items-center justify-center", children: /* @__PURE__ */ jsx(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx(Check, { className: "h-4 w-4" }) }) }),
+      children
+    ]
+  }
+));
+DropdownMenuCheckboxItem.displayName = DropdownMenuPrimitive.CheckboxItem.displayName;
+var DropdownMenuRadioItem = React.forwardRef(({ className, children, ...props }, ref) => /* @__PURE__ */ jsxs(
+  DropdownMenuPrimitive.RadioItem,
+  {
+    ref,
+    className: cn(
+      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      className
+    ),
+    ...props,
+    children: [
+      /* @__PURE__ */ jsx("span", { className: "absolute left-2 flex h-3.5 w-3.5 items-center justify-center", children: /* @__PURE__ */ jsx(DropdownMenuPrimitive.ItemIndicator, { children: /* @__PURE__ */ jsx(Circle, { className: "h-2 w-2 fill-current" }) }) }),
+      children
+    ]
+  }
+));
+DropdownMenuRadioItem.displayName = DropdownMenuPrimitive.RadioItem.displayName;
+var DropdownMenuLabel = React.forwardRef(({ className, inset, ...props }, ref) => /* @__PURE__ */ jsx(
+  DropdownMenuPrimitive.Label,
+  {
+    ref,
+    className: cn("px-2 py-1.5 text-sm font-semibold", inset && "pl-8", className),
+    ...props
+  }
+));
+DropdownMenuLabel.displayName = DropdownMenuPrimitive.Label.displayName;
+var DropdownMenuSeparator = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  DropdownMenuPrimitive.Separator,
+  {
+    ref,
+    className: cn("-mx-1 my-1 h-px bg-muted", className),
+    ...props
+  }
+));
+DropdownMenuSeparator.displayName = DropdownMenuPrimitive.Separator.displayName;
+var PAPER = "#fff7ee";
+var VIEW = "6 6 52 52";
+function Buchstabe({ fill }) {
+  return /* @__PURE__ */ jsx("text", { x: "32", y: "43", fill, fontFamily: "Outfit, ui-sans-serif, sans-serif", fontSize: "28", fontWeight: "700", textAnchor: "middle", children: "S" });
+}
+function glyphs(face, line, inner, outline) {
+  return {
+    organizer: /* @__PURE__ */ jsx(Buchstabe, { fill: face }),
+    expose: /* @__PURE__ */ jsx(Buchstabe, { fill: face }),
+    selfpublishing: /* @__PURE__ */ jsx(Buchstabe, { fill: face }),
+    mockups: /* @__PURE__ */ jsxs(Fragment, { children: [
+      /* @__PURE__ */ jsx("path", { d: "m16 13 28 6v34l-28-7z", fill: face }),
+      /* @__PURE__ */ jsx("path", { d: "m44 19 6-4v34l-6 4z", fill: inner, stroke: outline, strokeWidth: "1.5" }),
+      /* @__PURE__ */ jsx("path", { d: "m16 13 6-4 28 6-6 4z", fill: face, opacity: "0.55" }),
+      /* @__PURE__ */ jsx("path", { d: "m23 25 14 3m-14 7 14 3", stroke: line, strokeWidth: "3" })
+    ] }),
+    cover: /* @__PURE__ */ jsxs(Fragment, { children: [
+      /* @__PURE__ */ jsx("path", { d: "M18 12h28v40H18z", fill: face }),
+      /* @__PURE__ */ jsx("path", { d: "M18 12h6v40h-6z", fill: inner, opacity: "0.7" }),
+      /* @__PURE__ */ jsx("path", { d: "M28 22h12M28 30h12M28 38h8", stroke: line, strokeWidth: "2.5", strokeLinecap: "round" })
+    ] }),
+    layout: /* @__PURE__ */ jsxs(Fragment, { children: [
+      /* @__PURE__ */ jsx("path", { d: "M14 15h17v36H14zm20 0h16v36H34z", fill: face }),
+      /* @__PURE__ */ jsx("path", { d: "M19 24h8m-8 8h8m11-8h8m-8 8h8", stroke: line, strokeWidth: "3" })
+    ] }),
+    metadaten: /* @__PURE__ */ jsx("path", { d: "M14 48V16h7l11 16 11-16h7v32h-7V28l-11 15-11-15v20z", fill: face }),
+    editor: /* @__PURE__ */ jsxs(Fragment, { children: [
+      /* @__PURE__ */ jsx("rect", { x: "12", y: "14", width: "28", height: "36", rx: "3", fill: face }),
+      /* @__PURE__ */ jsx("path", { d: "M19 26h14M19 34h14M19 42h9", stroke: line, strokeWidth: "2.5", strokeLinecap: "round" }),
+      /* @__PURE__ */ jsx("path", { d: "M38 16l12 5-18 28-9 2 3-9z", fill: inner, stroke: outline, strokeWidth: "2", strokeLinejoin: "round" })
+    ] }),
+    audio: /* @__PURE__ */ jsxs(Fragment, { children: [
+      /* @__PURE__ */ jsx("path", { d: "M16 34v-6a16 16 0 0 1 32 0v6", fill: "none", stroke: face, strokeWidth: "6", strokeLinecap: "round" }),
+      /* @__PURE__ */ jsx("rect", { x: "10", y: "32", width: "12", height: "18", rx: "4", fill: face }),
+      /* @__PURE__ */ jsx("rect", { x: "42", y: "32", width: "12", height: "18", rx: "4", fill: face })
+    ] }),
+    analyse: /* @__PURE__ */ jsxs(Fragment, { children: [
+      /* @__PURE__ */ jsx("rect", { x: "12", y: "12", width: "28", height: "36", rx: "3", fill: face }),
+      /* @__PURE__ */ jsx("path", { d: "M19 24h14M19 32h14M19 40h8", stroke: line, strokeWidth: "2.5", strokeLinecap: "round" }),
+      /* @__PURE__ */ jsx("circle", { cx: "42", cy: "42", r: "9", fill: inner, stroke: outline, strokeWidth: "3" }),
+      /* @__PURE__ */ jsx("path", { d: "M48.5 48.5 56 56", stroke: outline, strokeWidth: "3", strokeLinecap: "round" })
+    ] })
+  };
+}
+var SOFT = glyphs("currentColor", PAPER, PAPER, "currentColor");
+function AppGlyph({ app, className = "size-9" }) {
+  return /* @__PURE__ */ jsx(
+    "svg",
+    {
+      xmlns: "http://www.w3.org/2000/svg",
+      viewBox: VIEW,
+      "data-app-icon": app,
+      className: cn("text-primary", className),
+      "aria-hidden": "true",
+      focusable: "false",
+      children: SOFT[app] ?? /* @__PURE__ */ jsx(Buchstabe, { fill: "currentColor" })
+    }
+  );
+}
+
+// src/hauptmenue/urls.ts
+function homepageUrl(cfg = {}) {
+  if (cfg.homepage) return cfg.homepage;
+  return getResolvedShellConfig()?.urls.homepage ?? "";
+}
+function homepageTabName() {
+  return getResolvedShellConfig()?.urls.homepageTab ?? "shell-homepage";
+}
+function openHomepage(href) {
+  if (typeof window === "undefined") return null;
+  const tab = window.open("", homepageTabName());
+  if (!tab) return null;
+  try {
+    if (!tab.location.href || tab.location.href === "about:blank") tab.location.href = href;
+  } catch {
+  }
+  tab.focus();
+  return tab;
+}
+function appDeepLink(app, ctx = {}, cfg = {}) {
+  const entry = typeof app === "string" ? findApp(app, cfg.apps) : app;
+  if (!entry) return "";
+  if (entry.deepLink) return entry.deepLink(ctx);
+  const id = (ctx.auftrag ?? "").trim();
+  if (entry.href.includes("{id}")) {
+    return entry.href.replaceAll("{id}", id ? encodeURIComponent(id) : "");
+  }
+  return entry.href;
+}
+function organizerUploadUrl(returnHref, cfg = {}) {
+  const configured = cfg.uploadHref ?? getResolvedShellConfig()?.urls.uploadHref;
+  if (configured) {
+    try {
+      const url = new URL(configured, typeof window !== "undefined" ? window.location.origin : "https://example.invalid");
+      url.searchParams.set("upload", "1");
+      if (returnHref) url.searchParams.set("rueckkehr", returnHref);
+      return url.toString();
+    } catch {
+      return configured;
+    }
+  }
+  const organizer = findApp("organizer", cfg.apps);
+  const base = (cfg.organizerHref ?? organizer?.href ?? "").replace(/\/$/, "");
+  if (!base) return returnHref;
+  try {
+    const url = new URL(`${base}/intern`);
+    url.searchParams.set("upload", "1");
+    if (returnHref) url.searchParams.set("rueckkehr", returnHref);
+    return url.toString();
+  } catch {
+    return base;
+  }
+}
+var navCls = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md text-sm font-semibold text-ink-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary";
+function AppWechseln({
+  aktuelleApp,
+  kontext,
+  urls,
+  link: Link = (props) => /* @__PURE__ */ jsx("a", { ...props }),
+  className = navCls,
+  apps
+}) {
+  const list = menueApps(aktuelleApp, apps ?? urls.apps);
+  const caseId = kontext.auftrag?.trim() || "";
+  return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
+    /* @__PURE__ */ jsxs(DropdownMenuTrigger, { className, "data-app-wechseln": "", "data-nav-key": "apps", children: [
+      "App wechseln",
+      /* @__PURE__ */ jsx(ChevronDown, { className: "size-4 opacity-80", "aria-hidden": "true" })
+    ] }),
+    /* @__PURE__ */ jsx(
+      DropdownMenuContent,
+      {
+        align: "end",
+        className: "max-h-[min(70vh,32rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible",
+        children: /* @__PURE__ */ jsx("ul", { className: "grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3", children: list.map((app) => {
+          const href = appDeepLink(app, kontext, { ...urls, apps: list.concat(app) });
+          return /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsxs(
+            Link,
+            {
+              href,
+              app: app.id,
+              ...caseId ? { caseId } : {},
+              className: "flex min-h-12 items-start gap-3 rounded-md px-3 py-3 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none sm:min-h-0 sm:px-2 sm:py-2",
+              children: [
+                typeof app.icon !== "string" && app.icon ? app.icon : /* @__PURE__ */ jsx(AppGlyph, { app: typeof app.icon === "string" ? app.icon : app.id, className: "mt-0.5 size-9 shrink-0" }),
+                /* @__PURE__ */ jsxs("span", { className: "min-w-0", children: [
+                  /* @__PURE__ */ jsx("span", { className: "block text-sm font-semibold", children: app.label }),
+                  app.claim ? /* @__PURE__ */ jsx("span", { className: "block text-xs font-normal text-muted-foreground", children: app.claim }) : null
+                ] })
+              ]
+            }
+          ) }, app.id);
+        }) })
+      }
+    )
+  ] });
+}
+var buttonVariants = cva(
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-transform duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg:not([data-app-icon])]:size-4 [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground shadow hover:scale-[1.03]",
+        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
+        outline: "border border-input bg-background shadow-sm hover:border-primary/60",
+        secondary: "bg-secondary text-secondary-foreground shadow-sm",
+        ghost: "hover:bg-secondary",
+        link: "text-primary underline-offset-4 hover:underline"
+      },
+      size: {
+        default: "h-9 px-4 py-2",
+        sm: "h-8 rounded-md px-3 text-xs",
+        lg: "h-10 rounded-md px-8",
+        icon: "h-9 w-9"
+      }
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default"
+    }
+  }
+);
+var Button = React.forwardRef(
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : "button";
+    return /* @__PURE__ */ jsx(Comp, { className: cn(buttonVariants({ variant, size, className })), ref, ...props });
+  }
+);
+Button.displayName = "Button";
+function kaufNavClick(event, href, open) {
+  if (!open) return;
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  open(href);
+}
+function TarifTank({
+  tarif,
+  konto,
+  kontoHref = "#",
+  shopHref,
+  status = "loading",
+  sprache = "de",
+  onKaufHref
+}) {
+  const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache);
+  const kaufHref = shopHref || kontoHref;
+  return /* @__PURE__ */ jsxs("div", { "data-testid": "tarif-tank", className: "flex items-center gap-2 border-b border-border px-3 py-2.5", children: [
+    /* @__PURE__ */ jsxs("div", { className: "flex min-w-0 flex-1 flex-col gap-1.5", children: [
+      /* @__PURE__ */ jsxs(
+        "a",
+        {
+          href: kontoHref,
+          "data-kauf-tab": "tarif",
+          onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref),
+          className: "flex min-w-0 flex-col gap-1.5 rounded-sm text-xs outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40",
+          children: [
+            /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 items-baseline gap-1.5", children: [
+              /* @__PURE__ */ jsx("span", { className: "truncate font-semibold text-foreground", children: view.title }),
+              view.extra ? /* @__PURE__ */ jsx("span", { className: "shrink-0 font-normal text-muted-foreground", children: view.extra }) : null
+            ] }),
+            view.subtitle ? /* @__PURE__ */ jsx("span", { className: "truncate text-muted-foreground", children: view.subtitle }) : null,
+            view.barHidden ? null : /* @__PURE__ */ jsx(
+              "span",
+              {
+                role: "img",
+                "aria-label": view.barLabel,
+                "data-empty": view.barPercent === null ? "true" : void 0,
+                className: "relative h-1.5 w-full overflow-hidden rounded-full bg-muted",
+                children: view.barPercent !== null ? /* @__PURE__ */ jsx("span", { className: "absolute inset-y-0 left-0 rounded-full bg-primary", style: { width: `${view.barPercent}%` } }) : null
+              }
+            )
+          ]
+        }
+      ),
+      view.showKauf ? /* @__PURE__ */ jsx(
+        "a",
+        {
+          href: kaufHref,
+          "data-kauf-tab": "shop",
+          "data-testid": "konto-tank-kaufen",
+          onClick: (event) => kaufNavClick(event, kaufHref, onKaufHref),
+          className: "rounded-sm text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40",
+          children: kontoKaufLabel(sprache)
+        }
+      ) : null
+    ] }),
+    /* @__PURE__ */ jsx(
+      "span",
+      {
+        role: "img",
+        tabIndex: 0,
+        title: view.tooltip,
+        "aria-label": `${view.title}: ${view.tooltip}`,
+        "data-tooltip": view.tooltip,
+        "data-hint": "info",
+        "data-no-toggle": true,
+        className: "inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded-full align-middle text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40",
+        children: "i"
+      }
+    )
+  ] });
+}
+var itemCls = "cursor-pointer rounded-sm px-3 py-2 text-sm font-semibold focus:bg-muted";
+function KontoDropdown({
+  kontoHref,
+  shopHref,
+  tarif,
+  konto,
+  status,
+  sprache,
+  onLogout,
+  onKaufHref
+}) {
+  const kaufHref = shopHref || kontoHref;
+  const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
+  return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
+    /* @__PURE__ */ jsxs(DropdownMenuTrigger, { "data-nav-key": "konto", className: "inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary", children: [
+      "Mein Konto",
+      /* @__PURE__ */ jsx(ChevronDown, { className: "size-4 opacity-80", "aria-hidden": "true" })
+    ] }),
+    /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", className: "min-w-56 rounded-md border border-ink-border bg-card p-1 text-ink shadow-lg", children: [
+      /* @__PURE__ */ jsx(TarifTank, { tarif, konto, kontoHref, shopHref, status, sprache, onKaufHref }),
+      view.showKauf ? /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kaufHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, kaufHref, onKaufHref), children: kontoKaufLabel(sprache ?? "de") }) }) : null,
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", "data-nav-guthaben": "", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: "Guthaben" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: "Tarif & Zeichen" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: "Kontodaten" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: "Shop" }) }),
+      /* @__PURE__ */ jsx(
+        DropdownMenuItem,
+        {
+          className: itemCls,
+          onSelect: (e) => {
+            e.preventDefault();
+            onLogout();
+          },
+          children: "Ausloggen"
+        }
+      )
+    ] })
+  ] });
+}
+var navCls2 = "shrink-0 whitespace-nowrap text-sm font-semibold text-ink-foreground transition-colors duration-200 hover:text-primary";
+function Hauptmenue(props = {}) {
+  const shell = useOptionalShell();
+  const cfg = shell?.config;
+  const aktuelleApp = props.aktuelleApp ?? cfg?.aktuelleApp ?? "";
+  const auth = props.auth ?? shell?.auth ?? "guest";
+  const kontext = props.kontext ?? {};
+  const urls = props.urls ?? {};
+  const wordmark = props.wordmark ?? cfg?.brand.wordmark ?? "";
+  const brandName = props.brandName ?? cfg?.brand.name ?? wordmark;
+  const logo = props.logo ?? cfg?.brand.logo;
+  const logoSrc = props.logoSrc ?? (typeof logo === "string" ? logo : void 0);
+  const Link = props.link ?? cfg?.link ?? ((linkProps) => /* @__PURE__ */ jsx("a", { ...linkProps }));
+  const onFahrplan = props.onFahrplan ?? (() => {
+  });
+  const kontoHref = props.kontoHref ?? cfg?.urls.kontoHref ?? "#";
+  const shopHref = props.shopHref ?? cfg?.urls.shopHref ?? "#";
+  const loginHref = props.loginHref ?? cfg?.urls.loginHref ?? "#";
+  const preiseHref = props.preiseHref ?? cfg?.urls.preiseHref ?? "#";
+  const tarif = props.tarif !== void 0 ? props.tarif : shell?.tarif ?? null;
+  const konto = props.konto ?? shell?.konto;
+  const tankStatus = props.tankStatus ?? shell?.tankStatus ?? "loading";
+  const sprache = props.sprache ?? shell?.sprache;
+  const onLogout = props.onLogout ?? cfg?.onLogout ?? (() => {
+  });
+  const onKaufHref = props.onKaufHref ?? cfg?.onKaufHref;
+  const includeBrand = props.includeBrand ?? true;
+  const apps = props.apps ?? cfg?.apps;
+  const neuesManuskript = props.neuesManuskript ?? { mode: "organizer", returnHref: "" };
+  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage });
+  const organizerHref = appDeepLink("organizer", kontext, { ...urls, apps });
+  return /* @__PURE__ */ jsxs("div", { className: cn("flex w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2", props.className), children: [
+    includeBrand ? /* @__PURE__ */ jsxs(
+      "a",
+      {
+        href: home,
+        className: "flex shrink-0 items-center gap-3",
+        "aria-label": `${brandName} ${wordmark} \u2013 zur Homepage`.trim(),
+        onClick: (e) => {
+          if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          if (openHomepage(home)) e.preventDefault();
+        },
+        children: [
+          typeof logo !== "string" && logo ? logo : logoSrc ? /* @__PURE__ */ jsx("img", { src: logoSrc, alt: brandName, className: "h-6 w-auto lg:h-7" }) : /* @__PURE__ */ jsx("span", { className: "font-display text-sm font-semibold", children: brandName }),
+          wordmark ? /* @__PURE__ */ jsx("span", { className: "border-l border-ink-border pl-3 font-display text-sm text-ink-muted", children: wordmark }) : null
+        ]
+      }
+    ) : null,
+    /* @__PURE__ */ jsx(
+      "nav",
+      {
+        "aria-label": "Hauptnavigation",
+        className: "flex w-full min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 sm:ml-auto sm:w-auto",
+        children: auth === "loading" ? /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" }) : navOrder(auth === "user").map((key) => {
+          switch (key) {
+            case "organizer":
+              return aktuelleApp === "organizer" ? null : /* @__PURE__ */ jsx(Link, { href: organizerHref, app: "organizer", className: navCls2, "data-nav-key": "organizer", children: "Organizer" }, key);
+            case "neu":
+              return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls: { ...urls, apps }, className: navCls2 }, key);
+            case "apps":
+              return /* @__PURE__ */ jsx(AppWechseln, { aktuelleApp, kontext, urls: { ...urls, apps }, link: Link, apps }, key);
+            case "fahrplan": {
+              const enabled = Boolean(kontext.auftrag?.trim());
+              return /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  className: cn(navCls2, !enabled && "cursor-not-allowed opacity-40"),
+                  "data-nav-key": "fahrplan",
+                  disabled: !enabled,
+                  title: enabled ? "Fahrplan" : "Fahrplan: kein Auftrag ge\xF6ffnet",
+                  onClick: () => {
+                    if (enabled) onFahrplan();
+                  },
+                  children: "Fahrplan"
+                },
+                key
+              );
+            }
+            case "guthaben": {
+              const stand = { ...konto, tarif: konto?.tarif ?? tarif };
+              const href = guthabenNavHref(stand, tankStatus, kontoHref, shopHref);
+              return /* @__PURE__ */ jsx(
+                "a",
+                {
+                  href,
+                  className: navCls2,
+                  "data-nav-key": "guthaben",
+                  "data-kauf-tab": "tarif",
+                  onClick: (event) => kaufNavClick(event, href, onKaufHref),
+                  children: guthabenNavLabel(stand, tankStatus, sprache ?? "de")
+                },
+                key
+              );
+            }
+            case "konto":
+              return /* @__PURE__ */ jsx(
+                KontoDropdown,
+                {
+                  kontoHref,
+                  shopHref,
+                  tarif,
+                  konto,
+                  status: tankStatus,
+                  sprache,
+                  onLogout,
+                  onKaufHref
+                },
+                key
+              );
+            case "preise":
+              return /* @__PURE__ */ jsx("a", { href: preiseHref, className: navCls2, "data-nav-key": "preise", "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, preiseHref, onKaufHref), children: "Preise" }, key);
+            case "anmelden":
+              return /* @__PURE__ */ jsx("a", { href: loginHref, className: navCls2, "data-nav-key": "anmelden", children: "Anmelden" }, key);
+            case "registrieren":
+              return /* @__PURE__ */ jsx(Button, { asChild: true, className: "shrink-0 rounded-full px-5 py-2.5", children: /* @__PURE__ */ jsx("a", { href: loginHref, "data-nav-key": "registrieren", children: "Registrieren" }) }, key);
+          }
+        })
+      }
+    )
+  ] });
+}
+function NeuesManuskriptKnopf({
+  neu,
+  urls,
+  className
+}) {
+  const pdf = neu.onPdfUpload ? /* @__PURE__ */ jsx(
+    DropdownMenuItem,
+    {
+      className: "cursor-pointer",
+      onSelect: () => neu.onPdfUpload?.(),
+      "data-neues-manuskript": "pdf",
+      children: "PDF als Text extrahieren"
+    }
+  ) : null;
+  if (neu.mode === "upload") {
+    if (!pdf) {
+      return /* @__PURE__ */ jsx("button", { type: "button", className, onClick: neu.onClick, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: "Neues Manuskript" });
+    }
+    return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
+      /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: "Neues Manuskript" }) }),
+      /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", children: [
+        /* @__PURE__ */ jsx(DropdownMenuItem, { className: "cursor-pointer", onSelect: () => neu.onClick(), "data-neues-manuskript": "upload-file", children: "Datei hochladen" }),
+        pdf
+      ] })
+    ] });
+  }
+  const href = organizerUploadUrl(neu.returnHref ?? "", urls);
+  if (!pdf) {
+    return /* @__PURE__ */ jsx("a", { href, className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: "Neues Manuskript" });
+  }
+  return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
+    /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: "Neues Manuskript" }) }),
+    /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", children: [
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, children: /* @__PURE__ */ jsx("a", { href, "data-neues-manuskript": "organizer-file", children: "Datei hochladen" }) }),
+      pdf
+    ] })
+  ] });
+}
+
+// src/fahrplan/api.ts
+function fahrplanPfad(orderId) {
+  return `/faelle/${encodeURIComponent(orderId)}/prozess`;
+}
+var Sheet = SheetPrimitive.Root;
+var SheetPortal = SheetPrimitive.Portal;
+var SheetOverlay = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Overlay,
+  {
+    className: cn(
+      "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      className
+    ),
+    ...props,
+    ref
+  }
+));
+SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
+var sheetVariants = cva(
+  "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out",
+  {
+    variants: {
+      side: {
+        top: "inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+        bottom: "inset-x-0 bottom-0 border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+        left: "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+        right: "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm"
+      }
+    },
+    defaultVariants: {
+      side: "right"
+    }
+  }
+);
+var SheetContent = React.forwardRef(({ side = "right", className, children, ...props }, ref) => /* @__PURE__ */ jsxs(SheetPortal, { children: [
+  /* @__PURE__ */ jsx(SheetOverlay, {}),
+  /* @__PURE__ */ jsxs(SheetPrimitive.Content, { ref, className: cn(sheetVariants({ side }), className), ...props, children: [
+    /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary", children: [
+      /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
+      /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
+    ] }),
+    children
+  ] })
+] }));
+SheetContent.displayName = SheetPrimitive.Content.displayName;
+var SheetHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-2 text-center sm:text-left", className), ...props });
+SheetHeader.displayName = "SheetHeader";
+var SheetTitle = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Title,
+  {
+    ref,
+    className: cn("text-lg font-semibold text-foreground", className),
+    ...props
+  }
+));
+SheetTitle.displayName = SheetPrimitive.Title.displayName;
+var SheetDescription = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Description,
+  {
+    ref,
+    className: cn("text-sm text-muted-foreground", className),
+    ...props
+  }
+));
+SheetDescription.displayName = SheetPrimitive.Description.displayName;
+
+// src/fahrplan/parse.ts
+var str = (v) => typeof v === "string" && v.trim() ? v.trim() : "";
+var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : 0;
+function rec(v) {
+  return v && typeof v === "object" ? v : null;
+}
+function schritt(raw) {
+  const s = rec(raw);
+  if (!s) return null;
+  const id = str(s["id"]);
+  const label = str(s["label"]);
+  if (!id || !label) return null;
+  const linkRaw = rec(s["link"]);
+  const etappe2 = str(s["etappe"]) || str(s["phase"]);
+  const cta = str(s["cta"]);
+  const hint = str(s["hint"]);
+  const out = {
+    id,
+    label,
+    status: str(s["status"]) || "offen",
+    optional: s["optional"] === true,
+    coming_soon: s["coming_soon"] === true
+  };
+  if (etappe2) out.etappe = etappe2;
+  if (cta) out.cta = cta;
+  if (hint) out.hint = hint;
+  if (linkRaw) out.link = linkRaw;
+  return out;
+}
+function etappe(raw) {
+  const e = rec(raw);
+  if (!e) return null;
+  const id = str(e["id"]);
+  const label = str(e["label"]);
+  const steps = Array.isArray(e["steps"]) ? e["steps"].map(schritt).filter((s) => !!s) : [];
+  if (!id && !steps.length) return null;
+  const progressRaw = rec(e["progress"]);
+  const out = {
+    id: id || "etappe",
+    label: label || id || "Etappe",
+    status: str(e["status"]) || "offen",
+    steps
+  };
+  if (progressRaw) out.progress = { done: num(progressRaw["done"]), total: num(progressRaw["total"]) };
+  return out;
+}
+function parseFahrplan(raw, fallbackOrderId = "") {
+  const d = rec(raw);
+  if (!d) return null;
+  const nested = rec(d["prozess"]) ?? d;
+  const order_id = str(nested["order_id"]) || str(d["order_id"]) || fallbackOrderId;
+  const etappenRaw = nested["etappen"] ?? nested["phases"];
+  const etappen = Array.isArray(etappenRaw) ? etappenRaw.map(etappe).filter((e) => !!e) : [];
+  if (!order_id && !etappen.length) return null;
+  const next_step = schritt(nested["next_step"] ?? nested["next"]);
+  const title = str(nested["title"]);
+  const ziel = str(nested["ziel"]);
+  const current2 = str(nested["current_etappe"]) || str(nested["current_phase"]);
+  const out = { order_id, etappen };
+  if (title) out.title = title;
+  if (ziel) out.ziel = ziel;
+  else out.ziel = null;
+  if (current2) out.current_etappe = current2;
+  if (next_step) out.next_step = next_step;
+  return out;
+}
+function statusLabel(status) {
+  switch (status) {
+    case "erledigt":
+      return "erledigt";
+    case "laeuft":
+      return "l\xE4uft";
+    case "uebersprungen":
+      return "\xFCbersprungen";
+    case "veraltet":
+      return "veraltet";
+    case "demnaechst":
+      return "demn\xE4chst";
+    case "nicht_verfuegbar":
+      return "nicht verf\xFCgbar";
+    case "optional":
+      return "optional";
+    default:
+      return "offen";
+  }
+}
+var FAHRPLAN_TIMEOUT_MS = 2e4;
+function useFahrplanLoad({
+  open,
+  orderId,
+  fetchFahrplan,
+  timeoutMs = FAHRPLAN_TIMEOUT_MS
+}) {
+  const id = orderId?.trim() || "";
+  const [doc, setDoc] = useState(null);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const fetchRef = useRef(fetchFahrplan);
+  fetchRef.current = fetchFahrplan;
+  const timeoutRef = useRef(timeoutMs);
+  timeoutRef.current = timeoutMs;
+  useEffect(() => {
+    if (!open) return;
+    if (!id) {
+      setDoc(null);
+      setError(null);
+      setLoading(false);
+      setSlow(false);
+      return;
+    }
+    const ac = new AbortController();
+    let settled = false;
+    setLoading(true);
+    setError(null);
+    setSlow(false);
+    const wait = globalThis.setTimeout(() => {
+      if (!ac.signal.aborted && !settled) setSlow(true);
+    }, timeoutRef.current);
+    void fetchRef.current(id, ac.signal).then((raw) => {
+      if (ac.signal.aborted) return;
+      const parsed = parseFahrplan(raw, id);
+      setDoc(parsed);
+      if (!parsed) setError("Der Fahrplan konnte nicht gelesen werden.");
+    }).catch((e) => {
+      if (ac.signal.aborted) return;
+      setDoc(null);
+      setError(e instanceof Error ? e.message : "Der Fahrplan ist gerade nicht erreichbar.");
+    }).finally(() => {
+      settled = true;
+      globalThis.clearTimeout(wait);
+      if (ac.signal.aborted) return;
+      setLoading(false);
+      setSlow(false);
+    });
+    return () => {
+      ac.abort();
+      settled = true;
+      globalThis.clearTimeout(wait);
+      setLoading(false);
+      setSlow(false);
+    };
+  }, [open, id, reloadKey]);
+  return { id, doc, error, loading, slow, reload: () => setReloadKey((n) => n + 1) };
+}
+function FahrplanPanel({
+  open,
+  onOpenChange,
+  orderId,
+  fetchFahrplan,
+  link: Link = (props) => /* @__PURE__ */ jsx("a", { ...props }),
+  organizerHref,
+  className,
+  timeoutMs = FAHRPLAN_TIMEOUT_MS
+}) {
+  const { id, doc, error, loading, slow, reload } = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs });
+  if (!open) return null;
+  const jumpHref = organizerHref?.trim() || "";
+  return /* @__PURE__ */ jsx(Sheet, { open, onOpenChange, children: /* @__PURE__ */ jsxs(SheetContent, { side: "right", className: cn("flex w-full flex-col overflow-y-auto sm:max-w-md", className), "data-fahrplan-panel": "", children: [
+    /* @__PURE__ */ jsxs(SheetHeader, { children: [
+      /* @__PURE__ */ jsx(SheetTitle, { className: "font-display text-2xl", children: "Fahrplan" }),
+      /* @__PURE__ */ jsx(SheetDescription, { children: id ? doc?.title || `Auftrag ${id}` : "\xD6ffne ein Manuskript, um den Fahrplan zu sehen." })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { className: "mt-6 space-y-6", children: [
+      id && jumpHref ? /* @__PURE__ */ jsx(
+        Link,
+        {
+          href: jumpHref,
+          app: "organizer",
+          caseId: id,
+          className: "inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground",
+          "data-fahrplan-organizer": "",
+          children: "Im Organizer \xF6ffnen"
+        }
+      ) : null,
+      doc?.ziel ? /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
+        "Ziel: ",
+        doc.ziel
+      ] }) : null,
+      doc?.next_step ? /* @__PURE__ */ jsxs("p", { className: "rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm", children: [
+        "N\xE4chster Schritt: ",
+        /* @__PURE__ */ jsx("span", { className: "font-semibold", children: doc.next_step.label }),
+        /* @__PURE__ */ jsx("span", { className: "ml-2 text-xs text-muted-foreground", children: statusLabel(doc.next_step.status) })
+      ] }) : null,
+      !id ? /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", children: "Kein Auftrag ge\xF6ffnet." }) : slow ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", "data-fahrplan-timeout": "", children: [
+        /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: "Der Fahrplan braucht gerade l\xE4nger." }),
+        /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            className: "inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 py-2.5 text-sm font-semibold",
+            "data-fahrplan-reload": "",
+            onClick: reload,
+            children: "Erneut laden"
+          }
+        )
+      ] }) : loading ? /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: "Fahrplan wird geladen \u2026" }) : error ? /* @__PURE__ */ jsx("p", { role: "alert", className: "text-sm text-muted-foreground", children: error }) : doc?.etappen.map((etappe2) => /* @__PURE__ */ jsx(EtappeBlock, { etappe: etappe2, current: doc.current_etappe === etappe2.id }, etappe2.id))
+    ] })
+  ] }) });
+}
+function EtappeBlock({ etappe: etappe2, current: current2 }) {
+  return /* @__PURE__ */ jsxs("section", { className: cn("space-y-2 rounded-md border border-border p-3", current2 && "border-primary/50 bg-secondary/30"), children: [
+    /* @__PURE__ */ jsxs("div", { className: "flex items-baseline justify-between gap-3 border-b border-border pb-1", children: [
+      /* @__PURE__ */ jsxs("h3", { className: "text-sm font-semibold", children: [
+        etappe2.label,
+        current2 ? /* @__PURE__ */ jsx("span", { className: "ml-2 text-xs font-normal text-primary", children: "aktuell" }) : null
+      ] }),
+      etappe2.progress ? /* @__PURE__ */ jsxs("span", { className: "text-xs text-muted-foreground", children: [
+        etappe2.progress.done,
+        "/",
+        etappe2.progress.total
+      ] }) : /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(etappe2.status) })
+    ] }),
+    /* @__PURE__ */ jsx("ol", { className: "space-y-2", children: etappe2.steps.map((step) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Schrittzeile, { step }) }, step.id)) })
+  ] });
+}
+function statusDot(status) {
+  switch (status) {
+    case "erledigt":
+      return "bg-primary";
+    case "laeuft":
+      return "bg-gold";
+    case "veraltet":
+      return "bg-destructive/70";
+    default:
+      return "bg-muted-foreground/40";
+  }
+}
+function Schrittzeile({ step }) {
+  return /* @__PURE__ */ jsxs("div", { className: "flex gap-3 rounded-md border border-border/70 bg-card px-3 py-2 text-sm", "data-fahrplan-step": step.id, children: [
+    /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: cn("mt-1.5 size-2 shrink-0 rounded-full", statusDot(step.status)) }),
+    /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 flex-col gap-0.5", children: [
+      /* @__PURE__ */ jsx("span", { className: "font-medium text-foreground", children: step.label }),
+      /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(step.status) }),
+      step.hint ? /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: step.hint }) : null
+    ] })
+  ] });
+}
+var Dialog = SheetPrimitive.Root;
+var DialogPortal = SheetPrimitive.Portal;
+var DialogOverlay = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Overlay,
+  {
+    ref,
+    className: cn(
+      "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      className
+    ),
+    ...props
+  }
+));
+DialogOverlay.displayName = SheetPrimitive.Overlay.displayName;
+var DialogContent = React.forwardRef(({ className, children, ...props }, ref) => /* @__PURE__ */ jsxs(DialogPortal, { children: [
+  /* @__PURE__ */ jsx(DialogOverlay, {}),
+  /* @__PURE__ */ jsxs(
+    SheetPrimitive.Content,
+    {
+      ref,
+      className: cn(
+        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg",
+        className
+      ),
+      ...props,
+      children: [
+        children,
+        /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground", children: [
+          /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
+          /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
+        ] })
+      ]
+    }
+  )
+] }));
+DialogContent.displayName = SheetPrimitive.Content.displayName;
+var DialogHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-1.5 text-center sm:text-left", className), ...props });
+DialogHeader.displayName = "DialogHeader";
+var DialogTitle = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Title,
+  {
+    ref,
+    className: cn("text-lg font-semibold leading-none tracking-tight", className),
+    ...props
+  }
+));
+DialogTitle.displayName = SheetPrimitive.Title.displayName;
+var DialogDescription = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
+  SheetPrimitive.Description,
+  {
+    ref,
+    className: cn("text-sm text-muted-foreground", className),
+    ...props
+  }
+));
+DialogDescription.displayName = SheetPrimitive.Description.displayName;
+
+// src/kaufdialog/produkte.ts
+var EINMAL_ANGEBOTE = [
+  {
+    id: "document-flat",
+    title: "Document-Flat",
+    preisEur: 95,
+    zeichen: 2e7,
+    wooId: 4307,
+    wooIdStage: 8011,
+    einheit: "einmalig, pro Manuskript",
+    empfohlen: true,
+    punkte: [
+      "Manuskript-Analyse automatisch (\xD74 inkl. Aktualisierung)",
+      "Korrektur und Stil, beliebig viele L\xE4ufe im Kontingent",
+      "Analysen, Lektoratskommentare, Editor",
+      "Buchsatz Print + E-Book (\xD72 je Format)",
+      "3D-Cover-Mockups inklusive",
+      "Audio \xD720"
+    ],
+    nichtEnthalten: []
+  },
+  {
+    id: "tages-pass",
+    title: "Tages-Pass",
+    preisEur: 45,
+    zeichen: 5e6,
+    wooId: 4707,
+    einheit: "einmalig, 24 Stunden",
+    punkte: [
+      "Alle Text-Module, Manuskript-Analyse aus dem Kontingent",
+      "Buchsatz Print + E-Book inklusive",
+      "3D-Cover-Mockups inklusive"
+    ],
+    nichtEnthalten: ["Audiobuch separat", "Keine Verl\xE4ngerung"]
+  }
+];
+var ZEICHEN_PAKETE = [
+  { zeichen: 5e5, preisEur: 20, wooId: 4286 },
+  { zeichen: 15e5, preisEur: 50, wooId: 4289 },
+  { zeichen: 3e6, preisEur: 80, wooId: 4292 }
+];
+var TARIFE = [
+  { id: "gratis", name: "Gratis", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
+  { id: "hobby", name: "Hobby", monatEur: 15, zeichen: 3e5, zeichenLabel: "300.000 Zeichen", buchsatzEur: 29, wooId: 6426 },
+  { id: "author", name: "Author", monatEur: 30, zeichen: 1e6, zeichenLabel: "1 Mio. Zeichen", buchsatzEur: null, wooId: 7218 },
+  { id: "unlimited", name: "Unlimited", monatEur: 75, zeichen: 1e7, zeichenLabel: "10 Mio. Zeichen Fair-Use", buchsatzEur: null, wooId: 7220, vielschreiber: true }
+];
+
+// src/kaufdialog/document-flat.ts
+var emptyDocumentFlatStatus = () => ({
+  aktiv: false,
+  ausgeschoepft: false,
+  zeichen_gesamt: null,
+  zeichen_verbraucht: null,
+  zeichen_uebrig: null,
+  guthaben: 0,
+  kann_aktivieren: false
+});
+var zeichen = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
+function normalizeDocumentFlatStatus(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return void 0;
+  const r = raw;
+  const guthaben = zeichen(r["guthaben"]);
+  return {
+    aktiv: r["aktiv"] === true,
+    ausgeschoepft: r["ausgeschoepft"] === true,
+    zeichen_gesamt: zeichen(r["zeichen_gesamt"]),
+    zeichen_verbraucht: zeichen(r["zeichen_verbraucht"]),
+    zeichen_uebrig: zeichen(r["zeichen_uebrig"]),
+    guthaben: guthaben ?? 0,
+    kann_aktivieren: r["kann_aktivieren"] === true
+  };
+}
+function documentFlatInput(status, legacyAktiv = false) {
+  if (!status) return { aktiv: legacyAktiv, ausgeschoepft: false, guthaben: 0, kannAktivieren: false };
+  return {
+    aktiv: status.aktiv,
+    ausgeschoepft: status.ausgeschoepft,
+    zeichenUebrig: status.zeichen_uebrig ?? void 0,
+    guthaben: status.guthaben,
+    kannAktivieren: status.kann_aktivieren
+  };
+}
+function documentFlatRestZeichen(input, loading = false) {
+  if (loading || !input?.aktiv || input.ausgeschoepft === true) return 0;
+  return typeof input.zeichenUebrig === "number" && Number.isFinite(input.zeichenUebrig) ? Math.max(0, input.zeichenUebrig) : 0;
+}
+function verfuegbarMitDocumentFlat(verfuegbar, input, loading = false) {
+  return verfuegbar + documentFlatRestZeichen(input, loading);
+}
+function normalizeDocumentFlatActivation(raw) {
+  const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const nested = r["document_flat_status"] ?? (r["status"] && typeof r["status"] === "object" ? r["status"] : void 0);
+  return {
+    ok: r["ok"] === true,
+    schon_aktiv: r["schon_aktiv"] === true,
+    status: normalizeDocumentFlatStatus(nested ?? r) ?? emptyDocumentFlatStatus()
+  };
+}
+
+// src/kaufdialog/berechnung.ts
+var flatIstAktiv = (bedarf) => bedarf.docFlat ? bedarf.docFlat.aktiv === true && bedarf.docFlat.ausgeschoepft !== true : bedarf.documentFlatAktiv === true;
+var flatGuthaben = (bedarf) => {
+  const wert = bedarf.docFlat?.guthaben ?? bedarf.documentFlatGuthaben ?? 0;
+  return Number.isSafeInteger(wert) && wert > 0 ? wert : 0;
+};
+var flatKannAktivieren = (bedarf) => !flatIstAktiv(bedarf) && bedarf.docFlat?.kannAktivieren === true && flatGuthaben(bedarf) > 0;
+var paketProdukt = (p) => ({
+  key: `zeichen-${p.zeichen}`,
+  name: `${p.zeichen.toLocaleString("de-DE")} Zeichen`,
+  preisEur: p.preisEur,
+  zeichen: p.zeichen,
+  wooId: p.wooId,
+  art: "zeichenpaket"
+});
+var PAKETE = ZEICHEN_PAKETE.map(paketProdukt);
+var EINHEIT = Math.min(...ZEICHEN_PAKETE.map((p) => p.zeichen));
+function position(produkt, menge = 1) {
+  return { produkt, menge, gesamtPreis: produkt.preisEur * menge };
+}
+function paketeAusDp(dp, index) {
+  return (dp[index] ?? []).map((p) => ({ ...p, produkt: p.produkt }));
+}
+function optimaleZeichenPakete(fehlbetrag) {
+  if (!Number.isFinite(fehlbetrag) || fehlbetrag <= 0) return [];
+  const ziel = Math.ceil(fehlbetrag / EINHEIT);
+  const kosten = new Array(ziel + 1).fill(Number.POSITIVE_INFINITY);
+  const anzahl = new Array(ziel + 1).fill(Number.POSITIVE_INFINITY);
+  const dp = new Array(ziel + 1);
+  kosten[0] = 0;
+  anzahl[0] = 0;
+  dp[0] = [];
+  for (let i = 1; i <= ziel; i += 1) {
+    for (const produkt of PAKETE) {
+      const schritte = produkt.zeichen / EINHEIT;
+      const vorher = Math.max(0, i - schritte);
+      const preis = (kosten[vorher] ?? Infinity) + produkt.preisEur;
+      const menge = (anzahl[vorher] ?? Infinity) + 1;
+      if (preis > (kosten[i] ?? Infinity) || preis === kosten[i] && menge >= (anzahl[i] ?? Infinity)) continue;
+      kosten[i] = preis;
+      anzahl[i] = menge;
+      const bisher = paketeAusDp(dp, vorher);
+      const vorhanden = bisher.find((p) => p.produkt.key === produkt.key);
+      if (vorhanden) {
+        vorhanden.menge += 1;
+        vorhanden.gesamtPreis += produkt.preisEur;
+      } else bisher.push(position(produkt));
+      dp[i] = bisher;
+    }
+  }
+  return dp[ziel] ?? [];
+}
+function option(grundprodukt, rest, kompletterFehlbetrag) {
+  const pakete = optimaleZeichenPakete(rest);
+  const positionen = [];
+  for (const p of [...grundprodukt ? [position(grundprodukt)] : [], ...pakete]) {
+    const existing = positionen.find((v) => v.produkt.key === p.produkt.key);
+    if (existing) {
+      existing.menge += p.menge;
+      existing.gesamtPreis += p.gesamtPreis;
+    } else positionen.push({ ...p });
+  }
+  positionen.sort((a, b) => a.produkt.key.localeCompare(b.produkt.key));
+  const paketAnzahl = pakete.reduce((summe, p) => summe + p.menge, 0);
+  const deckung = positionen.reduce((summe, p) => summe + p.produkt.zeichen * p.menge, 0);
+  const grundName = grundprodukt?.name;
+  const paketName = pakete.length ? `${paketAnzahl} \xD7 Zeichen-Paket${paketAnzahl === 1 ? "" : "e"}` : "";
+  return {
+    key: positionen.map((p) => `${p.produkt.key}:${p.menge}`).join("+"),
+    titel: [grundName, paketName].filter(Boolean).join(" + ") || "Zeichen-Pakete",
+    positionen,
+    gesamtPreis: positionen.reduce((summe, p) => summe + p.gesamtPreis, 0),
+    paketAnzahl,
+    deckung: Math.max(deckung, kompletterFehlbetrag),
+    mitGrundprodukt: grundprodukt !== null
+  };
+}
+function vergleicheKaufOptionen(a, b) {
+  return a.gesamtPreis - b.gesamtPreis || a.paketAnzahl - b.paketAnzahl || Number(a.mitGrundprodukt) - Number(b.mitGrundprodukt);
+}
+function tarifIndex(name) {
+  if (!name) return -1;
+  const gelesen = name.toLocaleLowerCase("de-DE").replace(/[^a-z]/g, "");
+  const normal = gelesen.replace(/autor(?!h)/g, "author");
+  return TARIFE.findIndex((t) => {
+    const id = t.id.toLocaleLowerCase("de-DE");
+    const bezeichnung = t.name.toLocaleLowerCase("de-DE");
+    return normal === id || normal === bezeichnung || normal.includes(id) || normal.includes(bezeichnung);
+  });
+}
+function einmalProdukt(id) {
+  const angebot = EINMAL_ANGEBOTE.find((a) => a.id === id);
+  if (!angebot) throw new Error("Einmalangebot fehlt im Preismodell.");
+  return {
+    key: angebot.id,
+    name: angebot.title,
+    preisEur: angebot.preisEur,
+    zeichen: angebot.zeichen,
+    wooId: angebot.wooId,
+    wooIdStage: angebot.wooIdStage,
+    art: "einmal"
+  };
+}
+function tarifProdukt(index) {
+  const tarif = TARIFE[index];
+  if (!tarif?.wooId) throw new Error("Tarif fehlt im Preismodell.");
+  return {
+    key: `tarif-${tarif.id}`,
+    name: `${tarif.name} (monatlich)`,
+    preisEur: tarif.monatEur,
+    zeichen: tarif.zeichen ?? 0,
+    wooId: tarif.wooId,
+    art: "tarif"
+  };
+}
+function kaufOptionen(bedarf) {
+  const fehlbetrag = Math.ceil(bedarf.fehlbetrag);
+  if (!Number.isFinite(fehlbetrag) || fehlbetrag <= 0) return [];
+  const kandidaten = [option(null, fehlbetrag, fehlbetrag)];
+  if (!flatIstAktiv(bedarf)) {
+    const flat = einmalProdukt("document-flat");
+    const produktId = bedarf.documentFlatProduktId;
+    const mitServerProdukt = Number.isSafeInteger(produktId) && (produktId ?? 0) > 0 ? { ...flat, wooId: produktId, wooIdStage: produktId } : flat;
+    kandidaten.push(option(mitServerProdukt, Math.max(0, fehlbetrag - flat.zeichen), fehlbetrag));
+  }
+  if (bedarf.audio !== true) {
+    const tagesPass = einmalProdukt("tages-pass");
+    kandidaten.push(option(tagesPass, Math.max(0, fehlbetrag - tagesPass.zeichen), fehlbetrag));
+    const aktuell = tarifIndex(bedarf.aktuellerTarif);
+    if (aktuell >= 0) {
+      for (let i = aktuell + 1; i < TARIFE.length; i += 1) {
+        if (!TARIFE[i]?.zeichen || !TARIFE[i]?.wooId) continue;
+        const upgrade = tarifProdukt(i);
+        kandidaten.push(option(upgrade, Math.max(0, fehlbetrag - upgrade.zeichen), fehlbetrag));
+      }
+    }
+  }
+  return kandidaten.sort(vergleicheKaufOptionen);
+}
+function fehlendeZeichen(bedarf, verfuegbar) {
+  if (!Number.isFinite(bedarf) || !Number.isFinite(verfuegbar)) return 0;
+  return Math.max(0, Math.ceil(bedarf - verfuegbar));
+}
+var DOCUMENT_FLAT_ZEICHEN = EINMAL_ANGEBOTE.find((a) => a.id === "document-flat")?.zeichen ?? 0;
+function deckendeKarten(karten, fehlbetrag) {
+  return karten.filter((k2) => k2.option.deckung >= fehlbetrag);
+}
+function empfohleneKarte(karten, fehlbetrag) {
+  const deckend = deckendeKarten(karten, fehlbetrag);
+  const aktivierung = deckend.find((k2) => k2.option.aktivieren === true);
+  if (aktivierung) return aktivierung;
+  return deckend.reduce((best, k2) => !best || k2.option.gesamtPreis > best.option.gesamtPreis ? k2 : best, void 0);
+}
+function enthalteneZeichen(option2) {
+  const pakete = option2.positionen.filter((p) => Number.isFinite(p.produkt.zeichen) && p.produkt.zeichen > 0).map((p) => ({ produkt: p.produkt.key, zeichen: p.produkt.zeichen * p.menge, art: p.produkt.art }));
+  if (!option2.aktivieren) return pakete;
+  const flat = EINMAL_ANGEBOTE.find((p) => p.id === "document-flat");
+  return flat ? [{ produkt: flat.id, zeichen: flat.zeichen, art: "einmal" }, ...pakete] : pakete;
+}
+function aktivierungsKarte(bedarf, fehlbetrag) {
+  if (!flatKannAktivieren(bedarf)) return void 0;
+  const flatZeichen = DOCUMENT_FLAT_ZEICHEN;
+  if (fehlbetrag <= flatZeichen) {
+    return {
+      key: "document-flat-aktivieren",
+      titel: "Document-Flat auf diesem Auftrag aktivieren",
+      positionen: [],
+      gesamtPreis: 0,
+      paketAnzahl: 0,
+      deckung: flatZeichen,
+      mitGrundprodukt: true,
+      aktivieren: true
+    };
+  }
+  const pakete = optimaleZeichenPakete(fehlbetrag - flatZeichen);
+  const paketAnzahl = pakete.reduce((summe, p) => summe + p.menge, 0);
+  const paketDeckung = pakete.reduce((summe, p) => summe + p.produkt.zeichen * p.menge, 0);
+  const paketName = `${paketAnzahl} \xD7 Zeichen-Paket${paketAnzahl === 1 ? "" : "e"}`;
+  return {
+    key: `document-flat-aktivieren+${pakete.map((p) => `${p.produkt.key}:${p.menge}`).join("+")}`,
+    titel: `Document-Flat aktivieren + ${paketName}`,
+    positionen: pakete,
+    gesamtPreis: pakete.reduce((summe, p) => summe + p.gesamtPreis, 0),
+    paketAnzahl,
+    deckung: flatZeichen + paketDeckung,
+    mitGrundprodukt: true,
+    aktivieren: true
+  };
+}
+function kaufKarten(bedarf) {
+  const kandidaten = kaufOptionen({ ...bedarf, aktuellerTarif: tarifIndex(bedarf.aktuellerTarif) >= 0 ? bedarf.aktuellerTarif : "Gratis" });
+  if (!kandidaten.length) return [];
+  const tarifOptionen = kandidaten.filter((o) => o.positionen.some((p) => p.produkt.art === "tarif"));
+  const einzel = kandidaten.filter((o) => !o.positionen.some((p) => p.produkt.art === "tarif"));
+  const flat = einzel.find((o) => o.positionen.some((p) => p.produkt.key === "document-flat"));
+  const karten = [];
+  const genutzt = /* @__PURE__ */ new Set();
+  const aktivierung = aktivierungsKarte(bedarf, Math.ceil(bedarf.fehlbetrag));
+  const einmal = aktivierung ?? flat;
+  const add = (art, o) => {
+    if (!o || genutzt.has(o.key)) return;
+    genutzt.add(o.key);
+    karten.push({ art, option: o });
+  };
+  const billigste = einzel[0];
+  add("mindestkauf", billigste);
+  add("tarif", tarifOptionen[0]);
+  if (!flatIstAktiv(bedarf)) {
+    add("einmal", einmal?.key === billigste?.key ? einzel.find((o) => !genutzt.has(o.key)) : einmal);
+  }
+  const paketAlternativen = PAKETE.map((p) => option(p, Math.max(0, bedarf.fehlbetrag - p.zeichen), bedarf.fehlbetrag));
+  for (const o of [...einzel, ...paketAlternativen].sort(vergleicheKaufOptionen)) {
+    if (karten.length === 3) break;
+    add("alternative", o);
+  }
+  return karten;
+}
+
+// src/kaufdialog/texte.ts
+function formuliereKarte(karte, kontext) {
+  return {
+    ueberschrift: {
+      mindestkauf: "Mindestkauf",
+      tarif: "Bester Deal im Tarif",
+      einmal: "Bester Deal als Einmalkauf",
+      alternative: "Weitere Einmalkauf-Option"
+    }[karte.art],
+    begruendung: karte.option.aktivieren ? "Dein vorhandenes Guthaben f\xFCr dieses Manuskript nutzen." : karte.art === "tarif" ? `Volle neue Tarifzeichen plus Restzeichen f\xFCr dein ${kontext.aktion}.` : `Reicht f\xFCr \xAB${kontext.aktion}\xBB${karte.art !== "mindestkauf" ? " \u2013 ohne Monatsabo" : " zum kleinsten Kaufpreis"}.`
+  };
+}
+
+// src/kaufdialog/kauf-sync.ts
+var KAUF_CHANNEL = "shell:kauf";
+var KAUF_STORAGE_KEY = "shell:kauf-rueckkehr";
+var KAUF_MESSAGE_TYPE = "shell:kauf-rueckkehr";
+function kaufRueckkehrHref(origin, aktion) {
+  try {
+    const url = new URL("/kauf-rueckkehr", origin);
+    if (url.protocol !== "https:" || url.username || url.password) return void 0;
+    url.searchParams.set("sgo_kauf", "1");
+    if (aktion) url.searchParams.set("sgo_aktion", aktion);
+    return url.href;
+  } catch {
+    return void 0;
+  }
+}
+function kaufMessageTrusted(origin, selfOrigin = typeof window === "undefined" ? "" : window.location.origin) {
+  return !!origin && origin === selfOrigin;
+}
+function parseKaufRueckkehrNotice(data) {
+  if (!data || typeof data !== "object") return null;
+  const notice = data;
+  if (notice.type !== KAUF_MESSAGE_TYPE || typeof notice.ts !== "number") return null;
+  return notice;
+}
+function kaufNoticeFromMessage(origin, data, selfOrigin) {
+  if (!kaufMessageTrusted(origin, (typeof window === "undefined" ? "" : window.location.origin))) return null;
+  return parseKaufRueckkehrNotice(data);
+}
+function subscribeKaufRueckkehr(onNotice) {
+  let channel;
+  try {
+    channel = new BroadcastChannel(KAUF_CHANNEL);
+    channel.onmessage = (event) => {
+      const notice = parseKaufRueckkehrNotice(event.data);
+      if (notice) onNotice(notice);
+    };
+  } catch {
+    channel = void 0;
+  }
+  const storage = (event) => {
+    if (event.key !== KAUF_STORAGE_KEY || !event.newValue) return;
+    try {
+      const notice = parseKaufRueckkehrNotice(JSON.parse(event.newValue));
+      if (notice) onNotice(notice);
+    } catch {
+    }
+  };
+  const message = (event) => {
+    const notice = kaufNoticeFromMessage(event.origin, event.data);
+    if (notice) onNotice(notice);
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", storage);
+    window.addEventListener("message", message);
+  }
+  return () => {
+    try {
+      channel?.close();
+    } catch {
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", storage);
+      window.removeEventListener("message", message);
+    }
+  };
+}
+
+// src/kaufdialog/rueckkehr.ts
+function rueckkehrUrl(href = typeof window === "undefined" ? "" : window.location.href, aktion) {
+  try {
+    const source = new URL(href);
+    if (source.username || source.password) return void 0;
+    return kaufRueckkehrHref(source.origin, aktion);
+  } catch {
+    return void 0;
+  }
+}
+
+// src/kaufdialog/kasse.ts
+function sichereRueckkehr(rueckkehr) {
+  try {
+    return rueckkehr ? rueckkehrUrl(rueckkehr, new URL(rueckkehr).searchParams.get("sgo_aktion") || void 0) : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function mitSgoReturn(href, rueckkehr) {
+  const sicher = sichereRueckkehr(rueckkehr);
+  if (!sicher) return href;
+  try {
+    const dest = new URL(href);
+    if (dest.protocol !== "https:" || dest.username || dest.password) return href;
+    dest.searchParams.set("sgo_return", sicher);
+    dest.searchParams.set("return", sicher);
+    return dest.href;
+  } catch {
+    return href;
+  }
+}
+function kassenUrl(option2, shopOrigin, waehrung = "EUR", rueckkehr) {
+  const origin = new URL(shopOrigin);
+  if (origin.protocol !== "https:") throw new Error("Die Kasse ben\xF6tigt eine HTTPS-Adresse.");
+  const stageHost = shopStageHostname();
+  const stage = Boolean(stageHost && origin.hostname === stageHost) || origin.hostname === "shop-stage.example";
+  const cart = option2.positionen.map((p) => {
+    const id = stage ? p.produkt.wooIdStage ?? p.produkt.wooId : p.produkt.wooId;
+    return `${id}:${p.menge}`;
+  }).join(",");
+  const sicher = sichereRueckkehr(rueckkehr);
+  const encoded = sicher ? encodeURIComponent(sicher) : "";
+  return `${origin.origin}/kasse/?sgo_cart=${cart}&currency=${encodeURIComponent(waehrung)}${encoded ? `&sgo_return=${encoded}&return=${encoded}` : ""}`;
+}
+function produktDetailsUrl(produkt, preiseUrl) {
+  return `${preiseUrl}#${produkt.key}`;
+}
+var KASSEN_BLOCKIERT = "Der Browser hat den neuen Tab blockiert.";
+function oeffneBlockiertenLink(url) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.referrerPolicy = "no-referrer";
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+function hinweisKasseBlockiert(url) {
+  try {
+    toast.warning(KASSEN_BLOCKIERT, {
+      description: "\xD6ffne Kasse oder Shop \xFCber den Link.",
+      action: { label: "Link \xF6ffnen", onClick: () => oeffneBlockiertenLink(url) }
+    });
+  } catch {
+  }
+}
+function reserviereCheckoutTab() {
+  let tab = null;
+  try {
+    tab = window.open("about:blank", "_blank");
+  } catch {
+    return null;
+  }
+  if (!tab || tab.closed) return null;
+  try {
+    tab.opener = null;
+  } catch {
+  }
+  return tab;
+}
+function schliesseReserviertenTab(tab) {
+  if (!tab) return;
+  try {
+    if (!tab.closed) tab.close();
+  } catch {
+  }
+}
+function setzeCheckoutLocation(tab, url) {
+  try {
+    tab.location.href = url;
+    return !tab.closed;
+  } catch {
+    return false;
+  }
+}
+function oeffneCheckoutTab(url, reserviert) {
+  const tab = reserviert !== void 0 ? reserviert : reserviereCheckoutTab();
+  if (!tab || tab.closed || !setzeCheckoutLocation(tab, url)) {
+    hinweisKasseBlockiert(url);
+    return false;
+  }
+  return true;
+}
+function oeffneKasse(option2, shopOrigin, waehrung, onClose, onPurchaseStarted, rueckkehr, reserviert) {
+  const url = kassenUrl(option2, shopOrigin, waehrung, rueckkehr);
+  const opened = reserviert !== void 0 ? oeffneCheckoutTab(url, reserviert) : oeffneCheckoutTab(url);
+  try {
+    onClose();
+  } catch {
+  }
+  try {
+    onPurchaseStarted?.(url, option2);
+  } catch {
+  }
+  return opened;
+}
+var zahl2 = (n) => Math.round(n).toLocaleString("de-DE");
+var geld = (n, waehrung) => n.toLocaleString("de-DE", { style: "currency", currency: waehrung, maximumFractionDigits: 2 });
+function Positionsliste({ option: option2, waehrung }) {
+  return /* @__PURE__ */ jsxs("ul", { className: "grid gap-1.5 text-sm", children: [
+    option2.positionen.map((p) => /* @__PURE__ */ jsxs("li", { className: "flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-1", children: [
+      /* @__PURE__ */ jsxs("span", { className: "min-w-0 [overflow-wrap:anywhere]", children: [
+        p.menge,
+        " \xD7 ",
+        p.produkt.name
+      ] }),
+      /* @__PURE__ */ jsx("span", { className: "shrink-0 font-medium tabular-nums", children: geld(p.gesamtPreis, waehrung) })
+    ] }, p.produkt.key)),
+    /* @__PURE__ */ jsxs("li", { className: "mt-1 flex items-center justify-between gap-4 border-t border-border pt-2 font-semibold", children: [
+      /* @__PURE__ */ jsx("span", { children: "Gesamt" }),
+      /* @__PURE__ */ jsx("span", { className: "tabular-nums", children: geld(option2.gesamtPreis, waehrung) })
+    ] })
+  ] });
+}
+function KaufenUndDetails({ option: option2, waehrung, shopOrigin, empfohlen, onClose, preiseUrl, onPurchaseStarted, rueckkehr }) {
+  return /* @__PURE__ */ jsxs("div", { className: "grid gap-3", children: [
+    /* @__PURE__ */ jsxs(Button, { variant: empfohlen ? "default" : "outline", className: "w-full rounded-sm", onClick: () => oeffneKasse(option2, shopOrigin, waehrung, onClose, onPurchaseStarted, rueckkehr), children: [
+      "Jetzt kaufen",
+      /* @__PURE__ */ jsx(ArrowUpRight, { "aria-hidden": "true" })
+    ] }),
+    /* @__PURE__ */ jsx("div", { className: "flex flex-wrap gap-x-4 gap-y-1", children: option2.positionen.map((p) => /* @__PURE__ */ jsxs("a", { href: produktDetailsUrl(p.produkt, preiseUrl), target: "_blank", rel: "noopener noreferrer", className: "text-xs text-muted-foreground underline underline-offset-4", children: [
+      "Details zum Produkt: ",
+      p.produkt.name
+    ] }, p.produkt.key)) })
+  ] });
+}
+function KaufDialog({
+  bedarf,
+  geschaetzt = false,
+  verfuegbar,
+  aktion,
+  waehrung = "EUR",
+  aktuellerTarif,
+  docFlat,
+  documentFlatProduktId,
+  documentFlatAktiv = false,
+  documentFlatGuthaben = 0,
+  documentFlatLoading = false,
+  documentFlatError,
+  onRetryDocumentFlat,
+  onActivateDocumentFlat,
+  shopOrigin = "https://shop.example",
+  preiseUrl = "https://www.example/preise",
+  onClose,
+  returnFocus,
+  onRefresh,
+  availableIncludesDocumentFlat = false,
+  missingChars,
+  onPurchaseStarted,
+  rueckkehr,
+  verbuchungPending = false
+}) {
+  const fallbackFocus = useRef(null);
+  const refreshRef = useRef(onRefresh);
+  refreshRef.current = onRefresh;
+  const openedRefreshRef = useRef(false);
+  const activationRef = useRef(false);
+  const [confirming, setConfirming] = useState(false);
+  const [activating, setActivating] = useState(false);
+  const [activationError, setActivationError] = useState("");
+  const [activationFallback, setActivationFallback] = useState(false);
+  const eingang = docFlat ?? { aktiv: documentFlatAktiv, guthaben: documentFlatGuthaben, kannAktivieren: false };
+  const wirksameFlat = activationFallback ? { ...eingang, guthaben: 0, kannAktivieren: false } : eingang;
+  const flatRest = documentFlatRestZeichen(wirksameFlat, documentFlatLoading);
+  const verfuegbarGesamt = availableIncludesDocumentFlat ? verfuegbar : verfuegbarMitDocumentFlat(verfuegbar, wirksameFlat, documentFlatLoading);
+  const fehlbetrag = Math.max(
+    fehlendeZeichen(bedarf, verfuegbarGesamt),
+    typeof missingChars === "number" && Number.isFinite(missingChars) ? Math.max(0, Math.ceil(missingChars)) : 0
+  );
+  if (fehlbetrag > 0 && fallbackFocus.current === null && typeof document !== "undefined") fallbackFocus.current = document.activeElement;
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") void refreshRef.current?.();
+    };
+    if (!openedRefreshRef.current) {
+      openedRefreshRef.current = true;
+      refresh();
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  useEffect(() => {
+    if (fehlbetrag <= 0) onClose();
+  }, [fehlbetrag, onClose]);
+  if (fehlbetrag <= 0) return null;
+  const daten = typeof aktion === "string" ? { name: aktion } : aktion;
+  const optionen = documentFlatLoading ? [] : kaufKarten({ fehlbetrag, aktuellerTarif, docFlat: wirksameFlat, documentFlatProduktId, audio: daten.audio });
+  const empfehlung = documentFlatLoading ? void 0 : empfohleneKarte(optionen, fehlbetrag);
+  if (!documentFlatLoading && !empfehlung) return null;
+  const ca = geschaetzt ? "ca. " : "";
+  const rechnung = daten.zeichen !== void 0 && daten.faktor !== void 0 && !geschaetzt ? `${daten.name}: ${zahl2(daten.zeichen)} Zeichen \xD7 ${daten.faktor} = ${zahl2(bedarf)} Zeichen` : `${daten.name}: ${ca}${zahl2(bedarf)} Zeichen${geschaetzt ? " (Sch\xE4tzung f\xFCr das ganze Manuskript)" : ""}`;
+  const activate = async (option2) => {
+    if (activationRef.current || !onActivateDocumentFlat) return;
+    activationRef.current = true;
+    setActivating(true);
+    setActivationError("");
+    const tab = reserviereCheckoutTab();
+    try {
+      await onActivateDocumentFlat();
+      setConfirming(false);
+      toast.success("Document-Flat wurde f\xFCr diesen Auftrag aktiviert");
+      if (option2.positionen.length > 0) {
+        oeffneKasse(option2, shopOrigin, waehrung, onClose, onPurchaseStarted, rueckkehr, tab);
+        return;
+      }
+      schliesseReserviertenTab(tab);
+      onClose();
+    } catch (error) {
+      schliesseReserviertenTab(tab);
+      setConfirming(false);
+      setActivationFallback(true);
+      setActivationError(error instanceof Error && error.message ? error.message : "Document-Flat konnte nicht aktiviert werden. Du kannst sie stattdessen kaufen.");
+    } finally {
+      activationRef.current = false;
+      setActivating(false);
+    }
+  };
+  return /* @__PURE__ */ jsx(Dialog, { open: true, onOpenChange: (offen) => {
+    if (!offen) onClose();
+  }, children: /* @__PURE__ */ jsxs(DialogContent, { className: "max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] sm:max-w-6xl overflow-y-auto rounded-sm p-4 sm:p-6", "data-testid": "kauf-dialog", onCloseAutoFocus: (event) => {
+    event.preventDefault();
+    const target = returnFocus?.() ?? fallbackFocus.current;
+    if (target) requestAnimationFrame(() => target.focus());
+  }, children: [
+    /* @__PURE__ */ jsxs(DialogHeader, { className: "pr-8 text-left", children: [
+      /* @__PURE__ */ jsx(DialogTitle, { className: "font-display text-2xl text-foreground", children: "Zeichen f\xFCr diese Aktion kaufen" }),
+      /* @__PURE__ */ jsxs(DialogDescription, { className: "grid gap-1 text-sm text-foreground", children: [
+        /* @__PURE__ */ jsx("span", { className: "[overflow-wrap:anywhere]", children: rechnung }),
+        /* @__PURE__ */ jsxs("span", { className: "tabular-nums", children: [
+          "verbraucht ",
+          ca,
+          zahl2(bedarf),
+          " Zeichen \xB7 verf\xFCgbar ",
+          zahl2(verfuegbarGesamt),
+          flatRest > 0 ? ` (davon Document-Flat ${zahl2(flatRest)})` : ""
+        ] })
+      ] })
+    ] }),
+    activationError && /* @__PURE__ */ jsx("p", { role: "alert", className: "rounded-sm border border-destructive bg-destructive/10 p-3 text-sm text-destructive", children: activationError }),
+    documentFlatError && /* @__PURE__ */ jsxs("div", { role: "alert", className: "flex flex-wrap items-center gap-3 rounded-sm border border-border bg-muted p-3 text-sm text-foreground", children: [
+      /* @__PURE__ */ jsx("span", { children: documentFlatError }),
+      onRetryDocumentFlat && /* @__PURE__ */ jsx(Button, { type: "button", variant: "outline", size: "sm", className: "rounded-sm", onClick: onRetryDocumentFlat, children: "Erneut pr\xFCfen" })
+    ] }),
+    documentFlatLoading ? /* @__PURE__ */ jsxs("div", { role: "status", className: "flex items-center justify-center gap-2 rounded-sm border border-border bg-card p-8 text-sm text-muted-foreground", children: [
+      /* @__PURE__ */ jsx(Loader2, { className: "size-4 animate-spin", "aria-hidden": "true" }),
+      "Dein Zeichenstand wird gepr\xFCft \u2026"
+    ] }) : /* @__PURE__ */ jsxs("div", { "aria-label": "Kaufoptionen", className: "grid items-stretch gap-4 md:grid-cols-3", children: [
+      !optionen.some((k2) => k2.art === "tarif") && /* @__PURE__ */ jsxs("p", { "data-kauf-hinweis": "tarif", className: "text-xs text-muted-foreground sm:col-span-full", children: [
+        "Ein Tarif-Upgrade gibt es hier nicht: ",
+        aktuellerTarif ? `\xAB${aktuellerTarif}\xBB ist bereits der h\xF6chste passende Tarif.` : "Dein aktueller Tarif ist nicht bekannt.",
+        " Daher eine weitere Einmalkauf-Option."
+      ] }),
+      optionen.map((karte) => {
+        const text2 = formuliereKarte(karte, { aktion: daten.name });
+        const option2 = karte.option;
+        const empfohlen = option2.key === empfehlung?.option.key;
+        const zeichen2 = enthalteneZeichen(option2);
+        return /* @__PURE__ */ jsxs("article", { "data-kauf-art": karte.art, "data-empfohlen": empfohlen || void 0, className: `relative flex min-w-0 flex-col gap-5 rounded-md bg-card p-5 ${empfohlen ? "order-first border-2 border-primary bg-primary/5 shadow-soft md:order-none md:col-start-2 md:row-start-2" : "border border-border md:row-start-2"}`, children: [
+          /* @__PURE__ */ jsxs("div", { className: "space-y-2", children: [
+            empfohlen && /* @__PURE__ */ jsxs("p", { className: "inline-flex items-center gap-1.5 rounded-sm bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground", children: [
+              /* @__PURE__ */ jsx(BadgeCheck, { className: "size-4", "aria-hidden": "true" }),
+              "Empfohlen"
+            ] }),
+            /* @__PURE__ */ jsx("p", { className: "text-xs font-semibold text-muted-foreground", children: text2.ueberschrift }),
+            /* @__PURE__ */ jsx("h3", { className: "text-lg font-semibold text-foreground", children: option2.titel }),
+            /* @__PURE__ */ jsx("p", { className: "font-display text-4xl font-semibold tabular-nums text-foreground", children: geld(option2.gesamtPreis, waehrung) }),
+            /* @__PURE__ */ jsx("ul", { className: "grid gap-1 text-sm font-semibold text-foreground", children: zeichen2.map((z) => /* @__PURE__ */ jsx("li", { className: "[overflow-wrap:anywhere] tabular-nums", children: z.produkt === "document-flat" ? `deckt dieses Manuskript vollst\xE4ndig ab \xB7 ${zahl2(z.zeichen)} Zeichen` : z.art === "tarif" ? `+${zahl2(z.zeichen)} Zeichen/Monat` : `enth\xE4lt ${zahl2(z.zeichen)} Zeichen` }, z.produkt)) }),
+            /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", children: text2.begruendung }),
+            karte.art === "tarif" && /* @__PURE__ */ jsx("p", { className: "text-xs text-muted-foreground", children: "Tarifpreis monatlich, erg\xE4nzende Pakete einmalig. Ersetzt deinen bisherigen Tarif." })
+          ] }),
+          /* @__PURE__ */ jsx("div", { className: "mt-auto grid gap-4", children: option2.aktivieren ? /* @__PURE__ */ jsxs(Fragment, { children: [
+            /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
+              "verbraucht 1 von ",
+              zahl2(wirksameFlat.guthaben ?? 0),
+              " Document-Flat-Guthaben"
+            ] }),
+            option2.positionen.length > 0 && /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
+              "Danach die Zeichen-Pakete f\xFCr ",
+              geld(option2.gesamtPreis, waehrung),
+              " an der Kasse."
+            ] }),
+            !confirming ? /* @__PURE__ */ jsx(Button, { type: "button", variant: empfohlen ? "default" : "outline", className: "w-full rounded-sm", disabled: !onActivateDocumentFlat || activating, onClick: () => {
+              setActivationError("");
+              setConfirming(true);
+            }, children: "Aktivieren" }) : /* @__PURE__ */ jsxs("div", { className: "grid gap-3 rounded-sm border border-primary bg-primary/5 p-3", "data-testid": "document-flat-bestaetigung", children: [
+              /* @__PURE__ */ jsx("p", { className: "text-sm text-foreground", children: option2.positionen.length > 0 ? "Zuerst 1 Document-Flat-Guthaben diesem Auftrag zuweisen, danach die Pakete an der Kasse. Kein automatischer Start." : "1 Document-Flat-Guthaben wird diesem Auftrag zugewiesen. Kein Kauf, kein automatischer Start." }),
+              /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-2", children: [
+                /* @__PURE__ */ jsxs(Button, { type: "button", className: "rounded-sm", disabled: activating, "aria-busy": activating, onClick: () => void activate(option2), children: [
+                  activating && /* @__PURE__ */ jsx(Loader2, { className: "animate-spin", "aria-hidden": "true" }),
+                  activating ? "Wird aktiviert \u2026" : "Jetzt aktivieren"
+                ] }),
+                /* @__PURE__ */ jsx(Button, { type: "button", variant: "outline", className: "rounded-sm", disabled: activating, onClick: () => setConfirming(false), children: "Abbrechen" })
+              ] })
+            ] }),
+            option2.positionen.length > 0 && /* @__PURE__ */ jsxs("details", { children: [
+              /* @__PURE__ */ jsx("summary", { className: "cursor-pointer text-sm text-muted-foreground underline underline-offset-4", children: "Preisdetails" }),
+              /* @__PURE__ */ jsx("div", { className: "mt-3", children: /* @__PURE__ */ jsx(Positionsliste, { option: option2, waehrung }) })
+            ] })
+          ] }) : /* @__PURE__ */ jsxs(Fragment, { children: [
+            /* @__PURE__ */ jsx(KaufenUndDetails, { option: option2, waehrung, shopOrigin, empfohlen, onClose, preiseUrl, onPurchaseStarted, rueckkehr }),
+            /* @__PURE__ */ jsxs("details", { children: [
+              /* @__PURE__ */ jsx("summary", { className: "cursor-pointer text-sm text-muted-foreground underline underline-offset-4", children: "Preisdetails" }),
+              /* @__PURE__ */ jsx("div", { className: "mt-3", children: /* @__PURE__ */ jsx(Positionsliste, { option: option2, waehrung }) })
+            ] })
+          ] }) })
+        ] }, option2.key);
+      })
+    ] }),
+    /* @__PURE__ */ jsxs("div", { className: "flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between", children: [
+      /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", role: verbuchungPending ? "status" : void 0, children: verbuchungPending ? "Kauf wird verbucht \u2026" : "Bei deiner R\xFCckkehr wird der Zeichenstand aktualisiert. Die Aktion startet nicht automatisch." }),
+      onRefresh && /* @__PURE__ */ jsxs(Button, { type: "button", variant: "outline", size: "sm", className: "w-full rounded-sm sm:w-auto", onClick: () => void onRefresh(), children: [
+        verbuchungPending ? /* @__PURE__ */ jsx(Loader2, { className: "animate-spin", "aria-hidden": "true" }) : /* @__PURE__ */ jsx(RefreshCw, { "aria-hidden": "true" }),
+        "Zeichen aktualisieren"
+      ] })
+    ] })
+  ] }) });
+}
+
+// src/kaufdialog/simulation.ts
+var hasDocumentFlatSimulation = (simulation) => typeof simulation.dfGuthaben === "number" || typeof simulation.dfAktiv === "boolean";
+var DOC_FLAT_INSUFFICIENT_CODE = "docflat_insufficient_docu_flats";
+var SimulatedDocumentFlatError = class extends Error {
+  code = DOC_FLAT_INSUFFICIENT_CODE;
+  status = 402;
+  constructor() {
+    super("Kein Document-Flat-Guthaben vorhanden.");
+  }
+};
+function simulateDocumentFlatActivation(current2, verfuegbaresGuthaben = current2.dfGuthaben ?? 0) {
+  if (!Number.isSafeInteger(verfuegbaresGuthaben) || verfuegbaresGuthaben <= 0) throw new SimulatedDocumentFlatError();
+  return { ...current2, dfAktiv: true, dfGuthaben: verfuegbaresGuthaben - 1 };
+}
+createContext(null);
+var KaufSimulationContext = createContext({});
+var KaufSimulationSetterContext = createContext(() => void 0);
+var useKaufSimulation = () => useContext(KaufSimulationContext);
+var useKaufSimulationSetter = () => useContext(KaufSimulationSetterContext);
+var FallBestand = createContext({ cases: [], overrides: {}, setStatus: () => void 0 });
+function useFallDocumentFlatStatus(caseId) {
+  const { cases, overrides } = useContext(FallBestand);
+  const simulation = useKaufSimulation();
+  const fall = cases.find((c) => c.id === caseId);
+  const status = (caseId ? overrides[caseId] : void 0) ?? fall?.document_flat_status;
+  const basis = documentFlatInput(status, fall?.document_flat === true);
+  if (simulation.dfAktiv === void 0 && simulation.dfGuthaben === void 0) return basis;
+  const aktiv = simulation.dfAktiv ?? basis.aktiv;
+  const guthaben = simulation.dfGuthaben ?? basis.guthaben ?? 0;
+  const simFlatZeichen = EINMAL_ANGEBOTE.find((a) => a.id === "document-flat")?.zeichen;
+  return {
+    ...basis,
+    aktiv,
+    ausgeschoepft: aktiv ? basis.ausgeschoepft : false,
+    zeichenUebrig: aktiv ? basis.zeichenUebrig ?? simFlatZeichen : 0,
+    guthaben,
+    // Nur die Vorschau darf kann_aktivieren allein aus simuliertem Guthaben ableiten.
+    kannAktivieren: !aktiv && guthaben > 0
+  };
+}
+function useKaufBestandActions() {
+  const { setStatus, refreshCase } = useContext(FallBestand);
+  return { setStatus, refreshCase };
+}
+
+// src/kaufdialog/kauf-verbuchung.ts
+var KAUF_VERBUCHUNG_INTERVAL_MS = 2e3;
+var KAUF_VERBUCHUNG_TIMEOUT_MS = 3e4;
+var KAUF_VERBUCHUNG_HINWEIS = "Kauf wird verbucht \u2026";
+function kaufStandAusRefresh(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const r = value;
+  const zahl3 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  return {
+    zeichen: zahl3(r["zeichen"]),
+    tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
+    documentFlatGuthaben: zahl3(r["documentFlatGuthaben"]),
+    paketZeichen: zahl3(r["paketZeichen"]) ?? zahl3(r["paket_zeichen"])
+  };
+}
+function kaufStandGeladen(stand) {
+  return typeof stand.zeichen === "number" || typeof stand.paketZeichen === "number" || !!stand.tarif;
+}
+function kaufStandVergleichbar(vorher, nachher) {
+  if (!kaufStandGeladen(vorher) || !kaufStandGeladen(nachher)) return false;
+  return typeof vorher.zeichen === "number" && typeof nachher.zeichen === "number" || typeof vorher.documentFlatGuthaben === "number" && typeof nachher.documentFlatGuthaben === "number" || typeof vorher.paketZeichen === "number" && typeof nachher.paketZeichen === "number" || !!vorher.tarif && !!nachher.tarif;
+}
+function paketGestiegen(vorher, nachher) {
+  if (typeof nachher.paketZeichen !== "number") return false;
+  const prev = typeof vorher.paketZeichen === "number" ? vorher.paketZeichen : 0;
+  return nachher.paketZeichen > prev;
+}
+function kaufStandGeaendert(vorher, nachher) {
+  if (typeof vorher.zeichen === "number" && typeof nachher.zeichen === "number" && nachher.zeichen > vorher.zeichen) return true;
+  if (paketGestiegen(vorher, nachher)) return true;
+  if (typeof vorher.documentFlatGuthaben === "number" && typeof nachher.documentFlatGuthaben === "number" && nachher.documentFlatGuthaben > vorher.documentFlatGuthaben) return true;
+  return !!vorher.tarif && !!nachher.tarif && vorher.tarif !== nachher.tarif;
+}
+var defaultSleep = (ms) => new Promise((resolve) => {
+  setTimeout(resolve, ms);
+});
+async function pollKaufVerbuchung(opts) {
+  const stand = opts.stand ?? kaufStandAusRefresh;
+  const now = opts.now ?? Date.now;
+  const sleep = opts.sleep ?? defaultSleep;
+  const interval = opts.intervalMs ?? KAUF_VERBUCHUNG_INTERVAL_MS;
+  const timeout = opts.timeoutMs ?? KAUF_VERBUCHUNG_TIMEOUT_MS;
+  const started = now();
+  const read = async () => {
+    try {
+      return stand(await opts.refresh());
+    } catch {
+      return {};
+    }
+  };
+  const first = await read();
+  if (kaufStandGeaendert(opts.baseline, first)) return "booked";
+  if (!kaufStandVergleichbar(opts.baseline, first)) return "unknown";
+  while (now() - started < timeout) {
+    if (opts.signal?.aborted) return "timeout";
+    await sleep(interval);
+    if (opts.signal?.aborted) return "timeout";
+    if (kaufStandGeaendert(opts.baseline, await read())) return "booked";
+  }
+  return "timeout";
+}
+
+// src/kaufdialog/kauf-stand-snapshot.ts
+var KAUF_STAND_SNAPSHOT_KEY = "shell:kauf-stand";
+var KAUF_STAND_SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1e3;
+function localStore() {
+  if (typeof window === "undefined") return void 0;
+  try {
+    return window.localStorage;
+  } catch {
+    return void 0;
+  }
+}
+function asStand(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const r = value;
+  const zahl3 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  return {
+    zeichen: zahl3(r["zeichen"]),
+    tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
+    documentFlatGuthaben: zahl3(r["documentFlatGuthaben"]),
+    paketZeichen: zahl3(r["paketZeichen"]) ?? zahl3(r["paket_zeichen"])
+  };
+}
+function parse(raw) {
+  if (!raw) return void 0;
+  try {
+    const data = JSON.parse(raw);
+    if (!data || typeof data.ts !== "number") return void 0;
+    if (Date.now() - data.ts > KAUF_STAND_SNAPSHOT_MAX_AGE_MS) return void 0;
+    const stand = asStand(data.stand);
+    const aktion = typeof data.aktion === "string" && data.aktion.trim() ? data.aktion.trim() : void 0;
+    return { ts: data.ts, ...aktion ? { aktion } : {}, stand };
+  } catch {
+    return void 0;
+  }
+}
+function kaufStandAusBestand(bestand) {
+  if (!bestand) return {};
+  return {
+    zeichen: typeof bestand.zeichenUebrig === "number" && Number.isFinite(bestand.zeichenUebrig) && bestand.zeichenUebrig >= 0 ? bestand.zeichenUebrig : void 0,
+    tarif: typeof bestand.aktuellerTarif === "string" && bestand.aktuellerTarif.trim() ? bestand.aktuellerTarif.trim() : void 0,
+    documentFlatGuthaben: typeof bestand.documentFlatGuthaben === "number" && Number.isFinite(bestand.documentFlatGuthaben) && bestand.documentFlatGuthaben >= 0 ? bestand.documentFlatGuthaben : void 0,
+    paketZeichen: typeof bestand.paketZeichen === "number" && Number.isFinite(bestand.paketZeichen) && bestand.paketZeichen >= 0 ? bestand.paketZeichen : void 0
+  };
+}
+function writeKaufStandSnapshot(next) {
+  const snapshot = {
+    ts: next.ts ?? Date.now(),
+    ...next.aktion?.trim() ? { aktion: next.aktion.trim() } : {},
+    stand: asStand(next.stand)
+  };
+  try {
+    localStore()?.setItem(KAUF_STAND_SNAPSHOT_KEY, JSON.stringify(snapshot));
+  } catch {
+  }
+  return snapshot;
+}
+function readKaufStandSnapshot(aktion) {
+  let snapshot;
+  try {
+    snapshot = parse(localStore()?.getItem(KAUF_STAND_SNAPSHOT_KEY) ?? null);
+  } catch {
+    snapshot = void 0;
+  }
+  if (!snapshot) return void 0;
+  if (aktion && snapshot.aktion && snapshot.aktion !== aktion) return void 0;
+  return snapshot;
+}
+function resolveKaufRueckkehrBaseline(adapterStand, aktion) {
+  if (kaufStandGeladen(adapterStand)) return adapterStand;
+  const snapshot = readKaufStandSnapshot(aktion);
+  if (snapshot && kaufStandGeladen(snapshot.stand)) return snapshot.stand;
+  return adapterStand;
+}
+function clearKaufStandSnapshot() {
+  try {
+    localStore()?.removeItem(KAUF_STAND_SNAPSHOT_KEY);
+  } catch {
+  }
+}
+
+// src/kaufdialog/pending-aktion.ts
+var PENDING_AKTION_KEY = "shell:pending-aktion";
+var MAX_AGE_MS = 60 * 60 * 1e3;
+function stores() {
+  if (typeof window === "undefined") return [];
+  const out = [];
+  try {
+    out.push(window.sessionStorage);
+  } catch {
+  }
+  try {
+    out.push(window.localStorage);
+  } catch {
+  }
+  return out;
+}
+function parse2(raw) {
+  if (!raw) return void 0;
+  try {
+    const data = JSON.parse(raw);
+    if (!data || typeof data.ts !== "number" || typeof data.aktion !== "string" || !data.aktion.trim()) return void 0;
+    if (Date.now() - data.ts > MAX_AGE_MS) return void 0;
+    return {
+      ts: data.ts,
+      aktion: data.aktion.trim(),
+      ...typeof data.caseId === "string" && data.caseId.trim() ? { caseId: data.caseId.trim() } : {},
+      ...typeof data.label === "string" && data.label.trim() ? { label: data.label.trim() } : {},
+      ...data.resume === true ? { resume: true } : {}
+    };
+  } catch {
+    return void 0;
+  }
+}
+function readPendingAktion() {
+  for (const store of stores()) {
+    try {
+      const pending = parse2(store.getItem(PENDING_AKTION_KEY));
+      if (pending) return pending;
+    } catch {
+    }
+  }
+  if (typeof window === "undefined") return void 0;
+  try {
+    const aktion = new URL(window.location.href).searchParams.get("sgo_aktion")?.trim();
+    if (aktion) return { ts: Date.now(), aktion };
+  } catch {
+  }
+  return void 0;
+}
+function writePendingAktion(next) {
+  const pending = { ts: next.ts ?? Date.now(), aktion: next.aktion, ...next.caseId ? { caseId: next.caseId } : {}, ...next.label ? { label: next.label } : {}, ...{ resume: true }  };
+  const raw = JSON.stringify(pending);
+  for (const store of stores()) {
+    try {
+      store.setItem(PENDING_AKTION_KEY, raw);
+    } catch {
+    }
+  }
+  return pending;
+}
+function markPendingAktionResume(aktion) {
+  const current2 = readPendingAktion();
+  const id = aktion || current2?.aktion;
+  if (!id) return void 0;
+  return writePendingAktion({ ...current2, aktion: id});
+}
+var AdapterContext = createContext(null);
+function useKaufDialogAdapter() {
+  const adapter = useOptionalKaufDialogAdapter();
+  if (!adapter) throw new Error("KaufDialogProvider fehlt.");
+  return adapter;
+}
+function useOptionalKaufDialogAdapter() {
+  return useContext(AdapterContext);
+}
+
+// src/kaufdialog/partner.ts
+async function requestDocumentFlatStatus(request, orderId) {
+  const raw = await request(`/faelle/${encodeURIComponent(orderId)}/document-flat`);
+  const nested = raw && typeof raw === "object" && !Array.isArray(raw) ? raw["document_flat_status"] : void 0;
+  return normalizeDocumentFlatStatus(nested ?? raw) ?? emptyDocumentFlatStatus();
+}
+async function requestDocumentFlatActivation(request, orderId) {
+  const raw = await request(`/faelle/${encodeURIComponent(orderId)}/document-flat`, { method: "POST" });
+  return normalizeDocumentFlatActivation(raw);
+}
+var insufficient = (error) => !!error && typeof error === "object" && "status" in error && error.status === 402 && "code" in error && error.code === DOC_FLAT_INSUFFICIENT_CODE;
+function PaketKaufDialog({ caseId, full_chars, available_chars, missing_chars, availableIncludesDocumentFlat = true, onRefresh, onClose, verbuchungPending, ...props }) {
+  const adapter = useKaufDialogAdapter();
+  const simulation = useKaufSimulation();
+  const setSimulation = useKaufSimulationSetter();
+  const cached = useFallDocumentFlatStatus(caseId);
+  const { setStatus, refreshCase } = useKaufBestandActions();
+  const [retry, setRetry] = useState(0);
+  const [loading, setLoading] = useState(!!caseId);
+  const [loadError, setLoadError] = useState("");
+  const testModus = adapter.bestand.simuliert || Object.keys(simulation).length > 0;
+  const simulatedFlat = hasDocumentFlatSimulation(simulation);
+  const request = adapter.request;
+  useEffect(() => {
+    if (!caseId || simulatedFlat) {
+      setLoading(false);
+      setLoadError("");
+      return;
+    }
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError("");
+    requestDocumentFlatStatus(request, caseId).then((status) => {
+      if (!controller.signal.aborted) setStatus(caseId, status);
+    }).catch(() => {
+      if (!controller.signal.aborted) setLoadError("Dein aktueller Zeichenstand konnte nicht geladen werden. Vorl\xE4ufig wird der Listenstand verwendet.");
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [caseId, retry, setStatus, simulatedFlat, request]);
+  const docFlat = caseId ? cached : {
+    aktiv: false,
+    ausgeschoepft: false,
+    guthaben: adapter.bestand.documentFlatGuthaben,
+    kannAktivieren: false
+  };
+  const refresh = async () => {
+    await adapter.refreshSession();
+    await onRefresh?.();
+  };
+  const refreshAfterActivation = async () => {
+    await Promise.allSettled([
+      Promise.resolve().then(refresh),
+      Promise.resolve().then(() => caseId ? refreshCase?.(caseId) : void 0),
+      Promise.resolve().then(() => caseId ? adapter.onDocumentFlatActivated?.(caseId) : void 0)
+    ]);
+  };
+  const activate = async () => {
+    if (!caseId) throw new Error("Document-Flat konnte nicht aktiviert werden. Du kannst sie stattdessen kaufen.");
+    try {
+      let schonAktiv = false;
+      if (testModus) {
+        const next = simulateDocumentFlatActivation(simulation, docFlat.guthaben ?? 0);
+        const zeichen2 = EINMAL_ANGEBOTE.find((a) => a.id === "document-flat")?.zeichen ?? 0;
+        setSimulation(next);
+        setStatus(caseId, { aktiv: true, ausgeschoepft: false, zeichen_gesamt: zeichen2, zeichen_verbraucht: 0, zeichen_uebrig: zeichen2, guthaben: next.dfGuthaben ?? 0, kann_aktivieren: false });
+      } else {
+        const result = await requestDocumentFlatActivation(request, caseId);
+        setStatus(caseId, result.status);
+        schonAktiv = result.schon_aktiv;
+      }
+      void refreshAfterActivation();
+      try {
+        adapter.tracking?.("document_flat_activated", { caseId });
+      } catch {
+      }
+      return { schonAktiv };
+    } catch (error) {
+      if (insufficient(error)) throw new Error("Kein Document-Flat-Guthaben vorhanden. Du kannst die Document-Flat stattdessen kaufen.");
+      throw new Error("Document-Flat konnte nicht aktiviert werden. Bitte versuche es erneut oder kaufe die Document-Flat.");
+    }
+  };
+  return /* @__PURE__ */ jsx(
+    KaufDialog,
+    {
+      ...props,
+      bedarf: full_chars,
+      verfuegbar: available_chars,
+      missingChars: missing_chars,
+      rueckkehr: (adapter.rueckkehrUrl ?? ((aktion) => rueckkehrUrl(void 0, aktion)))(props.mode || (typeof props.aktion === "string" ? props.aktion : props.aktion.name)),
+      availableIncludesDocumentFlat,
+      aktuellerTarif: adapter.bestand.aktuellerTarif,
+      docFlat,
+      documentFlatProduktId: adapter.bestand.documentFlatProduktId,
+      documentFlatLoading: loading,
+      documentFlatError: loadError || void 0,
+      onRetryDocumentFlat: () => setRetry((v) => v + 1),
+      onActivateDocumentFlat: caseId ? activate : void 0,
+      shopOrigin: adapter.shopOrigin,
+      preiseUrl: adapter.preiseUrl,
+      onRefresh: refresh,
+      verbuchungPending,
+      onPurchaseStarted: (url, option2) => {
+        try {
+          adapter.onPurchaseStarted?.(url, option2);
+          writeKaufStandSnapshot({
+            aktion: readPendingAktion()?.aktion || (typeof props.mode === "string" ? props.mode : void 0),
+            stand: kaufStandAusBestand(adapter.bestand)
+          });
+          adapter.tracking?.("purchase_started", { caseId });
+        } catch {
+        }
+      },
+      onClose: () => {
+        try {
+          adapter.onClose?.();
+        } finally {
+          onClose();
+        }
+      }
+    }
+  );
+}
+var KAUF_VERBUCHUNG_TOAST_ID = "kauf-verbuchung";
+var KAUF_VERBUCHUNG_TIMEOUT_HINT = "Falls der Kauf noch nicht sichtbar ist, tippe auf \xABZeichen aktualisieren\xBB.";
+var KAUF_VERBUCHUNG_ABGESCHLOSSEN = "Kauf abgeschlossen. Dein Guthaben ist aktualisiert.";
+function registerKaufVerbuchungQuoteResolved(handler) {
+}
+function showKaufVerbuchungLoading() {
+  toast.loading(KAUF_VERBUCHUNG_HINWEIS, { id: KAUF_VERBUCHUNG_TOAST_ID });
+}
+function showKaufVerbuchungBooked() {
+  toast.success("Guthaben aktualisiert. Du kannst die Aktion jetzt starten.", { id: KAUF_VERBUCHUNG_TOAST_ID });
+}
+function showKaufVerbuchungAbgeschlossen() {
+  toast.success(KAUF_VERBUCHUNG_ABGESCHLOSSEN, { id: KAUF_VERBUCHUNG_TOAST_ID });
+}
+function showKaufVerbuchungTimeoutHint() {
+  toast.dismiss(KAUF_VERBUCHUNG_TOAST_ID);
+  toast.message(KAUF_VERBUCHUNG_TIMEOUT_HINT, { id: KAUF_VERBUCHUNG_TOAST_ID, duration: Infinity });
+}
+
+// src/kaufdialog/useKaufRueckkehr.ts
+function baselineFromAdapter(adapter) {
+  return kaufStandAusBestand(adapter?.bestand);
+}
+function useKaufRueckkehr(opts) {
+  const adapter = useOptionalKaufDialogAdapter();
+  const adapterRef = useRef(adapter);
+  adapterRef.current = adapter;
+  const optsRef = useRef(opts);
+  optsRef.current = opts;
+  const handled = useRef(false);
+  const lastNoticeTs = useRef(0);
+  const pollRef = useRef(null);
+  const [aktion, setAktion] = useState(() => readPendingAktion()?.aktion);
+  const [verbuchung, setVerbuchung] = useState("idle");
+  useEffect(() => {
+    return () => registerKaufVerbuchungQuoteResolved();
+  }, []);
+  useEffect(() => {
+    const toastOn = () => optsRef.current?.showToast !== false;
+    const booked = (action) => {
+      setVerbuchung("booked");
+      markPendingAktionResume(action);
+      clearKaufStandSnapshot();
+      if (toastOn()) showKaufVerbuchungBooked();
+    };
+    const bookedNeutral = (action) => {
+      setVerbuchung("booked");
+      markPendingAktionResume(action);
+      clearKaufStandSnapshot();
+      if (toastOn()) showKaufVerbuchungAbgeschlossen();
+    };
+    const apply = (action, noticeTs) => {
+      if (noticeTs !== void 0) {
+        if (noticeTs <= lastNoticeTs.current) return;
+        lastNoticeTs.current = noticeTs;
+      }
+      setAktion(action || readPendingAktion()?.aktion);
+      optsRef.current?.onRueckkehr?.(action);
+      pollRef.current?.abort();
+      const controller = new AbortController();
+      pollRef.current = controller;
+      const baseline = resolveKaufRueckkehrBaseline(baselineFromAdapter(adapterRef.current), action);
+      setVerbuchung("pending");
+      if (toastOn()) showKaufVerbuchungLoading();
+      const refresh = () => adapterRef.current?.refreshSession();
+      const sleep = (ms) => new Promise((resolve) => {
+        const timer = window.setTimeout(resolve, ms);
+        controller.signal.addEventListener("abort", () => {
+          window.clearTimeout(timer);
+          resolve();
+        }, { once: true });
+      });
+      const readStand = async () => {
+        try {
+          return kaufStandAusRefresh(await refresh());
+        } catch {
+          return {};
+        }
+      };
+      if (!kaufStandGeladen(baseline)) {
+        void (async () => {
+          if (!adapterRef.current?.refreshSession) {
+            bookedNeutral(action);
+            return;
+          }
+          const started = Date.now();
+          let stand = await readStand();
+          while (!kaufStandGeladen(stand) && !controller.signal.aborted && Date.now() - started < KAUF_VERBUCHUNG_TIMEOUT_MS) {
+            await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
+            if (controller.signal.aborted) return;
+            stand = await readStand();
+          }
+          if (controller.signal.aborted) return;
+          bookedNeutral(action);
+        })();
+        return;
+      }
+      void pollKaufVerbuchung({
+        refresh,
+        baseline,
+        signal: controller.signal
+      }).then(async (result) => {
+        if (controller.signal.aborted) return;
+        if (result === "booked") {
+          booked(action);
+          return;
+        }
+        if (result === "unknown") {
+          bookedNeutral(action);
+          return;
+        }
+        setVerbuchung("timeout");
+        if (toastOn()) showKaufVerbuchungTimeoutHint();
+        while (!controller.signal.aborted) {
+          await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
+          if (controller.signal.aborted) return;
+          if (kaufStandGeaendert(baseline, await readStand())) {
+            booked(action);
+            return;
+          }
+        }
+      }).catch(() => {
+        if (controller.signal.aborted) return;
+        bookedNeutral(action);
+      });
+    };
+    if (!handled.current) {
+      handled.current = true;
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("sgo_kauf") === "1" && url.pathname !== "/kauf-rueckkehr") {
+        const action = url.searchParams.get("sgo_aktion") || readPendingAktion()?.aktion;
+        url.searchParams.delete("sgo_kauf");
+        url.searchParams.delete("sgo_aktion");
+        window.history.replaceState(window.history.state, "", url.href);
+        apply(action);
+      }
+    }
+    const onNotice = (notice) => apply(notice.aktion || readPendingAktion()?.aktion, notice.ts);
+    return subscribeKaufRueckkehr(onNotice);
+  }, []);
+  return { aktion, verbuchung };
+}
+
+// src/consent/origins.ts
+var DEFAULT_TRUSTED_ORIGINS = [];
+function originSet(extra = []) {
+  const set = /* @__PURE__ */ new Set();
+  for (const raw of [...DEFAULT_TRUSTED_ORIGINS, ...consentOrigins(), ...extra]) {
+    try {
+      set.add(new URL(raw).origin);
+    } catch {
+    }
+  }
+  if (typeof window !== "undefined") {
+    try {
+      set.add(window.location.origin);
+    } catch {
+    }
+  }
+  return set;
+}
+function istVertrauensOrigin(origin, extra = []) {
+  if (!origin) return false;
+  return originSet(extra).has(origin);
+}
+function empfaengerOrigin(target, kind) {
+  if (!target) return "";
+  try {
+    const origin = target.location?.origin;
+    if (origin) return origin;
+  } catch {
+  }
+  if (typeof window === "undefined") return "";
+  if (kind === "parent") {
+    try {
+      const ancestor = location.ancestorOrigins?.[0];
+      if (ancestor) return ancestor;
+    } catch {
+    }
+  }
+  try {
+    if (document.referrer) return new URL(document.referrer).origin;
+  } catch {
+  }
+  return "";
+}
+function postMessageAnVertrauensOrigins(target, payload, extra = [], kind = "parent") {
+  if (!target || typeof target.postMessage !== "function") return;
+  const origin = empfaengerOrigin(target, kind);
+  if (!istVertrauensOrigin(origin, extra)) return;
+  try {
+    target.postMessage(payload, origin);
+  } catch {
+  }
+}
+
+// src/consent/storage.ts
+var CONSENT_VERSION = 1;
+var CONSENT_OPEN_EVENT = "shell:consent-open";
+var LEGACY_CONSENT_QUERY = "matomo_consent";
+var LEGACY_CONSENT_KEY = "matomo_consent";
+var LEGACY_CONSENT_COOKIE = "matomo_consent";
+var CMPLZ_MAX_AGE = 31536e3;
+function k() {
+  return keys();
+}
+function privacySignal() {
+  if (typeof navigator === "undefined") return false;
+  const n = navigator;
+  return n.globalPrivacyControl === true || n.doNotTrack === "1" || n.msDoNotTrack === "1";
+}
+function matomoWidersprochen() {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(k().matomoOptout) === "1";
+  } catch {
+    return false;
+  }
+}
+function leseCookie(name) {
+  if (typeof document === "undefined") return null;
+  const treffer = String(document.cookie || "").split(";").map((t) => t.trim()).find((t) => t.startsWith(`${name}=`));
+  return treffer ? decodeURIComponent(treffer.slice(name.length + 1)) : null;
+}
+function cookieDomainAttribut() {
+  const domain = cookieDomain();
+  if (!domain) return "";
+  return `; domain=${domain}`;
+}
+function setzeCookie(name, wert, maxAge = CMPLZ_MAX_AGE) {
+  if (typeof document === "undefined") return;
+  const secure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${name}=${wert}; path=/; max-age=${maxAge}; SameSite=Lax${secure}${cookieDomainAttribut()}`;
+}
+function loescheMatomoCookies() {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+  const namen = String(document.cookie || "").split(";").map((t) => t.trim()).filter((t) => t.includes("=")).map((t) => t.slice(0, t.indexOf("="))).filter((n) => n.startsWith("_pk_") || n.startsWith("mtm_"));
+  const teile = window.location.hostname.split(".");
+  const domains = [""];
+  for (let i = 0; i < teile.length - 1; i++) domains.push(`.${teile.slice(i).join(".")}`);
+  for (const name of namen) {
+    for (const domain of domains) {
+      const domainAttribut = domain ? `; domain=${domain}` : "";
+      document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax; Secure${domainAttribut}`;
+    }
+  }
+}
+function setzeMigrationsMarker() {
+  try {
+    window.localStorage.setItem(k().consentMigrated, "1");
+  } catch {
+  }
+}
+function schreibeComplianzCookies(auswahl) {
+  if (typeof document === "undefined") return;
+  setzeMigrationsMarker();
+  try {
+    setzeCookie("cmplz_functional", "allow");
+    setzeCookie("cmplz_preferences", "allow");
+    setzeCookie("cmplz_statistics", auswahl.statistik ? "allow" : "deny");
+    setzeCookie("cmplz_marketing", auswahl.marketing ? "allow" : "deny");
+    setzeCookie("cmplz_banner-status", "dismissed");
+    setzeCookie(LEGACY_CONSENT_COOKIE, auswahl.statistik ? "1" : "0");
+  } catch {
+  }
+}
+function ladeLokal() {
+  if (typeof window === "undefined") return null;
+  try {
+    const roh = window.localStorage.getItem(k().consent);
+    if (!roh) return null;
+    const daten = JSON.parse(roh);
+    if (typeof daten !== "object" || daten === null) return null;
+    if (daten.version !== CONSENT_VERSION) return null;
+    return {
+      statistik: Boolean(daten.statistik),
+      marketing: Boolean(daten.marketing),
+      zeitpunkt: typeof daten.zeitpunkt === "string" ? daten.zeitpunkt : (/* @__PURE__ */ new Date()).toISOString(),
+      version: CONSENT_VERSION
+    };
+  } catch {
+    return null;
+  }
+}
+function ladeComplianz() {
+  if (leseCookie("cmplz_banner-status") !== "dismissed") return null;
+  const statistik = leseCookie("cmplz_statistics") === "allow";
+  const marketing = leseCookie("cmplz_marketing") === "allow";
+  setzeMigrationsMarker();
+  const lokal = ladeLokal();
+  if (lokal && lokal.statistik === statistik && lokal.marketing === marketing) return lokal;
+  const state = {
+    statistik,
+    marketing,
+    zeitpunkt: (/* @__PURE__ */ new Date()).toISOString(),
+    version: CONSENT_VERSION
+  };
+  try {
+    window.localStorage.setItem(k().consent, JSON.stringify(state));
+  } catch {
+  }
+  return state;
+}
+function ladeLegacy() {
+  const cookie = leseCookie(LEGACY_CONSENT_COOKIE);
+  if (cookie === "1" || cookie === "0") {
+    return {
+      statistik: cookie === "1",
+      marketing: false,
+      zeitpunkt: (/* @__PURE__ */ new Date()).toISOString(),
+      version: CONSENT_VERSION
+    };
+  }
+  if (typeof window === "undefined") return null;
+  try {
+    const v = window.localStorage.getItem(LEGACY_CONSENT_KEY);
+    if (v === "1" || v === "0") {
+      return {
+        statistik: v === "1",
+        marketing: false,
+        zeitpunkt: (/* @__PURE__ */ new Date()).toISOString(),
+        version: CONSENT_VERSION
+      };
+    }
+  } catch {
+  }
+  return null;
+}
+function parseConsentQuery(search) {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const raw = params.get(k().consentQuery) ?? params.get(LEGACY_CONSENT_QUERY);
+  if (!raw) return null;
+  if (raw === "1" || raw === "allow") {
+    return { statistik: true, marketing: false, zeitpunkt: (/* @__PURE__ */ new Date()).toISOString(), version: CONSENT_VERSION };
+  }
+  if (raw === "0" || raw === "deny") {
+    return { statistik: false, marketing: false, zeitpunkt: (/* @__PURE__ */ new Date()).toISOString(), version: CONSENT_VERSION };
+  }
+  try {
+    const daten = JSON.parse(raw);
+    if (typeof daten !== "object" || daten === null) return null;
+    return {
+      statistik: Boolean(daten.statistik),
+      marketing: Boolean(daten.marketing),
+      zeitpunkt: typeof daten.zeitpunkt === "string" ? daten.zeitpunkt : (/* @__PURE__ */ new Date()).toISOString(),
+      version: CONSENT_VERSION
+    };
+  } catch {
+    return null;
+  }
+}
+function consumeConsentQuery() {
+  if (typeof window === "undefined") return null;
+  const found = parseConsentQuery(window.location.search);
+  if (!found) return null;
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.delete(k().consentQuery);
+    u.searchParams.delete(LEGACY_CONSENT_QUERY);
+    u.searchParams.delete("matomo_site");
+    window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}${u.hash}`);
+  } catch {
+  }
+  return found;
+}
+function persistLocal(state) {
+  try {
+    window.localStorage.setItem(k().consent, JSON.stringify(state));
+    window.localStorage.setItem(LEGACY_CONSENT_KEY, state.statistik ? "1" : "0");
+  } catch {
+  }
+}
+function ladeConsent() {
+  if (typeof window === "undefined") return null;
+  const geteilt = ladeComplianz();
+  if (geteilt) {
+    if (!geteilt.statistik) loescheMatomoCookies();
+    persistLocal(geteilt);
+    return geteilt;
+  }
+  let migriert = false;
+  try {
+    migriert = window.localStorage.getItem(k().consentMigrated) === "1";
+  } catch {
+  }
+  if (migriert) {
+    try {
+      window.localStorage.removeItem(k().consent);
+    } catch {
+    }
+    return null;
+  }
+  if (leseCookie("cmplz_statistics") !== null || leseCookie("cmplz_marketing") !== null) return null;
+  const lokal = ladeLokal() ?? ladeLegacy();
+  if (lokal) schreibeComplianzCookies(lokal);
+  return lokal;
+}
+function speichereConsent(auswahl, trustedOrigins = []) {
+  const state = {
+    statistik: auswahl.statistik,
+    marketing: auswahl.marketing === true,
+    zeitpunkt: (/* @__PURE__ */ new Date()).toISOString(),
+    version: CONSENT_VERSION
+  };
+  if (typeof window !== "undefined") {
+    persistLocal(state);
+    schreibeComplianzCookies(state);
+    if (!state.statistik) loescheMatomoCookies();
+    try {
+      window.dispatchEvent(new Event(k().consentEvent));
+    } catch {
+    }
+    sendeConsentMessage(state, trustedOrigins);
+  }
+  return state;
+}
+function readConsent() {
+  if (privacySignal()) return "0";
+  const state = typeof window !== "undefined" ? ladeConsent() : null;
+  if (!state) return null;
+  return state.statistik ? "1" : "0";
+}
+function writeConsent(v) {
+  speichereConsent({ statistik: v === "1", marketing: false });
+}
+function sendeConsentMessage(state, trustedOrigins = []) {
+  if (typeof window === "undefined") return;
+  const payload = { type: k().consentMessageType, consent: state };
+  const extra = trustedOrigins;
+  postMessageAnVertrauensOrigins(window.parent !== window ? window.parent : null, payload, extra, "parent");
+  postMessageAnVertrauensOrigins(window.opener, payload, extra, "opener");
+}
+function istConsentMessage(data) {
+  if (!data || typeof data !== "object") return false;
+  const msg = data;
+  if (msg.type !== k().consentMessageType || !msg.consent || typeof msg.consent !== "object") return false;
+  return typeof msg.consent.statistik === "boolean";
+}
+function consentAusMessage(data) {
+  if (!istConsentMessage(data)) return null;
+  return {
+    statistik: Boolean(data.consent.statistik),
+    marketing: Boolean(data.consent.marketing),
+    zeitpunkt: typeof data.consent.zeitpunkt === "string" ? data.consent.zeitpunkt : (/* @__PURE__ */ new Date()).toISOString(),
+    version: CONSENT_VERSION
+  };
+}
+
+// src/consent/matomo.ts
+var loaded = false;
+var cookiesEnabled = false;
+function push(...args) {
+  if (typeof window === "undefined") return;
+  const paq = window._paq = window._paq || [];
+  paq.push(args);
+}
+function defaultSkipHosts(hostname) {
+  const extra = skipHosts();
+  if (extra) return extra(hostname);
+  return false;
+}
+function searchParam(name) {
+  if (typeof window === "undefined") return null;
+  try {
+    return new URL(window.location.href).searchParams.get(name);
+  } catch {
+    try {
+      return new URLSearchParams(window.location.search).get(name);
+    } catch {
+      return null;
+    }
+  }
+}
+function rememberMatomoTestQuery() {
+  if (typeof window === "undefined") return;
+  if (searchParam(keys().matomoTestQuery) !== "1") return;
+  try {
+    window.sessionStorage?.setItem(keys().matomoTest, "1");
+  } catch {
+  }
+}
+function isMatomoTestEnabled() {
+  if (typeof window === "undefined") return false;
+  if (searchParam(keys().matomoTestQuery) === "1") return true;
+  try {
+    if (window.sessionStorage?.getItem(keys().matomoTest) === "1") return true;
+    if (window.localStorage?.getItem(keys().matomoTest) === "1") return true;
+  } catch {
+  }
+  return false;
+}
+function trackingAllowed(optsEnabled) {
+  if (optsEnabled === true) return true;
+  if (optsEnabled === false) return false;
+  if (consentEnabled()) return true;
+  return isMatomoTestEnabled();
+}
+function cookieDomain2(cfg) {
+  if (cfg?.cookie_domain) return cfg.cookie_domain;
+  const domains = cookieDomains();
+  if (domains.length === 1) return domains[0];
+  return void 0;
+}
+function resolveMatomoEndpoints(cfg) {
+  const base = cfg?.url || matomoUrl() || "";
+  const script = cfg?.script_url || (base ? `${base.replace(/\/$/, "")}/matomo.js` : "");
+  const tracker = cfg?.tracker_url || (base ? `${base.replace(/\/$/, "")}/matomo.php` : "");
+  const site = String(cfg?.site_id ?? matomoSiteId() ?? "");
+  return { script, tracker, site };
+}
+function applyIdentity(consent, userId) {
+  if (!consent || matomoWidersprochen() || privacySignal()) {
+    push("resetUserId");
+    return;
+  }
+  const id = userId?.trim();
+  if (id) {
+    push("setUserId", id);
+  } else {
+    push("resetUserId");
+  }
+}
+function enableCookies() {
+  push("setCookieConsentGiven");
+  push("HeatmapSessionRecording::enable");
+  push("enableCrossDomainLinking");
+  cookiesEnabled = true;
+}
+function disableCookiesNow() {
+  push("forgetCookieConsentGiven");
+  push("disableCookies");
+  push("HeatmapSessionRecording::disable");
+  cookiesEnabled = false;
+}
+function loadMatomo(cfg, userId, skipHosts2 = defaultSkipHosts, enabled) {
+  if (typeof window === "undefined") return;
+  rememberMatomoTestQuery();
+  if (!trackingAllowed(enabled)) return;
+  if (skipHosts2(window.location.hostname)) return;
+  const { script, tracker, site } = resolveMatomoEndpoints(cfg);
+  if (!script || !tracker || !site) return;
+  const consent = ladeConsent()?.statistik === true && !privacySignal() && !matomoWidersprochen();
+  if (loaded) {
+    if (consent && !cookiesEnabled) enableCookies();
+    if (!consent && cookiesEnabled) disableCookiesNow();
+    applyIdentity(consent, userId);
+    return;
+  }
+  loaded = true;
+  const domains = cfg?.domains || [...cookieDomains()];
+  push("requireCookieConsent");
+  push("disableCookies");
+  push("HeatmapSessionRecording::disable");
+  const domain = cookieDomain2(cfg);
+  if (domain) push("setCookieDomain", domain);
+  if (domains.length) push("setDomains", domains);
+  push("addDownloadExtensions", "docx");
+  push("addDownloadExtensions", "pdf");
+  push("trackAllContentImpressions");
+  if (consent) enableCookies();
+  applyIdentity(consent, userId);
+  push("setTrackerUrl", tracker);
+  push("setSiteId", site);
+  push("trackPageView");
+  push("enableLinkTracking");
+  push("alwaysUseSendBeacon");
+  if (!document.querySelector(`script[src="${script}"]`)) {
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = script;
+    document.head.appendChild(s);
+  }
+  window.shellMatomo = { trackEvent, trackFunnel, trackFunnelOnce, trackPage };
+}
+function applyTrackingConsent(opts = {}) {
+  const inbound = consumeConsentQuery();
+  if (inbound) speichereConsent(inbound, opts.trustedOrigins ?? []);
+  loadMatomo(opts.matomo, opts.userId, opts.skipHosts ?? defaultSkipHosts, opts.enabled);
+}
+function trackPage(url, title) {
+  if (!loaded || typeof window === "undefined" || !window._paq) return;
+  push("setCustomUrl", url);
+  push("setDocumentTitle", title);
+  push("trackPageView");
+}
+function trackEvent(category, action, name = "", value) {
+  if (!loaded || matomoWidersprochen()) return;
+  const args = ["trackEvent", category || "Funnel", action, name];
+  if (typeof value === "number" && Number.isFinite(value)) args.push(value);
+  push(...args);
+}
+function trackFunnel(action, name = "", value) {
+  trackEvent("Funnel", action, name, value);
+}
+function trackFunnelOnce(action, name = "", value) {
+  if (typeof window === "undefined") return;
+  const key = `${keys().matomoTestQuery}_${action}:${name}`;
+  try {
+    if (window.sessionStorage?.getItem(key)) return;
+    window.sessionStorage?.setItem(key, "1");
+  } catch {
+  }
+  trackFunnel(action, name, value);
+}
+function onConsentMessage(event, opts = {}) {
+  if (!istVertrauensOrigin(event.origin, opts.trustedOrigins ?? [])) return;
+  const state = consentAusMessage(event.data);
+  if (!state) return;
+  speichereConsent(state, opts.trustedOrigins ?? []);
+  loadMatomo(opts.matomo, opts.userId, opts.skipHosts ?? defaultSkipHosts, opts.enabled);
+}
+function listenConsentMessages(opts = {}) {
+  if (typeof window === "undefined") return () => {
+  };
+  const handler = (event) => onConsentMessage(event, opts);
+  window.addEventListener("message", handler);
+  const onChange = () => loadMatomo(opts.matomo, opts.userId, opts.skipHosts ?? defaultSkipHosts, opts.enabled);
+  window.addEventListener(keys().consentEvent, onChange);
+  return () => {
+    window.removeEventListener("message", handler);
+    window.removeEventListener(keys().consentEvent, onChange);
+  };
+}
+var CONSENT_DISMISS_HOLD_MS = 450;
+var CONSENT_BANNER_CLASS = "no-print pointer-events-auto fixed inset-x-3 bottom-3 z-[1000001] md:inset-x-auto md:left-5 md:bottom-5 md:max-w-md";
+function ConsentBanner({
+  matomo,
+  userId,
+  skipHosts: skipHosts2,
+  trustedOrigins,
+  privacyHref = "/datenschutz",
+  PrivacyLink,
+  onPageHref
+}) {
+  const [show, setShow] = useState(false);
+  const first = useRef(true);
+  const decided = useRef(false);
+  const opts = {};
+  if (matomo) opts.matomo = matomo;
+  if (userId != null) opts.userId = userId;
+  if (skipHosts2) opts.skipHosts = skipHosts2;
+  if (trustedOrigins) opts.trustedOrigins = trustedOrigins;
+  useEffect(() => {
+    applyTrackingConsent(opts);
+    return listenConsentMessages(opts);
+  }, [matomo, userId, skipHosts2, trustedOrigins]);
+  useEffect(() => {
+    if (privacySignal()) {
+      setShow(false);
+      return;
+    }
+    setShow(ladeConsent() === null);
+  }, []);
+  useEffect(() => {
+    const open = () => {
+      decided.current = false;
+      setShow(true);
+    };
+    window.addEventListener(CONSENT_OPEN_EVENT, open);
+    return () => window.removeEventListener(CONSENT_OPEN_EVENT, open);
+  }, []);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (typeof window !== "undefined") trackPage(window.location.href, document.title);
+  }, [onPageHref]);
+  if (!show) return null;
+  const decide = (statistik) => {
+    if (decided.current) return;
+    decided.current = true;
+    speichereConsent({ statistik, marketing: false }, trustedOrigins ?? []);
+    loadMatomo(matomo, userId, skipHosts2);
+    window.setTimeout(() => setShow(false), CONSENT_DISMISS_HOLD_MS);
+  };
+  const privacy = PrivacyLink ? /* @__PURE__ */ jsx(PrivacyLink, { href: privacyHref, children: "Datenschutz" }) : /* @__PURE__ */ jsx("a", { href: privacyHref, className: "text-primary-text underline underline-offset-2", children: "Datenschutz" });
+  return /* @__PURE__ */ jsx(
+    "div",
+    {
+      role: "dialog",
+      "aria-label": "Einwilligung zur Nutzungsauswertung",
+      className: CONSENT_BANNER_CLASS,
+      onPointerDown: (event) => event.stopPropagation(),
+      children: /* @__PURE__ */ jsxs("div", { className: "rounded-lg border border-border bg-card p-5 shadow-editorial", children: [
+        /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
+          "Ohne Einwilligung messen wir die Nutzung anonym und cookielos. Mit deiner Zustimmung setzen wir Statistik-Cookies und k\xF6nnen die Nutzung personalisieren. Mehr unter ",
+          privacy,
+          "."
+        ] }),
+        /* @__PURE__ */ jsxs("div", { className: "mt-4 flex flex-wrap justify-end gap-2", children: [
+          /* @__PURE__ */ jsx(
+            Button,
+            {
+              type: "button",
+              variant: "outline",
+              className: "relative z-10 rounded-md",
+              onClick: (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                decide(false);
+              },
+              children: "Ablehnen"
+            }
+          ),
+          /* @__PURE__ */ jsx(
+            Button,
+            {
+              type: "button",
+              className: "relative z-10 rounded-md",
+              onClick: (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                decide(true);
+              },
+              children: "Akzeptieren"
+            }
+          )
+        ] })
+      ] })
+    }
+  );
+}
+
+export { AppGlyph, AppWechseln, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KaufDialog, KontoDropdown, PaketKaufDialog, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, appDeepLink, applyTrackingConsent, catalog, cn, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, readConsent, readKontoStand, readKontoTarif, resolveShellConfig, speichereConsent, statusLabel, tankPercent, tankTooltip, uiSprache, useKaufRueckkehr, useOptionalShell, useShell, writeConsent };
+//# sourceMappingURL=index.js.map
+//# sourceMappingURL=index.js.map

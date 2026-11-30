@@ -1,0 +1,516 @@
+import * as react from 'react';
+import { ReactNode, ComponentProps, MouseEvent } from 'react';
+import { QueryClient } from '@tanstack/react-query';
+import { ClassValue } from 'clsx';
+
+type AppId = string;
+type AuftragKontext = {
+    auftrag?: string | null | undefined;
+    ausgabe?: string | null | undefined;
+};
+type ShellApp = {
+    id: AppId;
+    label: string;
+    href: string;
+    claim?: string;
+    icon?: string | ReactNode;
+    optional?: boolean;
+    deepLink?: (ctx: AuftragKontext) => string;
+};
+type ShellBrand = {
+    name: string;
+    wordmark: string;
+    logo?: ReactNode | string;
+};
+type ShellUrls = {
+    kontoHref: string;
+    shopHref: string;
+    loginHref: string;
+    preiseHref: string;
+    homepage?: string;
+    homepageTab?: string;
+    organizerHref?: string;
+    uploadHref?: string;
+    /** Hostname whose Woo catalog uses `wooIdStage`. Hosts pass this; the package has no built-in shop hosts. */
+    shopStageHostname?: string;
+};
+type ShellApi = <T>(path: string, init?: RequestInit) => Promise<T>;
+type ShellEndpoints = {
+    session: string;
+    fahrplan: (id: string) => string;
+};
+type ShellStorageKeys = {
+    lang: string;
+    consent: string;
+    consentEvent: string;
+    consentOpenEvent: string;
+    consentMessageType: string;
+    consentQuery: string;
+    consentMigrated: string;
+    matomoOptout: string;
+    matomoOptoutEvent: string;
+    matomoTest: string;
+    matomoTestQuery: string;
+    kaufChannel: string;
+    kaufStorage: string;
+    kaufMessageType: string;
+    kaufStand: string;
+    pendingAktion: string;
+    simZeichen: string;
+    simKauf: string;
+};
+type ShellConsent = {
+    enabled?: boolean;
+    matomoSiteId?: string | number;
+    matomoUrl?: string;
+    origins?: readonly string[];
+    skipHosts?: (hostname: string) => boolean;
+    cookieDomain?: string;
+    cookieDomains?: readonly string[];
+};
+type LinkProps$1 = ComponentProps<"a"> & {
+    app?: string;
+    caseId?: string;
+};
+type LinkFn = (props: LinkProps$1) => ReactNode;
+type ShellConfig = {
+    brand: ShellBrand;
+    apps?: ShellApp[];
+    aktuelleApp?: AppId;
+    urls: ShellUrls;
+    api: ShellApi;
+    endpoints?: Partial<ShellEndpoints>;
+    storageKeys: Pick<ShellStorageKeys, "lang"> & Partial<Omit<ShellStorageKeys, "lang">>;
+    consent?: ShellConsent;
+    onLogout?: () => void;
+    onKaufHref?: (href: string) => boolean;
+    link?: LinkFn;
+    previewHost?: (hostname: string) => boolean;
+};
+type ResolvedShellConfig = {
+    brand: ShellBrand;
+    apps: ShellApp[];
+    aktuelleApp: AppId;
+    urls: Required<Pick<ShellUrls, "kontoHref" | "shopHref" | "loginHref" | "preiseHref">> & ShellUrls;
+    api: ShellApi;
+    endpoints: ShellEndpoints;
+    storageKeys: ShellStorageKeys;
+    consent: Required<Pick<ShellConsent, "enabled">> & ShellConsent;
+    onLogout?: () => void;
+    onKaufHref?: (href: string) => boolean;
+    link?: LinkFn;
+    previewHost: (hostname: string) => boolean;
+};
+declare const DEFAULT_STORAGE_KEYS: ShellStorageKeys;
+declare const DEFAULT_ENDPOINTS: ShellEndpoints;
+declare function resolveShellConfig(config: ShellConfig): ResolvedShellConfig;
+
+type KontoSprache = "de" | "en" | "fr";
+type Tarif = {
+    name?: string;
+    gesamt?: number;
+    uebrig?: number;
+    erneuertAm?: string;
+    unbegrenzt?: boolean;
+    ausgeschoepft?: boolean;
+    bonus?: number;
+};
+type TankStatus = "loading" | "error" | "kein_tarif" | "werte";
+type KontoStand = {
+    tarif?: Tarif | null;
+    hasFlatrate?: boolean;
+    paketZeichen?: number;
+    monatVerfuegbar?: number;
+    monatGesamt?: number;
+    zeichenGesamt?: number;
+    unlesbar?: boolean;
+    loggedIn?: boolean;
+};
+type KontoTankView = {
+    title: string;
+    subtitle: string | null;
+    extra: string | null;
+    tooltip: string;
+    barPercent: number | null;
+    barHidden: boolean;
+    barLabel: string;
+    showKauf: boolean;
+    unavailable: boolean;
+};
+declare const TANK_LEER_HINT = "Tarif und Zeichenstand sind noch nicht verf\u00FCgbar.";
+declare const TANK_KEIN_TARIF_HINT = "Kein aktiver Tarif.";
+declare const TANK_FEHLER_HINT = "Tarif konnte nicht geladen werden.";
+declare function fmtZeichen(n: number, sprache?: KontoSprache): string;
+/** UI language: `?lang=`, then stored explicit choice (`storageKeys.lang`), otherwise `"de"`. Never `navigator.languages`. */
+declare function uiSprache(storageKey?: string): KontoSprache;
+/** Same field map as host `readTarif` (app-shell), so session `tarif` can live on the stand. */
+declare function readKontoTarif(data: unknown): Tarif | null;
+declare function readKontoStand(data: unknown): KontoStand;
+declare function hatAktivenTarif(stand: KontoStand): boolean;
+declare function hatKontoZahlen(stand: KontoStand): boolean;
+declare function tankPercent(t: Tarif): number | null;
+declare function tankTooltip(t: Tarif, sprache?: KontoSprache): string | null;
+declare function kontoTankTooltip(stand: KontoStand, sprache?: KontoSprache): string | null;
+declare function kontoTankView(stand: KontoStand, status?: TankStatus, sprache?: KontoSprache): KontoTankView;
+declare function kontoKaufLabel(sprache?: KontoSprache): string;
+declare function guthabenNavLabel(stand: KontoStand, status?: TankStatus, sprache?: KontoSprache): string;
+declare function guthabenNavHref(stand: KontoStand, status: TankStatus, kontoHref: string, shopHref: string): string;
+
+type ShellContextValue = {
+    config: ResolvedShellConfig;
+    session: unknown;
+    konto: KontoStand;
+    tarif: Tarif | null;
+    tankStatus: TankStatus;
+    auth: "loading" | "user" | "guest";
+    sprache: ReturnType<typeof uiSprache>;
+    refreshSession: () => Promise<unknown>;
+};
+declare function useShell(): ShellContextValue;
+declare function useOptionalShell(): ShellContextValue | null;
+declare function ShellProvider({ config, children, queryClient, }: {
+    config: ShellConfig;
+    children: ReactNode;
+    queryClient?: QueryClient;
+}): react.JSX.Element;
+
+declare function cn(...inputs: ClassValue[]): string;
+
+type AppIconId = string;
+type NavKey = "organizer" | "neu" | "apps" | "fahrplan" | "guthaben" | "konto" | "preise" | "anmelden" | "registrieren";
+declare function catalog(apps?: ShellApp[]): ShellApp[];
+declare function menueApps(aktuelleApp: AppId, apps?: ShellApp[]): ShellApp[];
+declare function navOrder(signedIn: boolean): NavKey[];
+declare function findApp(id: AppId, apps?: ShellApp[]): ShellApp | undefined;
+
+type UrlConfig = {
+    homepage?: string | undefined;
+    apps?: ShellApp[] | undefined;
+    organizerHref?: string | undefined;
+    uploadHref?: string | undefined;
+};
+declare function homepageUrl(cfg?: UrlConfig): string;
+declare function openHomepage(href: string): Window | null;
+declare function appDeepLink(app: AppId | ShellApp, ctx?: AuftragKontext, cfg?: UrlConfig): string;
+declare function organizerUploadUrl(returnHref: string, cfg?: UrlConfig): string;
+
+declare function AppWechseln({ aktuelleApp, kontext, urls, link: Link, className, apps, }: {
+    aktuelleApp: AppId;
+    kontext: AuftragKontext;
+    urls: UrlConfig;
+    link?: LinkFn | undefined;
+    className?: string | undefined;
+    apps?: ShellApp[] | undefined;
+}): react.JSX.Element;
+
+declare function AppGlyph({ app, className }: {
+    app: AppIconId;
+    className?: string;
+}): react.JSX.Element;
+
+/** Unmodified left-clicks go through the host checkout helper; modified/middle clicks keep the native link. */
+declare function kaufNavClick(event: Pick<MouseEvent<HTMLAnchorElement>, "defaultPrevented" | "button" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey" | "preventDefault">, href: string, open?: ((href: string) => boolean) | undefined): void;
+declare function TarifTank({ tarif, konto, kontoHref, shopHref, status, sprache, onKaufHref, }: {
+    tarif: Tarif | null;
+    konto?: KontoStand | undefined;
+    kontoHref?: string;
+    shopHref?: string | undefined;
+    status?: TankStatus;
+    sprache?: KontoSprache | undefined;
+    onKaufHref?: ((href: string) => boolean) | undefined;
+}): react.JSX.Element;
+declare function KontoDropdown({ kontoHref, shopHref, tarif, konto, status, sprache, onLogout, onKaufHref, }: {
+    kontoHref: string;
+    shopHref: string;
+    tarif: Tarif | null;
+    konto?: KontoStand | undefined;
+    status: TankStatus;
+    sprache?: KontoSprache | undefined;
+    onLogout: () => void;
+    onKaufHref?: ((href: string) => boolean) | undefined;
+}): react.JSX.Element;
+
+type NeuesManuskript = {
+    mode: "upload";
+    onClick: () => void;
+    onPdfUpload?: () => void;
+} | {
+    mode: "organizer";
+    returnHref?: string;
+    onPdfUpload?: () => void;
+};
+type HauptmenueAuth = "loading" | "user" | "guest";
+type HauptmenueProps = {
+    aktuelleApp?: AppId;
+    auth?: HauptmenueAuth;
+    kontext?: AuftragKontext | undefined;
+    urls?: UrlConfig | undefined;
+    wordmark?: string;
+    brandName?: string;
+    logoSrc?: string | undefined;
+    logo?: ReactNode;
+    link?: LinkFn | undefined;
+    neuesManuskript?: NeuesManuskript | undefined;
+    onFahrplan?: () => void;
+    kontoHref?: string;
+    shopHref?: string;
+    loginHref?: string;
+    preiseHref?: string;
+    tarif?: Tarif | null;
+    konto?: KontoStand | undefined;
+    tankStatus?: TankStatus;
+    sprache?: KontoSprache | undefined;
+    onLogout?: () => void;
+    className?: string | undefined;
+    includeBrand?: boolean | undefined;
+    onKaufHref?: ((href: string) => boolean) | undefined;
+    apps?: ShellApp[];
+};
+declare function Hauptmenue(props?: HauptmenueProps): react.JSX.Element;
+
+/** Partner REST path used by Organizer and this panel. */
+declare function fahrplanPfad(orderId: string): string;
+
+type FahrplanStatus = "offen" | "laeuft" | "erledigt" | "uebersprungen" | "veraltet" | "demnaechst" | "nicht_verfuegbar" | "optional" | string;
+type FahrplanLink = {
+    type?: string;
+    href?: string;
+    app?: string;
+    tab?: string;
+    cta?: string;
+    [key: string]: unknown;
+};
+type FahrplanSchritt = {
+    id: string;
+    label: string;
+    status: FahrplanStatus;
+    etappe?: string;
+    cta?: string;
+    hint?: string;
+    optional?: boolean;
+    coming_soon?: boolean;
+    link?: FahrplanLink | null;
+};
+type FahrplanEtappe = {
+    id: string;
+    label: string;
+    status: FahrplanStatus;
+    progress?: {
+        done: number;
+        total: number;
+    };
+    steps: FahrplanSchritt[];
+};
+type FahrplanDokument = {
+    order_id: string;
+    title?: string;
+    ziel?: string | null;
+    current_etappe?: string;
+    next_step?: FahrplanSchritt | null;
+    etappen: FahrplanEtappe[];
+};
+type FahrplanFetch = (orderId: string, signal?: AbortSignal) => Promise<unknown>;
+
+type LinkProps = ComponentProps<"a"> & {
+    app?: string;
+    caseId?: string;
+};
+declare const FAHRPLAN_TIMEOUT_MS = 20000;
+declare function FahrplanPanel({ open, onOpenChange, orderId, fetchFahrplan, link: Link, organizerHref, className, timeoutMs, }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    orderId?: string | null | undefined;
+    fetchFahrplan: FahrplanFetch;
+    link?: ((props: LinkProps) => ReactNode) | undefined;
+    /** Host-built Organizer URL (`?fall=` + order id). */
+    organizerHref?: string | undefined;
+    className?: string | undefined;
+    timeoutMs?: number | undefined;
+}): react.JSX.Element | null;
+
+declare function parseFahrplan(raw: unknown, fallbackOrderId?: string): FahrplanDokument | null;
+declare function statusLabel(status: FahrplanStatus): string;
+
+type DocumentFlatInput = {
+    aktiv: boolean;
+    ausgeschoepft?: boolean | undefined;
+    zeichenUebrig?: number | undefined;
+    guthaben?: number | undefined;
+    kannAktivieren?: boolean | undefined;
+};
+
+/** Öffentliche, Organizer-unabhängige Produktdarstellung für Kaufdialog und Kasse. */
+type KaufProdukt = {
+    key: string;
+    name: string;
+    preisEur: number;
+    zeichen: number;
+    wooId: number;
+    wooIdStage?: number | undefined;
+    art: "zeichenpaket" | "einmal" | "tarif";
+};
+type KaufPosition = {
+    produkt: KaufProdukt;
+    menge: number;
+    gesamtPreis: number;
+};
+type KaufOption = {
+    key: string;
+    titel: string;
+    positionen: KaufPosition[];
+    gesamtPreis: number;
+    paketAnzahl: number;
+    deckung: number;
+    mitGrundprodukt: boolean;
+    aktivieren?: boolean;
+};
+
+type KaufAktion = {
+    name: string;
+    /** Echte Server-Zeichen vor dem Faktor; niemals aus Wörtern schätzen. */
+    zeichen?: number | undefined;
+    faktor?: number | undefined;
+    audio?: boolean | undefined;
+};
+type DocumentFlatActivationResult = {
+    schonAktiv?: boolean | undefined;
+};
+type KaufDialogProps = {
+    bedarf: number;
+    /** Bedarf ist aus Serverwerten hochgerechnet: Bedarf und Fehlbetrag als «ca.» kennzeichnen. */
+    geschaetzt?: boolean | undefined;
+    verfuegbar: number;
+    aktion: KaufAktion | string;
+    waehrung?: string | undefined;
+    aktuellerTarif?: string | undefined;
+    /** Reiner Eingabewert; Laden und Aktivieren bleiben in der App-Anbindung. */
+    docFlat?: DocumentFlatInput | undefined;
+    documentFlatProduktId?: number | undefined;
+    /** @deprecated Durch docFlat ersetzt. */
+    documentFlatAktiv?: boolean | undefined;
+    /** @deprecated Ohne docFlat.kannAktivieren wird keine Aktivierung angeboten. */
+    documentFlatGuthaben?: number | undefined;
+    documentFlatLoading?: boolean | undefined;
+    documentFlatError?: string | undefined;
+    onRetryDocumentFlat?: (() => void) | undefined;
+    /** Muss nach erfolgreicher Aktivierung Sitzung/Fall aktualisieren; startet niemals eine Aktion. */
+    onActivateDocumentFlat?: (() => Promise<DocumentFlatActivationResult | unknown>) | undefined;
+    shopOrigin?: string | undefined;
+    rueckkehr?: string | undefined;
+    preiseUrl?: string | undefined;
+    missingChars?: number | undefined;
+    availableIncludesDocumentFlat?: boolean | undefined;
+    onPurchaseStarted?: ((url: string, option: KaufOption) => void) | undefined;
+    onClose: () => void;
+    /** Auslösender Knopf für zuverlässige Fokus-Rückgabe nach Escape/Schließen. */
+    returnFocus?: (() => HTMLElement | null) | undefined;
+    onRefresh?: (() => void | Promise<unknown>) | undefined;
+    /** Checkout return is polling GET /session; never a start. */
+    verbuchungPending?: boolean | undefined;
+};
+/** Reine Dialog-UI; Optimierung, Document-Flat-Eingaben und Kassen-URLs liegen in separaten Modulen. */
+declare function KaufDialog({ bedarf, geschaetzt, verfuegbar, aktion, waehrung, aktuellerTarif, docFlat, documentFlatProduktId, documentFlatAktiv, documentFlatGuthaben, documentFlatLoading, documentFlatError, onRetryDocumentFlat, onActivateDocumentFlat, shopOrigin, preiseUrl, onClose, returnFocus, onRefresh, availableIncludesDocumentFlat, missingChars, onPurchaseStarted, rueckkehr, verbuchungPending, }: KaufDialogProps): react.JSX.Element | null;
+
+/** Hängt sgo_return nur an HTTPS-Ziele; ungültige Rückkehr-Adressen bleiben weg. */
+declare function mitSgoReturn(href: string, rueckkehr?: string): string;
+/** Direkter Woo-Kassenhandoff: sgo_cart verlangt serverseitigen Warenkorbersatz; Shopausführung nicht garantiert. */
+declare function kassenUrl(option: KaufOption, shopOrigin: string, waehrung?: string, rueckkehr?: string): string;
+/**
+ * Neuer Tab mit noopener-Sicherheit. `window.open(..., "noopener")` liefert immer null,
+ * deshalb zuerst about:blank ohne Feature-String, opener kappen, dann Location setzen.
+ * Opener-postMessage entfällt dann; BroadcastChannel/localStorage bleiben der Kanal.
+ * `reserviert` überspringt window.open — für Aktivierung nach await, ohne neue Geste.
+ */
+declare function oeffneCheckoutTab(url: string, reserviert?: Window | null): boolean;
+/** Checkout always navigates a fresh tab, never reuses a stale named cart or this window. */
+declare function oeffneKasse(option: KaufOption, shopOrigin: string, waehrung: string, onClose: () => void, onPurchaseStarted?: (url: string, option: KaufOption) => void, rueckkehr?: string, reserviert?: Window | null): boolean;
+
+type PaketKaufDialogProps = Pick<KaufDialogProps, "aktion" | "geschaetzt" | "waehrung" | "returnFocus" | "onClose"> & {
+    caseId?: string | undefined;
+    /** Identifies the caller; the package never starts this action (including xray). */
+    mode?: "comments" | "style" | "correct" | "xray" | string | undefined;
+    full_chars: number;
+    /** Server total includes Document-Flat: do not add its rest a second time. */
+    available_chars: number;
+    missing_chars?: number | undefined;
+    /** Legacy callers may supply tariff rest only; new integrations use the server total. */
+    availableIncludesDocumentFlat?: boolean | undefined;
+    onRefresh?: (() => void | Promise<unknown>) | undefined;
+    verbuchungPending?: boolean | undefined;
+};
+/** Complete reusable orchestration. Apps supply only their existing session client and callbacks. */
+declare function PaketKaufDialog({ caseId, full_chars, available_chars, missing_chars, availableIncludesDocumentFlat, onRefresh, onClose, verbuchungPending, ...props }: PaketKaufDialogProps): react.JSX.Element;
+
+type KaufVerbuchung = "idle" | "pending" | "booked" | "timeout";
+/** A return marker is a refresh hint, never proof of payment or permission to start. */
+declare function useKaufRueckkehr(opts?: {
+    onRueckkehr?: (aktion?: string) => void;
+    showToast?: boolean | undefined;
+}): {
+    aktion: string | undefined;
+    verbuchung: KaufVerbuchung;
+};
+
+type ConsentState = {
+    statistik: boolean;
+    marketing: boolean;
+    zeitpunkt: string;
+    version: number;
+};
+type Consent = "1" | "0" | null;
+declare function ladeConsent(): ConsentState | null;
+declare function speichereConsent(auswahl: {
+    statistik: boolean;
+    marketing?: boolean;
+}, trustedOrigins?: readonly string[]): ConsentState;
+/** Binary helper used by older Gutachten surfaces. */
+declare function readConsent(): Consent;
+declare function writeConsent(v: "1" | "0"): void;
+
+type MatomoConfig = {
+    script_url?: string;
+    tracker_url?: string;
+    tracker_host?: string;
+    site_id?: number | string;
+    url?: string;
+    cookie_domain?: string;
+    domains?: string[];
+    cross_domain?: boolean;
+    heatmap?: boolean;
+};
+type TrackingOptions = {
+    matomo?: MatomoConfig | undefined;
+    userId?: string | null | undefined;
+    skipHosts?: ((hostname: string) => boolean) | undefined;
+    trustedOrigins?: readonly string[] | undefined;
+    enabled?: boolean | undefined;
+};
+declare global {
+    interface Window {
+        _paq?: unknown[][];
+        shellMatomo?: {
+            trackEvent: typeof trackEvent;
+            trackFunnel: typeof trackFunnel;
+            trackFunnelOnce: typeof trackFunnelOnce;
+            trackPage: typeof trackPage;
+        };
+    }
+}
+declare function defaultSkipHosts(hostname: string): boolean;
+declare function loadMatomo(cfg?: MatomoConfig, userId?: string | null, skipHosts?: typeof defaultSkipHosts, enabled?: boolean): void;
+declare function applyTrackingConsent(opts?: TrackingOptions): void;
+declare function trackPage(url: string, title: string): void;
+declare function trackEvent(category: string, action: string, name?: string, value?: number): void;
+declare function trackFunnel(action: string, name?: string, value?: number): void;
+declare function trackFunnelOnce(action: string, name?: string, value?: number): void;
+
+declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, privacyHref, PrivacyLink, onPageHref, }: TrackingOptions & {
+    privacyHref?: string;
+    PrivacyLink?: (props: {
+        href: string;
+        children: ReactNode;
+    }) => ReactNode;
+    onPageHref?: string;
+}): react.JSX.Element | null;
+
+export { AppGlyph, type AppId, AppWechseln, type AuftragKontext, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, type KaufAktion, KaufDialog, type KaufDialogProps, KontoDropdown, type KontoSprache, type KontoStand, type LinkFn, type LinkProps$1 as LinkProps, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellConfig, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, appDeepLink, applyTrackingConsent, catalog, cn, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, readConsent, readKontoStand, readKontoTarif, resolveShellConfig, speichereConsent, statusLabel, tankPercent, tankTooltip, uiSprache, useKaufRueckkehr, useOptionalShell, useShell, writeConsent };

@@ -1,0 +1,144 @@
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { Window } from "happy-dom";
+import { act, StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { rueckkehrUrl } from "./rueckkehr";
+import { kassenUrl } from "./kasse";
+import { kaufOptionen } from "./berechnung";
+import { KaufDialogProvider } from "./adapter";
+const { success, loading, message, dismiss } = vi.hoisted(() => ({
+  success: vi.fn(() => {}),
+  loading: vi.fn(() => {}),
+  message: vi.fn(() => {}),
+  dismiss: vi.fn(() => {}),
+}));
+vi.mock("sonner", () => ({ toast: { success, loading, message, dismiss } }));
+const { useKaufRueckkehr } = await import("./useKaufRueckkehr");
+const { clearPendingAktion } = await import("./pending-aktion");
+const { clearKaufStandSnapshot, writeKaufStandSnapshot, KAUF_STAND_SNAPSHOT_MAX_AGE_MS } = await import("./kauf-stand-snapshot");
+const { KAUF_VERBUCHUNG_ABGESCHLOSSEN } = await import("./kauf-verbuchung-toast");
+const dom = new Window({ url: "https://organizer.example/intern" });
+beforeAll(() => { Object.defineProperty(globalThis, "window", { configurable: true, value: dom }); Object.defineProperty(globalThis, "document", { configurable: true, value: dom.document }); globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
+let root, container;
+afterEach(async () => { if (root) { await act(async () => root.unmount()); root = undefined; container.remove(); } clearPendingAktion(); clearKaufStandSnapshot(); success.mockClear(); loading.mockClear(); message.mockClear(); dismiss.mockClear(); });
+test("return strips fragment and sensitive params, retains case and sets action", () => {
+  const url = new URL(rueckkehrUrl("https://organizer.example/intern?fall=88781&sgo_kauf=0&sgo_aktion=old&token=example&access_token=example&code=example&state=example&session=example#private", "style"));
+  expect(url.hash).toBe(""); expect(url.pathname).toBe("/kauf-rueckkehr"); expect([...url.searchParams.entries()]).toEqual([["sgo_kauf", "1"], ["sgo_aktion", "style"]]);
+});
+test("http and foreign schemes rejected", () => {
+  for (const href of ["http://organizer.example", "javascript:alert(1)", "file:///tmp/a", "not-url", "https://user:pass@example.com"]) expect(rueckkehrUrl(href)).toBeUndefined();
+});
+test("checkout appends encoded HTTPS return after cart and currency", () => {
+  const option = kaufOptionen({ fehlbetrag: 2408 })[0];
+  const ret = rueckkehrUrl("https://organizer.example/intern?fall=88781#old", "correct");
+  const url = kassenUrl(option, "https://shop-stage.example", "EUR", ret);
+  expect(url).toMatch(`&currency=EUR&sgo_return=${encodeURIComponent(ret)}&return=${encodeURIComponent(ret)}`);
+  for (const href of ["http://example.com", "javascript:bad", "not-url"]) expect(kassenUrl(option, "https://shop-stage.example", "EUR", href)).not.toContain("sgo_return");
+});
+async function mount(adapter, onRueckkehr) {
+  container = dom.document.createElement("div"); dom.document.body.append(container); root = createRoot(container);
+  function Probe() { const { aktion } = useKaufRueckkehr({ onRueckkehr }); return <output>{aktion}</output>; }
+  await act(async () => root.render(<StrictMode>{adapter ? <KaufDialogProvider adapter={adapter}><Probe /></KaufDialogProvider> : <Probe />}</StrictMode>));
+}
+test("return refreshes once, removes markers, preserves case/history/hash, never requests start", async () => {
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781&sgo_kauf=1&sgo_aktion=style#kept");
+  const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby" })), request = vi.fn(() => { throw new Error("No API writes allowed"); }), onRueckkehr = vi.fn(() => {});
+  await mount({ refreshSession, request }, onRueckkehr);
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(refreshSession).toHaveBeenCalledTimes(1); expect(request).not.toHaveBeenCalled(); expect(onRueckkehr).toHaveBeenCalledWith("style");
+  expect(dom.location.href).toBe("https://organizer.example/intern?fall=88781#kept"); expect(dom.history.state).toEqual({ kept: 1 });
+  expect(loading.mock.calls[0][0]).toBe("Kauf wird verbucht …");
+  expect(success.mock.calls[0][0]).toBe(KAUF_VERBUCHUNG_ABGESCHLOSSEN);
+  expect(message).not.toHaveBeenCalled();
+});
+test("fresh return without baseline or snapshot shows success after the session loads", async () => {
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781&sgo_kauf=1&sgo_aktion=style");
+  const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby", documentFlatGuthaben: 0, paketZeichen: 0 }));
+  await mount({ refreshSession, request: async () => { throw new Error("No API writes allowed"); }, bestand: { documentFlatGuthaben: 0 } });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(refreshSession).toHaveBeenCalledTimes(1);
+  expect(success.mock.calls[0][0]).toBe(KAUF_VERBUCHUNG_ABGESCHLOSSEN);
+  expect(message).not.toHaveBeenCalled();
+});
+test("fresh return without adapter baseline uses snapshot and books a pack increase", async () => {
+  writeKaufStandSnapshot({ aktion: "style", stand: { zeichen: 10, tarif: "Hobby", paketZeichen: 0 } });
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781&sgo_kauf=1&sgo_aktion=style");
+  const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby", paketZeichen: 80_000 }));
+  await mount({ refreshSession, request: async () => { throw new Error("No API writes allowed"); }, bestand: { documentFlatGuthaben: 0 } });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(success.mock.calls[0][0]).toBe("Guthaben aktualisiert. Du kannst die Aktion jetzt starten.");
+  expect(message).not.toHaveBeenCalled();
+});
+test("expired snapshot is ignored and still shows success after the session loads", async () => {
+  writeKaufStandSnapshot({ ts: Date.now() - KAUF_STAND_SNAPSHOT_MAX_AGE_MS - 1, aktion: "style", stand: { zeichen: 10, tarif: "Hobby" } });
+  dom.history.replaceState({ kept: 1 }, "", "/intern?sgo_kauf=1&sgo_aktion=style");
+  const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby" }));
+  await mount({ refreshSession, request: async () => ({}), bestand: { documentFlatGuthaben: 0 } });
+  await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  expect(success.mock.calls[0][0]).toBe(KAUF_VERBUCHUNG_ABGESCHLOSSEN);
+  expect(message).not.toHaveBeenCalled();
+});
+test("loaded baseline without change shows the lasting refresh hint", async () => {
+  const realNow = Date.now.bind(Date);
+  const realTimeout = globalThis.setTimeout;
+  let t = realNow();
+  Date.now = () => t;
+  globalThis.setTimeout = (fn, ms, ...rest) => {
+    if (typeof ms === "number" && ms > 0) t += ms;
+    return realTimeout(fn, 0, ...rest);
+  };
+  try {
+    dom.history.replaceState({ kept: 1 }, "", "/intern?sgo_kauf=1&sgo_aktion=style");
+    const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby" }));
+    await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } });
+    await act(async () => {
+      for (let i = 0; i < 60; i++) await Promise.resolve();
+      await new Promise((r) => realTimeout(r, 30));
+    });
+    expect(message.mock.calls.some((call) => call[1]?.duration === Infinity)).toBe(true);
+    expect(success).not.toHaveBeenCalled();
+  } finally {
+    Date.now = realNow;
+    globalThis.setTimeout = realTimeout;
+  }
+});
+test("return treats a higher character stand as booked without starting an action", async () => {
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781&sgo_kauf=1&sgo_aktion=style#kept");
+  const refreshSession = vi.fn(async () => ({ zeichen: 80 })), request = vi.fn(() => { throw new Error("No API writes allowed"); }), onRueckkehr = vi.fn(() => {});
+  await mount({ refreshSession, request, bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, onRueckkehr);
+  await act(async () => { await Promise.resolve(); });
+  expect(refreshSession).toHaveBeenCalledTimes(1);
+  expect(request).not.toHaveBeenCalled();
+  expect(onRueckkehr).toHaveBeenCalledWith("style");
+  expect(success).toHaveBeenCalled();
+});
+test("return treats higher paket_zeichen as booked while the tariff rest stays the same", async () => {
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781&sgo_kauf=1&sgo_aktion=fn-correct#kept");
+  const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby", paketZeichen: 80_000 })), request = vi.fn(() => { throw new Error("No API writes allowed"); }), onRueckkehr = vi.fn(() => {});
+  await mount({ refreshSession, request, bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10, paketZeichen: 0 } }, onRueckkehr);
+  await act(async () => { await Promise.resolve(); });
+  expect(request).not.toHaveBeenCalled();
+  expect(onRueckkehr).toHaveBeenCalledWith("fn-correct");
+  expect(success).toHaveBeenCalled();
+  expect(message).not.toHaveBeenCalled();
+});
+test("showToast false skips package toasts and still refreshes", async () => {
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781&sgo_kauf=1&sgo_aktion=style#kept");
+  const refreshSession = vi.fn(async () => ({ zeichen: 80 }));
+  container = dom.document.createElement("div"); dom.document.body.append(container); root = createRoot(container);
+  function Probe() {
+    const { aktion } = useKaufRueckkehr({ showToast: false, onRueckkehr: () => {} });
+    return <output>{aktion}</output>;
+  }
+  await act(async () => root.render(<KaufDialogProvider adapter={{ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }}><Probe /></KaufDialogProvider>));
+  await act(async () => { await Promise.resolve(); });
+  expect(refreshSession).toHaveBeenCalled();
+  expect(success).not.toHaveBeenCalled();
+  expect(loading).not.toHaveBeenCalled();
+});
+test("without provider invokes only return callback and no action", async () => {
+  dom.history.replaceState(null, "", "/intern?sgo_kauf=1");
+  const callback = vi.fn(() => {}); await mount(null, callback);
+  expect(callback).toHaveBeenCalledTimes(1); expect(callback).toHaveBeenCalledWith(undefined);
+  expect(dom.location.search).toBe("");
+});

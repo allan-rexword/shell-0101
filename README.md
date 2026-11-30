@@ -18,11 +18,25 @@ Oder Tokens selbst einbinden: `import "shell-0101/tailwind-theme.css"`.
   config={{
     brand: { name: "Demo", wordmark: "Editor", logo: "/logo.svg" },
     apps: [
-      { id: "organizer", label: "Organizer", href: "https://organizer.example/intern" },
+      {
+        id: "organizer",
+        label: "Organizer",
+        previewHref: "https://organizer-preview.example/intern",
+        liveHref: "https://organizer.example/intern",
+      },
       { id: "analyse", label: "Analyse", href: "https://app.example/intern" },
     ],
     aktuelleApp: "analyse",
-    urls: { kontoHref: "/konto", shopHref: "/shop", loginHref: "/login", preiseHref: "/preise", homepage: "https://www.example" },
+    extraPreviewHosts: ["api-stage.example"],
+    previewHost: (hostname) =>
+      hostname === "localhost" || hostname === "127.0.0.1" || hostname.split(".")[0]?.endsWith("-preview") === true,
+    urls: {
+      kontoHref: { preview: "https://konto.preview.example", live: "/konto" },
+      shopHref: "/shop",
+      loginHref: "/login",
+      preiseHref: "/preise",
+      homepage: "https://www.example",
+    },
     api: async (path, init) => {
       const res = await fetch(path, { credentials: "include", ...init });
       if (!res.ok) throw new Error(String(res.status));
@@ -40,13 +54,45 @@ Oder Tokens selbst einbinden: `import "shell-0101/tailwind-theme.css"`.
 
 `Hauptmenue` braucht keine Pflicht-Props: Session, Tarif, Sprache und URLs kommen vom Provider. Alte Props bleiben optionale Overrides.
 
+## Umgebung (Preview / Live)
+
+Hosts führen **eine Config-Datei je App**. Das Paket kennt keine Produkt-Hosts; Adressen und die Preview-Regel kommen vom Host.
+
+```ts
+import { resolveShellEnv, defaultPreviewHost } from "shell-0101";
+
+const env = resolveShellEnv({
+  hostname: window.location.hostname,
+  search: window.location.search,
+  storedMode: window.localStorage.getItem("host:env"),
+  isPreviewHost: (h) => defaultPreviewHost(h) || h === "editor-stage.example",
+  extraPreviewHosts: ["editor-stage.example"],
+  envParam: "shell_env",
+});
+const apiBase = env === "preview" ? "https://api.stage.example" : "https://api.example";
+```
+
+`ShellProvider` ruft dieselbe Funktion auf (`config.env` pinnt den Modus). Ohne `window`/Hostname ist das Ergebnis `live` (SSR).
+
+| Signal | Wirkung |
+| --- | --- |
+| Query `?<config.envParam>` (`prod` oder `preview`, Default-Name `shell_env`) | Override |
+| `localStorage[config.storageKeys.envMode]` (`preview` / `prod` / `live`) | Override, wenn kein Query |
+| `isPreviewHost` + `extraPreviewHosts` | Preview, sonst live |
+
+**Enge Preview-Regel (Host):** `{id}-preview` als erstes DNS-Label, localhost/Loopback, plus explizite Stage-Slugs in `extraPreviewHosts`. Publizierte App-Slugs und Produktions-Domains sind **live** — nicht jedes Hosting-Subdomain als Preview behandeln.
+
+`apps[]`: `href` (1.0.x, beide Modi) oder `previewHref` / `liveHref`. Fehlt `liveHref` im Live-Modus, erscheint der Eintrag nicht. Deep-Links (`{id}` in der URL, `appDeepLink`, `fahrplanZielHref`, App-Wechsel mit `caseId`) verwenden die aufgelöste Adresse. `urls.*` analog als String oder `{ preview, live }`.
+
 ## Config-Referenz
 
 | Feld | Zweck |
 | --- | --- |
 | `brand.name` / `brand.wordmark` / `brand.logo` | Wordmark, Logo (`ReactNode` oder URL) |
-| `apps[]` | Navigation: `{ id, label, href, icon?, claim?, deepLink? }` inkl. Exposé/Self-Publishing-Varianten |
-| `urls` | `kontoHref`, `shopHref`, `loginHref`, `preiseHref`, optional `homepage`, `uploadHref`, `shopStageHostname` |
+| `apps[]` | Navigation: `{ id, label, href?, previewHref?, liveHref?, icon?, claim?, deepLink? }`. `href` gilt für beide Modi; ohne `liveHref` im Live-Modus kein Eintrag |
+| `urls` | `kontoHref`, `shopHref`, `loginHref`, `preiseHref` als String oder `{ preview, live }`; optional `homepage`, `uploadHref`, `shopStageHostname` |
+| `previewHost` / `extraPreviewHosts` / `envParam` / `env` | Preview-Regel, Stage-Slugs, Query-Name, optional gepinnter Modus |
+| `storageKeys.envMode` | Gespeicherter Override (Default `shell:env`) |
 | `api(path, init)` | Host-Wrapper; bringt Bearer/Cookie mit. Das Paket kennt keine Tokens. |
 | `endpoints.session` | Default `"/session"` |
 | `endpoints.fahrplan` | Default `(id) => "/faelle/{id}/prozess"` |
@@ -78,12 +124,13 @@ CSS: Defaults über `--background`, `--primary`, … sowie Alias `--sh-*`. Hosts
 | `pendingAktion` | `shell:pending-aktion` | Pending-Funnel-Aktion |
 | `simZeichen` | `shell:sim_zeichen` | Preview-Zeichensimulation |
 | `simKauf` | `shell:sim_kauf` | Preview-Kaufsimulation |
+| `envMode` | `shell:env` | Gespeicherter Preview/Live-Override |
 
 Exportierte Konstanten (`KAUF_CHANNEL`, `STORAGE_KEY`, …) sind diese Defaults zum Vergleich; Runtime-Code nutzt `config.storageKeys`.
 
 ## Update
 
-Nach einem Git-Tag `v1.0.4` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
+Nach einem Git-Tag `v1.1.0` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
 
 ## Entwicklung
 

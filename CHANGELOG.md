@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- `resolveShellEnv({ hostname, search, storedMode, isPreviewHost, extraPreviewHosts? })` → `"preview" | "live"`. SSR ohne Hostname ist `live`. Query `?<envParam>=prod|preview` (Default-Param `shell_env`) und gespeicherter Modus (`storageKeys.envMode`, Default `shell:env`) überschreiben die Host-Regel.
+- Eine App-Tabelle: `apps[]` mit `href` (1.0.x, beide Modi) oder `previewHref` / `liveHref`. Auflösung im Paket. Fehlt `liveHref` im Live-Modus, fällt der Eintrag weg (kein Fallback auf Preview). `urls.*` analog als String oder `{ preview, live }`.
+- Deep-Links (`appDeepLink`, `fahrplanZielHref`, App-Wechsel mit `caseId`) nutzen die aufgelösten `href`s. Hosts: eine Config-Datei je App, enge Preview-Regel (`{id}-preview`, localhost, `extraPreviewHosts` für Stage-Slugs). Publizierte Slugs und Prod-Domains sind live.
+
 ## 1.0.4
 
 - Playwright-Screenshots nur nach `E2E_SCREENSHOT_DIR` (Default `test-results`).

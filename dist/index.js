@@ -13,6 +13,60 @@ import { toast } from 'sonner';
 
 // src/provider.tsx
 
+// src/env.ts
+var DEFAULT_ENV_PARAM = "shell_env";
+function defaultPreviewHost(hostname) {
+  const h = hostname.toLowerCase();
+  if (h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "::1") return true;
+  if (/\.(local|localhost|test)$/.test(h)) return true;
+  const label = h.split(".")[0] ?? "";
+  return label.endsWith("-preview");
+}
+function parseShellEnvToken(raw) {
+  if (raw == null) return void 0;
+  const v = raw.trim().toLowerCase();
+  if (v === "preview") return "preview";
+  if (v === "prod" || v === "live") return "live";
+  return void 0;
+}
+function queryToken(search, envParam) {
+  if (!search) return null;
+  try {
+    const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+    return params.get(envParam);
+  } catch {
+    return null;
+  }
+}
+function resolveShellEnv(input = {}) {
+  const envParam = input.envParam ?? DEFAULT_ENV_PARAM;
+  const fromQuery = parseShellEnvToken(queryToken(input.search, envParam));
+  if (fromQuery) return fromQuery;
+  const fromStored = parseShellEnvToken(input.storedMode);
+  if (fromStored) return fromStored;
+  const hostname = input.hostname?.trim();
+  if (!hostname) return "live";
+  const h = hostname.toLowerCase();
+  if (input.extraPreviewHosts?.some((host) => host.toLowerCase() === h)) return "preview";
+  const isPreview = input.isPreviewHost ?? defaultPreviewHost;
+  if (isPreview(hostname) || isPreview(h)) return "preview";
+  return "live";
+}
+function trimmed(value) {
+  const v = value?.trim();
+  return v ? v : void 0;
+}
+function resolveEnvUrl(value, env) {
+  if (value == null) return void 0;
+  if (typeof value === "string") return trimmed(value);
+  return env === "preview" ? trimmed(value.preview) : trimmed(value.live);
+}
+function resolveAppHref(app, env) {
+  const shared = trimmed(app.href);
+  if (env === "preview") return trimmed(app.previewHref) ?? shared;
+  return trimmed(app.liveHref) ?? shared;
+}
+
 // src/config.ts
 var DEFAULT_STORAGE_KEYS = {
   lang: "shell:lang",
@@ -32,22 +86,74 @@ var DEFAULT_STORAGE_KEYS = {
   kaufStand: "shell:kauf-stand",
   pendingAktion: "shell:pending-aktion",
   simZeichen: "shell:sim_zeichen",
-  simKauf: "shell:sim_kauf"
+  simKauf: "shell:sim_kauf",
+  envMode: "shell:env"
 };
 var DEFAULT_ENDPOINTS = {
   session: "/session",
   fahrplan: (id) => `/faelle/${encodeURIComponent(id)}/prozess`
 };
-function defaultPreviewHost(hostname) {
-  const h = hostname.toLowerCase();
-  return h === "localhost" || h === "127.0.0.1" || /\.(local|localhost|test)$/.test(h);
+function requiredUrl(value, env) {
+  return resolveEnvUrl(value, env) ?? "";
+}
+function optionalUrl(value, env) {
+  return resolveEnvUrl(value, env);
+}
+function resolveApps(apps, env) {
+  const out = [];
+  for (const app of apps ?? []) {
+    const href = resolveAppHref(app, env);
+    if (!href) continue;
+    out.push({ ...app, href });
+  }
+  return out;
+}
+function resolveUrls(urls, env) {
+  const homepage = optionalUrl(urls.homepage, env);
+  const organizerHref = optionalUrl(urls.organizerHref, env);
+  const uploadHref = optionalUrl(urls.uploadHref, env);
+  return {
+    kontoHref: requiredUrl(urls.kontoHref, env),
+    shopHref: requiredUrl(urls.shopHref, env),
+    loginHref: requiredUrl(urls.loginHref, env),
+    preiseHref: requiredUrl(urls.preiseHref, env),
+    homepageTab: urls.homepageTab,
+    shopStageHostname: urls.shopStageHostname,
+    ...homepage ? { homepage } : {},
+    ...organizerHref ? { organizerHref } : {},
+    ...uploadHref ? { uploadHref } : {}
+  };
+}
+function browserEnvInput(config) {
+  if (typeof window === "undefined") return {};
+  let storedMode;
+  try {
+    const key = config.storageKeys?.envMode ?? DEFAULT_STORAGE_KEYS.envMode;
+    storedMode = window.localStorage?.getItem(key) ?? null;
+  } catch {
+    storedMode = void 0;
+  }
+  return {
+    hostname: window.location?.hostname,
+    search: window.location?.search,
+    storedMode
+  };
 }
 function resolveShellConfig(config) {
+  const previewHost = config.previewHost ?? defaultPreviewHost;
+  const extraPreviewHosts = config.extraPreviewHosts ?? [];
+  const envParam = config.envParam ?? DEFAULT_ENV_PARAM;
+  const env = config.env ?? resolveShellEnv({
+    ...browserEnvInput(config),
+    isPreviewHost: previewHost,
+    extraPreviewHosts,
+    envParam
+  });
   return {
     brand: config.brand,
-    apps: config.apps ?? [],
+    apps: resolveApps(config.apps, env),
     aktuelleApp: config.aktuelleApp ?? "",
-    urls: { ...config.urls },
+    urls: resolveUrls(config.urls, env),
     api: config.api,
     endpoints: {
       session: config.endpoints?.session ?? DEFAULT_ENDPOINTS.session,
@@ -58,7 +164,10 @@ function resolveShellConfig(config) {
     onLogout: config.onLogout,
     onKaufHref: config.onKaufHref,
     link: config.link,
-    previewHost: config.previewHost ?? defaultPreviewHost
+    previewHost,
+    extraPreviewHosts,
+    envParam,
+    env
   };
 }
 
@@ -663,11 +772,21 @@ function appDeepLink(app, ctx = {}, cfg = {}) {
   const entry = typeof app === "string" ? findApp(app, cfg.apps) : app;
   if (!entry) return "";
   if (entry.deepLink) return entry.deepLink(ctx);
+  const href = entry.href ?? "";
+  if (!href) return "";
   const id = (ctx.auftrag ?? "").trim();
-  if (entry.href.includes("{id}")) {
-    return entry.href.replaceAll("{id}", id ? encodeURIComponent(id) : "");
+  if (href.includes("{id}")) {
+    return href.replaceAll("{id}", id ? encodeURIComponent(id) : "");
   }
-  return entry.href;
+  return href;
+}
+function fahrplanZielHref(link, ctx = {}, cfg = {}) {
+  const appId = link?.app?.trim();
+  if (appId) {
+    const fromCatalog = appDeepLink(appId, ctx, cfg);
+    if (fromCatalog) return fromCatalog;
+  }
+  return link?.href?.trim() ?? "";
 }
 function organizerUploadUrl(returnHref, cfg = {}) {
   const configured = cfg.uploadHref ?? getResolvedShellConfig()?.urls.uploadHref;
@@ -3413,6 +3532,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, documentFlatInput, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveShellConfig, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

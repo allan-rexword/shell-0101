@@ -3,6 +3,40 @@ import { ReactNode, ComponentProps, MouseEvent } from 'react';
 import { QueryClient } from '@tanstack/react-query';
 import { ClassValue } from 'clsx';
 
+type ShellEnv = "preview" | "live";
+declare const DEFAULT_ENV_PARAM = "shell_env";
+type ResolveShellEnvInput = {
+    hostname?: string;
+    search?: string;
+    storedMode?: string | null;
+    isPreviewHost?: (hostname: string) => boolean;
+    extraPreviewHosts?: readonly string[];
+    envParam?: string;
+};
+/** Tight default: localhost, loopback, *.local/*.localhost/*.test, and `{id}-preview` as the first DNS label. */
+declare function defaultPreviewHost(hostname: string): boolean;
+/**
+ * Pure env resolution. SSR / missing hostname defaults to `live`.
+ * Query (`envParam`, default `shell_env`) and stored mode override the host rule.
+ * Hosts pass `isPreviewHost` plus optional `extraPreviewHosts` (explicit stage slugs).
+ */
+declare function resolveShellEnv(input?: ResolveShellEnvInput): ShellEnv;
+type EnvBoundUrl = string | {
+    preview?: string;
+    live?: string;
+};
+/** String applies to both modes. Object form has no silent fallback to the other mode. */
+declare function resolveEnvUrl(value: EnvBoundUrl | undefined, env: ShellEnv): string | undefined;
+type AppHrefFields = {
+    href?: string;
+    previewHref?: string;
+    liveHref?: string;
+};
+/**
+ * `href` (1.0.x) applies to both modes. In live mode a missing `liveHref` does not fall back to `previewHref`.
+ */
+declare function resolveAppHref(app: AppHrefFields, env: ShellEnv): string | undefined;
+
 type AppId = string;
 type AuftragKontext = {
     auftrag?: string | null | undefined;
@@ -11,11 +45,16 @@ type AuftragKontext = {
 type ShellApp = {
     id: AppId;
     label: string;
-    href: string;
+    href?: string;
+    previewHref?: string;
+    liveHref?: string;
     claim?: string;
     icon?: string | ReactNode;
     optional?: boolean;
     deepLink?: (ctx: AuftragKontext) => string;
+};
+type ResolvedShellApp = ShellApp & {
+    href: string;
 };
 type ShellBrand = {
     name: string;
@@ -23,6 +62,18 @@ type ShellBrand = {
     logo?: ReactNode | string;
 };
 type ShellUrls = {
+    kontoHref: EnvBoundUrl;
+    shopHref: EnvBoundUrl;
+    loginHref: EnvBoundUrl;
+    preiseHref: EnvBoundUrl;
+    homepage?: EnvBoundUrl;
+    homepageTab?: string;
+    organizerHref?: EnvBoundUrl;
+    uploadHref?: EnvBoundUrl;
+    /** Hostname whose Woo catalog uses `wooIdStage`. Hosts pass this; the package has no built-in shop hosts. */
+    shopStageHostname?: string;
+};
+type ResolvedShellUrls = {
     kontoHref: string;
     shopHref: string;
     loginHref: string;
@@ -31,7 +82,6 @@ type ShellUrls = {
     homepageTab?: string;
     organizerHref?: string;
     uploadHref?: string;
-    /** Hostname whose Woo catalog uses `wooIdStage`. Hosts pass this; the package has no built-in shop hosts. */
     shopStageHostname?: string;
 };
 type ShellApi = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -58,6 +108,7 @@ type ShellStorageKeys = {
     pendingAktion: string;
     simZeichen: string;
     simKauf: string;
+    envMode: string;
 };
 type ShellConsent = {
     enabled?: boolean;
@@ -86,12 +137,16 @@ type ShellConfig = {
     onKaufHref?: (href: string) => boolean;
     link?: LinkFn;
     previewHost?: (hostname: string) => boolean;
+    extraPreviewHosts?: readonly string[];
+    envParam?: string;
+    /** Pin preview/live. When omitted, `resolveShellEnv` runs (SSR without hostname → live). */
+    env?: ShellEnv;
 };
 type ResolvedShellConfig = {
     brand: ShellBrand;
-    apps: ShellApp[];
+    apps: ResolvedShellApp[];
     aktuelleApp: AppId;
-    urls: Required<Pick<ShellUrls, "kontoHref" | "shopHref" | "loginHref" | "preiseHref">> & ShellUrls;
+    urls: ResolvedShellUrls;
     api: ShellApi;
     endpoints: ShellEndpoints;
     storageKeys: ShellStorageKeys;
@@ -100,9 +155,13 @@ type ResolvedShellConfig = {
     onKaufHref?: (href: string) => boolean;
     link?: LinkFn;
     previewHost: (hostname: string) => boolean;
+    extraPreviewHosts: readonly string[];
+    envParam: string;
+    env: ShellEnv;
 };
 declare const DEFAULT_STORAGE_KEYS: ShellStorageKeys;
 declare const DEFAULT_ENDPOINTS: ShellEndpoints;
+declare function resolveApps(apps: readonly ShellApp[] | undefined, env: ShellEnv): ResolvedShellApp[];
 declare function resolveShellConfig(config: ShellConfig): ResolvedShellConfig;
 
 type KontoSprache = "de" | "en" | "fr";
@@ -194,6 +253,11 @@ type UrlConfig = {
 declare function homepageUrl(cfg?: UrlConfig): string;
 declare function openHomepage(href: string): Window | null;
 declare function appDeepLink(app: AppId | ShellApp, ctx?: AuftragKontext, cfg?: UrlConfig): string;
+/** Fahrplan-Ziel: `app` über denselben Katalog wie App-Wechsel, sonst `href`. */
+declare function fahrplanZielHref(link: {
+    app?: string;
+    href?: string;
+} | null | undefined, ctx?: AuftragKontext, cfg?: UrlConfig): string;
 declare function organizerUploadUrl(returnHref: string, cfg?: UrlConfig): string;
 
 declare function AppWechseln({ aktuelleApp, kontext, urls, link: HostLink, className, apps, }: {
@@ -617,4 +681,4 @@ declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, priv
 }): react.JSX.Element | null;
 declare function trackProdukteOnce(pathname: string): void;
 
-export { AppGlyph, type AppId, AppWechseln, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellConfig, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, documentFlatInput, fahrplanPfad, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveShellConfig, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { AppGlyph, type AppId, AppWechseln, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };

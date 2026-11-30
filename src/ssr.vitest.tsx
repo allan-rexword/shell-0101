@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { resolveShellEnv } from "./config";
 import { Hauptmenue } from "./hauptmenue/Hauptmenue";
 import { ShellProvider } from "./provider";
 import { testShellConfig } from "./test/fixture-apps";
@@ -13,5 +14,9 @@ describe("SSR", () => {
       </ShellProvider>,
     );
     expect(html).toContain("Hauptnavigation");
+  });
+
+  it("resolveShellEnv without window input is live", () => {
+    expect(resolveShellEnv({})).toBe("live");
   });
 });

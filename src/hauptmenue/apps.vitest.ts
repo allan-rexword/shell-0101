@@ -3,7 +3,7 @@ import { resolveShellConfig } from "../config";
 import { setResolvedShellConfig } from "../runtime";
 import { FIXTURE_APPS, testShellConfig } from "../test/fixture-apps";
 import { istFahrplanVerfuegbar, menueApps, navOrder } from "./apps";
-import { menueAppGruppen } from "./katalog";
+import { applyKatalog, menueAppGruppen } from "./katalog";
 import { appDeepLink, fahrplanZielHref, homepageUrl, organizerUploadUrl } from "./urls";
 
 describe("hauptmenue catalog", () => {
@@ -13,6 +13,20 @@ describe("hauptmenue catalog", () => {
     expect(ids).toContain("organizer");
     expect(ids).toContain("editor");
     expect(ids).toContain("audio");
+  });
+
+  it("maps organizer in the catalog and groups it in vorbereiten", () => {
+    const raw = { id: "organizer", label: "organizer", icon: "organizer" } as const;
+    const cataloged = applyKatalog({ ...raw, href: "https://organizer.example/intern" });
+    expect(cataloged.label).toBe("Organizer");
+    expect(cataloged.group).toBe("vorbereiten");
+
+    const gruppen = menueAppGruppen("cover", FIXTURE_APPS);
+    expect(gruppen.map((s) => s.group?.id)).toEqual(["vorbereiten", "selfpublishing", "verlag", "extras"]);
+    expect(gruppen.some((s) => s.group === null)).toBe(false);
+    const vorbereiten = gruppen.find((s) => s.group?.id === "vorbereiten");
+    expect(vorbereiten?.apps.map((a) => a.id)).toEqual(["analyse", "editor", "organizer"]);
+    expect(vorbereiten?.apps.map((a) => a.label)).toEqual(["X-Ray Gutachten", "Textbuddy Editor", "Organizer"]);
   });
 
   it("orders switcher apps by catalog groups", () => {

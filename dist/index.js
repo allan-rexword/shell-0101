@@ -3163,6 +3163,7 @@ function useKaufRueckkehr(opts) {
   const urlReturnAktion = useRef(void 0);
   const needsUrlResume = useRef(false);
   const lastNoticeTs = useRef(readHandledNoticeTs());
+  const pendingNoticeTs = useRef(void 0);
   const pollRef = useRef(null);
   const [aktion, setAktion] = useState(() => readPendingAktion()?.aktion);
   const [verbuchung, setVerbuchung] = useState("idle");
@@ -3175,8 +3176,16 @@ function useKaufRueckkehr(opts) {
       needsUrlResume.current = false;
       urlReturnAktion.current = void 0;
     };
+    const markNoticeHandled = () => {
+      const ts = pendingNoticeTs.current;
+      if (ts === void 0) return;
+      lastNoticeTs.current = ts;
+      persistHandledNoticeTs(ts);
+      pendingNoticeTs.current = void 0;
+    };
     const booked = (action) => {
       clearUrlResume();
+      markNoticeHandled();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
@@ -3184,6 +3193,7 @@ function useKaufRueckkehr(opts) {
     };
     const bookedNeutral = (action) => {
       clearUrlResume();
+      markNoticeHandled();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
@@ -3192,8 +3202,8 @@ function useKaufRueckkehr(opts) {
     const apply = (action, noticeTs) => {
       if (noticeTs !== void 0) {
         if (noticeTs <= lastNoticeTs.current) return;
-        lastNoticeTs.current = noticeTs;
-        persistHandledNoticeTs(noticeTs);
+        if (noticeTs === pendingNoticeTs.current) return;
+        pendingNoticeTs.current = noticeTs;
       }
       setAktion(action || readPendingAktion()?.aktion);
       optsRef.current?.onRueckkehr?.(action);
@@ -3252,6 +3262,7 @@ function useKaufRueckkehr(opts) {
         }
         setVerbuchung("timeout");
         if (toastOn()) showKaufVerbuchungTimeoutHint();
+        markNoticeHandled();
         const postTimeoutStarted = Date.now();
         while (!controller.signal.aborted && Date.now() - postTimeoutStarted < KAUF_VERBUCHUNG_POST_TIMEOUT_MS) {
           await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
@@ -3289,23 +3300,23 @@ function useKaufRueckkehr(opts) {
         const age = Date.now() - notice.ts;
         if (age < 0 || age > KAUF_RUECKKEHR_NOTICE_MAX_AGE_MS) return;
         if (notice.ts <= lastNoticeTs.current) return;
+        if (notice.ts === pendingNoticeTs.current) return;
         apply(notice.aktion || readPendingAktion()?.aktion, notice.ts);
       } catch {
       }
     };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        pollRef.current?.abort();
-        return;
-      }
+      if (document.visibilityState !== "visible") return;
       tryStoredNotice();
     };
     const onFocus = () => tryStoredNotice();
     window.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", onFocus);
     const unsubscribe = subscribeKaufRueckkehr(onNotice);
+    tryStoredNotice();
     return () => {
       pollRef.current?.abort();
+      pendingNoticeTs.current = void 0;
       unsubscribe();
       window.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onFocus);

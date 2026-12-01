@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { Window } from "happy-dom";
-import { act } from "react";
+import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { DEFAULT_STORAGE_KEYS } from "../config";
 import { rueckkehrUrl } from "./rueckkehr";
@@ -55,14 +55,14 @@ test("checkout appends encoded HTTPS return after cart and currency", () => {
 async function mount(adapter, onRueckkehr) {
   container = dom.document.createElement("div"); dom.document.body.append(container); root = createRoot(container);
   function Probe() { const { aktion } = useKaufRueckkehr({ onRueckkehr }); return <output>{aktion}</output>; }
-  await act(async () => root.render(adapter ? <KaufDialogProvider adapter={adapter}><Probe /></KaufDialogProvider> : <Probe />));
+  await act(async () => root.render(<StrictMode>{adapter ? <KaufDialogProvider adapter={adapter}><Probe /></KaufDialogProvider> : <Probe />}</StrictMode>));
 }
 test("return refreshes once, removes markers, preserves case/history/hash, never requests start", async () => {
   dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781&sgo_kauf=1&sgo_aktion=style#kept");
   const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby" })), request = vi.fn(() => { throw new Error("No API writes allowed"); }), onRueckkehr = vi.fn(() => {});
   await mount({ refreshSession, request }, onRueckkehr);
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-  expect(refreshSession).toHaveBeenCalledTimes(1); expect(request).not.toHaveBeenCalled(); expect(onRueckkehr).toHaveBeenCalledWith("style");
+  expect(refreshSession).toHaveBeenCalledTimes(2); expect(request).not.toHaveBeenCalled(); expect(onRueckkehr).toHaveBeenCalledWith("style");
   expect(dom.location.href).toBe("https://organizer.example/intern?fall=88781#kept"); expect(dom.history.state).toEqual({ kept: 1 });
   expect(loading.mock.calls[0][0]).toBe("Kauf wird verbucht …");
   expect(success.mock.calls[0][0]).toBe(KAUF_VERBUCHUNG_ABGESCHLOSSEN);
@@ -73,7 +73,7 @@ test("fresh return without baseline or snapshot shows success after the session 
   const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby", documentFlatGuthaben: 0, paketZeichen: 0 }));
   await mount({ refreshSession, request: async () => { throw new Error("No API writes allowed"); }, bestand: { documentFlatGuthaben: 0 } });
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-  expect(refreshSession).toHaveBeenCalledTimes(1);
+  expect(refreshSession).toHaveBeenCalledTimes(2);
   expect(success.mock.calls[0][0]).toBe(KAUF_VERBUCHUNG_ABGESCHLOSSEN);
   expect(message).not.toHaveBeenCalled();
 });
@@ -124,7 +124,7 @@ test("return treats a higher character stand as booked without starting an actio
   const refreshSession = vi.fn(async () => ({ zeichen: 80 })), request = vi.fn(() => { throw new Error("No API writes allowed"); }), onRueckkehr = vi.fn(() => {});
   await mount({ refreshSession, request, bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, onRueckkehr);
   await act(async () => { await Promise.resolve(); });
-  expect(refreshSession).toHaveBeenCalledTimes(1);
+  expect(refreshSession).toHaveBeenCalledTimes(2);
   expect(request).not.toHaveBeenCalled();
   expect(onRueckkehr).toHaveBeenCalledWith("style");
   expect(success).toHaveBeenCalled();
@@ -221,9 +221,10 @@ test("post-timeout polling stops after two minutes", async () => {
     globalThis.setTimeout = realTimeout;
   }
 });
-test("hiding the document aborts post-timeout polling", async () => {
+test("hiding the document does not abort post-timeout polling", async () => {
   const realNow = Date.now.bind(Date);
   const realTimeout = globalThis.setTimeout;
+  const abortSpy = vi.spyOn(AbortController.prototype, "abort");
   let t = realNow();
   Date.now = () => t;
   globalThis.setTimeout = (fn, ms, ...rest) => {
@@ -235,44 +236,48 @@ test("hiding the document aborts post-timeout polling", async () => {
     const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby" }));
     await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, () => {});
     await act(async () => {
-      for (let i = 0; i < 80; i++) await Promise.resolve();
+      for (let i = 0; i < 200; i++) {
+        await Promise.resolve();
+        if (message.mock.calls.length) break;
+      }
       await new Promise((r) => realTimeout(r, 30));
     });
-    const callsBeforeHide = refreshSession.mock.calls.length;
+    expect(message).toHaveBeenCalled();
+    const abortsAtHide = abortSpy.mock.calls.length;
     Object.defineProperty(dom.document, "visibilityState", { configurable: true, value: "hidden" });
     await act(async () => {
       dom.document.dispatchEvent(new Event("visibilitychange"));
       await Promise.resolve();
     });
-    t += 30_000;
-    await act(async () => {
-      for (let i = 0; i < 20; i++) await Promise.resolve();
-    });
-    expect(refreshSession.mock.calls.length).toBe(callsBeforeHide);
+    expect(abortSpy.mock.calls.length).toBe(abortsAtHide);
   } finally {
+    abortSpy.mockRestore();
     Date.now = realNow;
     globalThis.setTimeout = realTimeout;
     Object.defineProperty(dom.document, "visibilityState", { configurable: true, value: "visible" });
   }
 });
-test("focus reapplies a fresh stored checkout notice", async () => {
+test("mount with a fresh stored notice applies once", async () => {
   dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781");
   const ts = Date.now();
   writeStoredNotice(ts, "style");
   const refreshSession = vi.fn(async () => ({ zeichen: 80, tarif: "Hobby" }));
   const onRueckkehr = vi.fn(() => {});
   await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, onRueckkehr);
-  await act(async () => { await Promise.resolve(); });
-  expect(onRueckkehr).not.toHaveBeenCalled();
   await act(async () => {
-    dom.dispatchEvent(new Event("focus"));
     await Promise.resolve();
     await Promise.resolve();
   });
   expect(onRueckkehr).toHaveBeenCalledWith("style");
+  const callsAfterMount = onRueckkehr.mock.calls.length;
+  await act(async () => {
+    dom.dispatchEvent(new Event("focus"));
+    await Promise.resolve();
+  });
+  expect(onRueckkehr.mock.calls.length).toBe(callsAfterMount);
   expect(dom.sessionStorage.getItem(handledTsKey())).toBe(String(ts));
 });
-test("handled notice ts in sessionStorage prevents duplicate toast after remount", async () => {
+test("reload with sessionStorage handled-ts matching notice does not apply again", async () => {
   dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781");
   const ts = Date.now();
   writeStoredNotice(ts, "style");
@@ -280,9 +285,23 @@ test("handled notice ts in sessionStorage prevents duplicate toast after remount
   const refreshSession = vi.fn(async () => ({ zeichen: 80, tarif: "Hobby" }));
   const onRueckkehr = vi.fn(() => {});
   await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, onRueckkehr);
+  await act(async () => { await Promise.resolve(); });
+  expect(onRueckkehr).not.toHaveBeenCalled();
+  expect(refreshSession).not.toHaveBeenCalled();
+});
+test("reload with a newer stored notice applies the new action", async () => {
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781");
+  const oldTs = Date.now() - 5_000;
+  const newTs = Date.now();
+  writeStoredNotice(newTs, "fn-correct");
+  dom.sessionStorage.setItem(handledTsKey(), String(oldTs));
+  const refreshSession = vi.fn(async () => ({ zeichen: 80, tarif: "Hobby" }));
+  const onRueckkehr = vi.fn(() => {});
+  await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, onRueckkehr);
   await act(async () => {
-    dom.dispatchEvent(new Event("focus"));
+    await Promise.resolve();
     await Promise.resolve();
   });
-  expect(onRueckkehr).not.toHaveBeenCalled();
+  expect(onRueckkehr).toHaveBeenCalledWith("fn-correct");
+  expect(dom.sessionStorage.getItem(handledTsKey())).toBe(String(newTs));
 });

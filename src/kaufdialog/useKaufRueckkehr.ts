@@ -61,6 +61,7 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
   const urlReturnAktion = useRef<string | undefined>(undefined);
   const needsUrlResume = useRef(false);
   const lastNoticeTs = useRef(readHandledNoticeTs());
+  const pendingNoticeTs = useRef<number | undefined>(undefined);
   const pollRef = useRef<AbortController | null>(null);
   const [aktion, setAktion] = useState<string | undefined>(() => readPendingAktion()?.aktion);
   const [verbuchung, setVerbuchung] = useState<KaufVerbuchung>("idle");
@@ -77,8 +78,16 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
       needsUrlResume.current = false;
       urlReturnAktion.current = undefined;
     };
+    const markNoticeHandled = () => {
+      const ts = pendingNoticeTs.current;
+      if (ts === undefined) return;
+      lastNoticeTs.current = ts;
+      persistHandledNoticeTs(ts);
+      pendingNoticeTs.current = undefined;
+    };
     const booked = (action?: string) => {
       clearUrlResume();
+      markNoticeHandled();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
@@ -86,6 +95,7 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
     };
     const bookedNeutral = (action?: string) => {
       clearUrlResume();
+      markNoticeHandled();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
@@ -94,8 +104,8 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
     const apply = (action?: string, noticeTs?: number) => {
       if (noticeTs !== undefined) {
         if (noticeTs <= lastNoticeTs.current) return;
-        lastNoticeTs.current = noticeTs;
-        persistHandledNoticeTs(noticeTs);
+        if (noticeTs === pendingNoticeTs.current) return;
+        pendingNoticeTs.current = noticeTs;
       }
       setAktion(action || readPendingAktion()?.aktion);
       optsRef.current?.onRueckkehr?.(action);
@@ -147,6 +157,7 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
         }
         setVerbuchung("timeout");
         if (toastOn()) showKaufVerbuchungTimeoutHint();
+        markNoticeHandled();
         const postTimeoutStarted = Date.now();
         while (!controller.signal.aborted && Date.now() - postTimeoutStarted < KAUF_VERBUCHUNG_POST_TIMEOUT_MS) {
           await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
@@ -184,24 +195,24 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
         const age = Date.now() - notice.ts;
         if (age < 0 || age > KAUF_RUECKKEHR_NOTICE_MAX_AGE_MS) return;
         if (notice.ts <= lastNoticeTs.current) return;
+        if (notice.ts === pendingNoticeTs.current) return;
         apply(notice.aktion || readPendingAktion()?.aktion, notice.ts);
       } catch {
         /* Unreadable payload is ignored. */
       }
     };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        pollRef.current?.abort();
-        return;
-      }
+      if (document.visibilityState !== "visible") return;
       tryStoredNotice();
     };
     const onFocus = () => tryStoredNotice();
     window.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", onFocus);
     const unsubscribe = subscribeKaufRueckkehr(onNotice);
+    tryStoredNotice();
     return () => {
       pollRef.current?.abort();
+      pendingNoticeTs.current = undefined;
       unsubscribe();
       window.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onFocus);

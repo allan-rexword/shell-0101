@@ -681,9 +681,9 @@ var APP_KATALOG = [
     aliases: ["veroeffentlichung", "ver\xF6ffentlichung", "pod", "selbst-veroeffentlichen", "self-publishing"],
     label: { de: "Ver\xF6ffentlichung", en: "Publishing", fr: "Publication" },
     claim: {
-      de: "In Buchhandlungen und Online-Shops ver\xF6ffentlichen",
-      en: "Publish in bookstores and online shops",
-      fr: "Publier en librairie et dans les boutiques en ligne"
+      de: "In Buchhandlungen und Online-Shops",
+      en: "In bookstores and online shops",
+      fr: "En librairie et dans les boutiques en ligne"
     }
   },
   {
@@ -1060,7 +1060,7 @@ function AppWechseln({
 }) {
   const sections = menueAppGruppen(aktuelleApp, apps ?? urls.apps, sprache);
   const caseId = kontext.auftrag?.trim() || "";
-  const itemCls2 = "flex min-h-12 items-start gap-3 rounded-md px-3 py-3 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none sm:min-h-0 sm:px-2 sm:py-2";
+  const itemCls2 = "flex min-h-11 items-start gap-2.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { className, "data-app-wechseln": "", "data-nav-key": "apps", children: [
       "App wechseln",
@@ -1070,7 +1070,7 @@ function AppWechseln({
       DropdownMenuContent,
       {
         align: "start",
-        className: "max-h-[min(70vh,32rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible",
+        className: "max-h-[min(85vh,40rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible",
         children: /* @__PURE__ */ jsx("ul", { className: "grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3", children: sections.map((section, index) => /* @__PURE__ */ jsx(
           AppGruppe,
           {
@@ -1106,8 +1106,8 @@ function AppGruppe({
       const body = /* @__PURE__ */ jsxs(Fragment, { children: [
         typeof app.icon !== "string" && app.icon ? app.icon : /* @__PURE__ */ jsx(AppGlyph, { app: typeof app.icon === "string" ? app.icon : app.id, className: "mt-0.5 size-9 shrink-0" }),
         /* @__PURE__ */ jsxs("span", { className: "min-w-0", children: [
-          /* @__PURE__ */ jsx("span", { className: "block text-sm font-semibold", children: app.label }),
-          app.claim ? /* @__PURE__ */ jsx("span", { className: "block text-xs font-normal text-muted-foreground", children: app.claim }) : null
+          /* @__PURE__ */ jsx("span", { className: "block truncate text-sm font-semibold", children: app.label }),
+          app.claim ? /* @__PURE__ */ jsx("span", { className: "block text-xs font-normal leading-snug text-muted-foreground", children: app.claim }) : null
         ] })
       ] });
       return /* @__PURE__ */ jsx("li", { "data-app-id": app.id, children: HostLink ? /* @__PURE__ */ jsx(HostLink, { href, app: app.id, ...caseId ? { caseId } : {}, className: itemCls2, children: body }) : /* @__PURE__ */ jsx("a", { href, className: itemCls2, children: body }) }, app.id);

@@ -34,7 +34,7 @@ export function AppWechseln({
   const sections = menueAppGruppen(aktuelleApp, apps ?? urls.apps, sprache);
   const caseId = kontext.auftrag?.trim() || "";
   const itemCls =
-    "flex min-h-12 items-start gap-3 rounded-md px-3 py-3 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none sm:min-h-0 sm:px-2 sm:py-2";
+    "flex min-h-11 items-start gap-2.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={className} data-app-wechseln="" data-nav-key="apps">
@@ -43,7 +43,7 @@ export function AppWechseln({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="max-h-[min(70vh,32rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible"
+        className="max-h-[min(85vh,40rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible"
       >
         <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {sections.map((section, index) => (
@@ -103,8 +103,8 @@ function AppGruppe({
               <AppGlyph app={typeof app.icon === "string" ? app.icon : app.id} className="mt-0.5 size-9 shrink-0" />
             )}
             <span className="min-w-0">
-              <span className="block text-sm font-semibold">{app.label}</span>
-              {app.claim ? <span className="block text-xs font-normal text-muted-foreground">{app.claim}</span> : null}
+              <span className="block truncate text-sm font-semibold">{app.label}</span>
+              {app.claim ? <span className="block text-xs font-normal leading-snug text-muted-foreground">{app.claim}</span> : null}
             </span>
           </>
         );

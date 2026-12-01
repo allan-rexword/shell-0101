@@ -57,7 +57,7 @@ export const FIXTURE_APPS: ShellApp[] = [
   {
     id: "selfpublishing",
     label: "Veröffentlichung",
-    claim: "In Buchhandlungen und Online-Shops veröffentlichen",
+    claim: "In Buchhandlungen und Online-Shops",
     href: "https://www.example/self-publishing",
     icon: "selfpublishing",
     deepLink: (ctx) =>

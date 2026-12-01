@@ -127,5 +127,5 @@ test("Meine Apps uses a responsive grid without a desktop inner scrollbar class"
   expect(src).toContain('align="start"');
   expect(src).toContain("sm:overflow-visible");
   expect(src).toContain("sm:max-h-none");
-  expect(src).toContain("min-h-12");
+  expect(src).toContain("min-h-11");
 });

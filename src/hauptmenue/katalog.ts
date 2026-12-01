@@ -137,9 +137,9 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
     aliases: ["veroeffentlichung", "veröffentlichung", "pod", "selbst-veroeffentlichen", "self-publishing"],
     label: { de: "Veröffentlichung", en: "Publishing", fr: "Publication" },
     claim: {
-      de: "In Buchhandlungen und Online-Shops veröffentlichen",
-      en: "Publish in bookstores and online shops",
-      fr: "Publier en librairie et dans les boutiques en ligne",
+      de: "In Buchhandlungen und Online-Shops",
+      en: "In bookstores and online shops",
+      fr: "En librairie et dans les boutiques en ligne",
     },
   },
   {

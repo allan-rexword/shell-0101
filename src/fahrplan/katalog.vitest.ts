@@ -40,13 +40,23 @@ describe("fahrplan catalog overlay", () => {
     expect(doc.etappen[0]?.steps.map((s) => s.label)).toEqual(["X-Ray Gutachten", "Textbuddy Editor", "Befunde"]);
     expect(doc.etappen[1]?.steps.map((s) => s.label)).toEqual(["Buchsatz", "Veröffentlichung"]);
     expect(doc.etappen[2]?.steps[0]?.label).toBe("Exposé & Verlag");
-    expect(doc.etappen[1]?.steps.find((s) => s.id === "selfpublishing")?.hint).toContain("Buchhandlungen");
+    expect(doc.etappen[1]?.steps.find((s) => s.id === "selfpublishing")?.hint).toBe("In Buchhandlungen und Online-Shops");
   });
 
   it("ships EN/FR labels for every catalog app", () => {
     const editor = APP_KATALOG.find((e) => e.id === "editor");
     expect(editor?.label).toEqual({ de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy" });
     expect(editor?.claim.de).toBe("Text lesen, bearbeiten und automatisch verbessern");
+    const pub = APP_KATALOG.find((e) => e.id === "selfpublishing");
+    expect(pub?.label.de).toBe("Veröffentlichung");
+    expect(pub?.claim).toEqual({
+      de: "In Buchhandlungen und Online-Shops",
+      en: "In bookstores and online shops",
+      fr: "En librairie et dans les boutiques en ligne",
+    });
+    expect(pub?.claim.de.toLowerCase()).not.toContain("veröffentlichen");
+    expect(pub?.claim.en.toLowerCase()).not.toContain("publish");
+    expect(pub?.claim.fr.toLowerCase()).not.toContain("publier");
     for (const e of APP_KATALOG) {
       expect(e.label.en.length).toBeGreaterThan(2);
       expect(e.label.fr.length).toBeGreaterThan(2);

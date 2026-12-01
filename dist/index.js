@@ -3128,6 +3128,29 @@ function showKaufVerbuchungTimeoutHint() {
 }
 
 // src/kaufdialog/useKaufRueckkehr.ts
+var KAUF_RUECKKEHR_NOTICE_MAX_AGE_MS = 10 * 60 * 1e3;
+var KAUF_VERBUCHUNG_POST_TIMEOUT_MS = 2 * 60 * 1e3;
+function handledNoticeTsKey() {
+  return `${keys().kaufStorage}:handled-ts`;
+}
+function readHandledNoticeTs() {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.sessionStorage.getItem(handledNoticeTsKey());
+    if (!raw) return 0;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+function persistHandledNoticeTs(ts) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(handledNoticeTsKey(), String(ts));
+  } catch {
+  }
+}
 function baselineFromAdapter(adapter) {
   return kaufStandAusBestand(adapter?.bestand);
 }
@@ -3137,8 +3160,9 @@ function useKaufRueckkehr(opts) {
   adapterRef.current = adapter;
   const optsRef = useRef(opts);
   optsRef.current = opts;
-  const handled = useRef(false);
-  const lastNoticeTs = useRef(0);
+  const urlReturnAktion = useRef(void 0);
+  const needsUrlResume = useRef(false);
+  const lastNoticeTs = useRef(readHandledNoticeTs());
   const pollRef = useRef(null);
   const [aktion, setAktion] = useState(() => readPendingAktion()?.aktion);
   const [verbuchung, setVerbuchung] = useState("idle");
@@ -3147,13 +3171,19 @@ function useKaufRueckkehr(opts) {
   }, []);
   useEffect(() => {
     const toastOn = () => optsRef.current?.showToast !== false;
+    const clearUrlResume = () => {
+      needsUrlResume.current = false;
+      urlReturnAktion.current = void 0;
+    };
     const booked = (action) => {
+      clearUrlResume();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
       if (toastOn()) showKaufVerbuchungBooked();
     };
     const bookedNeutral = (action) => {
+      clearUrlResume();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
@@ -3163,6 +3193,7 @@ function useKaufRueckkehr(opts) {
       if (noticeTs !== void 0) {
         if (noticeTs <= lastNoticeTs.current) return;
         lastNoticeTs.current = noticeTs;
+        persistHandledNoticeTs(noticeTs);
       }
       setAktion(action || readPendingAktion()?.aktion);
       optsRef.current?.onRueckkehr?.(action);
@@ -3221,7 +3252,8 @@ function useKaufRueckkehr(opts) {
         }
         setVerbuchung("timeout");
         if (toastOn()) showKaufVerbuchungTimeoutHint();
-        while (!controller.signal.aborted) {
+        const postTimeoutStarted = Date.now();
+        while (!controller.signal.aborted && Date.now() - postTimeoutStarted < KAUF_VERBUCHUNG_POST_TIMEOUT_MS) {
           await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
           if (controller.signal.aborted) return;
           if (kaufStandGeaendert(baseline, await readStand())) {
@@ -3234,19 +3266,50 @@ function useKaufRueckkehr(opts) {
         bookedNeutral(action);
       });
     };
-    if (!handled.current) {
-      handled.current = true;
-      const url = new URL(window.location.href);
-      if (url.searchParams.get("sgo_kauf") === "1" && url.pathname !== "/kauf-rueckkehr") {
-        const action = url.searchParams.get("sgo_aktion") || readPendingAktion()?.aktion;
-        url.searchParams.delete("sgo_kauf");
-        url.searchParams.delete("sgo_aktion");
-        window.history.replaceState(window.history.state, "", url.href);
-        apply(action);
-      }
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("sgo_kauf") === "1" && url.pathname !== "/kauf-rueckkehr") {
+      const action = url.searchParams.get("sgo_aktion") || readPendingAktion()?.aktion;
+      url.searchParams.delete("sgo_kauf");
+      url.searchParams.delete("sgo_aktion");
+      window.history.replaceState(window.history.state, "", url.href);
+      urlReturnAktion.current = action;
+      needsUrlResume.current = true;
+      apply(action);
+    } else if (needsUrlResume.current && urlReturnAktion.current) {
+      needsUrlResume.current = false;
+      apply(urlReturnAktion.current);
     }
     const onNotice = (notice) => apply(notice.aktion || readPendingAktion()?.aktion, notice.ts);
-    return subscribeKaufRueckkehr(onNotice);
+    const tryStoredNotice = () => {
+      try {
+        const raw = window.localStorage.getItem(keys().kaufStorage);
+        if (!raw) return;
+        const notice = parseKaufRueckkehrNotice(JSON.parse(raw));
+        if (!notice) return;
+        const age = Date.now() - notice.ts;
+        if (age < 0 || age > KAUF_RUECKKEHR_NOTICE_MAX_AGE_MS) return;
+        if (notice.ts <= lastNoticeTs.current) return;
+        apply(notice.aktion || readPendingAktion()?.aktion, notice.ts);
+      } catch {
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        pollRef.current?.abort();
+        return;
+      }
+      tryStoredNotice();
+    };
+    const onFocus = () => tryStoredNotice();
+    window.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+    const unsubscribe = subscribeKaufRueckkehr(onNotice);
+    return () => {
+      pollRef.current?.abort();
+      unsubscribe();
+      window.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+    };
   }, []);
   return { aktion, verbuchung };
 }

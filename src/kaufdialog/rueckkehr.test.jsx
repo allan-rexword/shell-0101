@@ -1,7 +1,8 @@
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { Window } from "happy-dom";
-import { act, StrictMode } from "react";
+import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { DEFAULT_STORAGE_KEYS } from "../config";
 import { rueckkehrUrl } from "./rueckkehr";
 import { kassenUrl } from "./kasse";
 import { kaufOptionen } from "./berechnung";
@@ -17,10 +18,26 @@ const { useKaufRueckkehr } = await import("./useKaufRueckkehr");
 const { clearPendingAktion } = await import("./pending-aktion");
 const { clearKaufStandSnapshot, writeKaufStandSnapshot, KAUF_STAND_SNAPSHOT_MAX_AGE_MS } = await import("./kauf-stand-snapshot");
 const { KAUF_VERBUCHUNG_ABGESCHLOSSEN } = await import("./kauf-verbuchung-toast");
+const { KAUF_VERBUCHUNG_INTERVAL_MS } = await import("./kauf-verbuchung");
 const dom = new Window({ url: "https://organizer.example/intern" });
 beforeAll(() => { Object.defineProperty(globalThis, "window", { configurable: true, value: dom }); Object.defineProperty(globalThis, "document", { configurable: true, value: dom.document }); globalThis.IS_REACT_ACT_ENVIRONMENT = true; });
 let root, container;
-afterEach(async () => { if (root) { await act(async () => root.unmount()); root = undefined; container.remove(); } clearPendingAktion(); clearKaufStandSnapshot(); success.mockClear(); loading.mockClear(); message.mockClear(); dismiss.mockClear(); });
+function writeStoredNotice(ts, aktion = "style") {
+  dom.localStorage.setItem(
+    DEFAULT_STORAGE_KEYS.kaufStorage,
+    JSON.stringify({ type: DEFAULT_STORAGE_KEYS.kaufMessageType, ts, aktion }),
+  );
+}
+function handledTsKey() {
+  return `${DEFAULT_STORAGE_KEYS.kaufStorage}:handled-ts`;
+}
+afterEach(async () => {
+  if (root) { await act(async () => root.unmount()); root = undefined; container.remove(); }
+  clearPendingAktion(); clearKaufStandSnapshot();
+  dom.localStorage.clear();
+  dom.sessionStorage.clear();
+  success.mockClear(); loading.mockClear(); message.mockClear(); dismiss.mockClear();
+});
 test("return strips fragment and sensitive params, retains case and sets action", () => {
   const url = new URL(rueckkehrUrl("https://organizer.example/intern?fall=88781&sgo_kauf=0&sgo_aktion=old&token=example&access_token=example&code=example&state=example&session=example#private", "style"));
   expect(url.hash).toBe(""); expect(url.pathname).toBe("/kauf-rueckkehr"); expect([...url.searchParams.entries()]).toEqual([["sgo_kauf", "1"], ["sgo_aktion", "style"]]);
@@ -38,7 +55,7 @@ test("checkout appends encoded HTTPS return after cart and currency", () => {
 async function mount(adapter, onRueckkehr) {
   container = dom.document.createElement("div"); dom.document.body.append(container); root = createRoot(container);
   function Probe() { const { aktion } = useKaufRueckkehr({ onRueckkehr }); return <output>{aktion}</output>; }
-  await act(async () => root.render(<StrictMode>{adapter ? <KaufDialogProvider adapter={adapter}><Probe /></KaufDialogProvider> : <Probe />}</StrictMode>));
+  await act(async () => root.render(adapter ? <KaufDialogProvider adapter={adapter}><Probe /></KaufDialogProvider> : <Probe />));
 }
 test("return refreshes once, removes markers, preserves case/history/hash, never requests start", async () => {
   dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781&sgo_kauf=1&sgo_aktion=style#kept");
@@ -141,4 +158,131 @@ test("without provider invokes only return callback and no action", async () => 
   const callback = vi.fn(() => {}); await mount(null, callback);
   expect(callback).toHaveBeenCalledTimes(1); expect(callback).toHaveBeenCalledWith(undefined);
   expect(dom.location.search).toBe("");
+});
+test("unmount aborts post-timeout refresh polling", async () => {
+  const realNow = Date.now.bind(Date);
+  const realTimeout = globalThis.setTimeout;
+  let t = realNow();
+  Date.now = () => t;
+  globalThis.setTimeout = (fn, ms, ...rest) => {
+    if (typeof ms === "number" && ms > 0) t += ms;
+    return realTimeout(fn, 0, ...rest);
+  };
+  try {
+    dom.history.replaceState({ kept: 1 }, "", "/intern?sgo_kauf=1&sgo_aktion=style");
+    const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby" }));
+    await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } });
+    await act(async () => {
+      for (let i = 0; i < 80; i++) await Promise.resolve();
+      await new Promise((r) => realTimeout(r, 30));
+    });
+    const callsAtUnmount = refreshSession.mock.calls.length;
+    await act(async () => root.unmount());
+    root = undefined;
+    t += 60_000;
+    await act(async () => {
+      for (let i = 0; i < 40; i++) await Promise.resolve();
+      await new Promise((r) => realTimeout(r, 30));
+    });
+    expect(refreshSession.mock.calls.length).toBe(callsAtUnmount);
+  } finally {
+    Date.now = realNow;
+    globalThis.setTimeout = realTimeout;
+  }
+});
+test("post-timeout polling stops after two minutes", async () => {
+  const realNow = Date.now.bind(Date);
+  const realTimeout = globalThis.setTimeout;
+  let t = realNow();
+  Date.now = () => t;
+  globalThis.setTimeout = (fn, ms, ...rest) => {
+    if (typeof ms === "number" && ms > 0) t += ms;
+    return realTimeout(fn, 0, ...rest);
+  };
+  try {
+    dom.history.replaceState({ kept: 1 }, "", "/intern?sgo_kauf=1&sgo_aktion=style");
+    const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby" }));
+    await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, () => {});
+    const beforeCap = refreshSession.mock.calls.length;
+    t += 2 * 60_000 + KAUF_VERBUCHUNG_INTERVAL_MS;
+    await act(async () => {
+      for (let i = 0; i < 40; i++) await Promise.resolve();
+      await new Promise((r) => realTimeout(r, 30));
+    });
+    const afterCap = refreshSession.mock.calls.length;
+    t += KAUF_VERBUCHUNG_INTERVAL_MS * 5;
+    await act(async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    });
+    expect(afterCap).toBeGreaterThan(beforeCap);
+    expect(refreshSession.mock.calls.length).toBe(afterCap);
+  } finally {
+    Date.now = realNow;
+    globalThis.setTimeout = realTimeout;
+  }
+});
+test("hiding the document aborts post-timeout polling", async () => {
+  const realNow = Date.now.bind(Date);
+  const realTimeout = globalThis.setTimeout;
+  let t = realNow();
+  Date.now = () => t;
+  globalThis.setTimeout = (fn, ms, ...rest) => {
+    if (typeof ms === "number" && ms > 0) t += ms;
+    return realTimeout(fn, 0, ...rest);
+  };
+  try {
+    dom.history.replaceState({ kept: 1 }, "", "/intern?sgo_kauf=1&sgo_aktion=style");
+    const refreshSession = vi.fn(async () => ({ zeichen: 10, tarif: "Hobby" }));
+    await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, () => {});
+    await act(async () => {
+      for (let i = 0; i < 80; i++) await Promise.resolve();
+      await new Promise((r) => realTimeout(r, 30));
+    });
+    const callsBeforeHide = refreshSession.mock.calls.length;
+    Object.defineProperty(dom.document, "visibilityState", { configurable: true, value: "hidden" });
+    await act(async () => {
+      dom.document.dispatchEvent(new Event("visibilitychange"));
+      await Promise.resolve();
+    });
+    t += 30_000;
+    await act(async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    });
+    expect(refreshSession.mock.calls.length).toBe(callsBeforeHide);
+  } finally {
+    Date.now = realNow;
+    globalThis.setTimeout = realTimeout;
+    Object.defineProperty(dom.document, "visibilityState", { configurable: true, value: "visible" });
+  }
+});
+test("focus reapplies a fresh stored checkout notice", async () => {
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781");
+  const ts = Date.now();
+  writeStoredNotice(ts, "style");
+  const refreshSession = vi.fn(async () => ({ zeichen: 80, tarif: "Hobby" }));
+  const onRueckkehr = vi.fn(() => {});
+  await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, onRueckkehr);
+  await act(async () => { await Promise.resolve(); });
+  expect(onRueckkehr).not.toHaveBeenCalled();
+  await act(async () => {
+    dom.dispatchEvent(new Event("focus"));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(onRueckkehr).toHaveBeenCalledWith("style");
+  expect(dom.sessionStorage.getItem(handledTsKey())).toBe(String(ts));
+});
+test("handled notice ts in sessionStorage prevents duplicate toast after remount", async () => {
+  dom.history.replaceState({ kept: 1 }, "", "/intern?fall=88781");
+  const ts = Date.now();
+  writeStoredNotice(ts, "style");
+  dom.sessionStorage.setItem(handledTsKey(), String(ts));
+  const refreshSession = vi.fn(async () => ({ zeichen: 80, tarif: "Hobby" }));
+  const onRueckkehr = vi.fn(() => {});
+  await mount({ refreshSession, request: async () => ({}), bestand: { aktuellerTarif: "Hobby", documentFlatGuthaben: 0, zeichenUebrig: 10 } }, onRueckkehr);
+  await act(async () => {
+    dom.dispatchEvent(new Event("focus"));
+    await Promise.resolve();
+  });
+  expect(onRueckkehr).not.toHaveBeenCalled();
 });

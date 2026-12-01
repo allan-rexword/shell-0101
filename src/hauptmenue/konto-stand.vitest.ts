@@ -62,8 +62,9 @@ describe("konto tank without a plan", () => {
   it("shows pack characters for session 1724 (no plan, small pack)", () => {
     const stand = readKontoStand(session1724);
     const view = kontoTankView(stand, "kein_tarif");
-    expect(view.title).toBe("10 Zeichen verfügbar");
-    expect(view.subtitle).toBe("Kein aktiver Tarif");
+    expect(view.title).toBe("Kein aktiver Tarif");
+    expect(view.stand).toBe("10 Zeichen");
+    expect(view.subtitle).toBeNull();
     expect(view.showKauf).toBe(false);
     expect(view.unavailable).toBe(false);
     expect(view.barHidden).toBe(false);
@@ -78,20 +79,22 @@ describe("konto tank without a plan", () => {
   it("shows pack characters for session 1725 (no plan, 50k starter pack)", () => {
     const stand = readKontoStand(session1725);
     const de = kontoTankView(stand, "kein_tarif", "de");
-    expect(de.title).toBe(`${fmtZeichen(50_000, "de")} Zeichen verfügbar`);
-    expect(de.subtitle).toBe("Kein aktiver Tarif");
+    expect(de.title).toBe("Kein aktiver Tarif");
+    expect(de.stand).toBe(`${fmtZeichen(50_000, "de")} Zeichen`);
     expect(kontoTankTooltip(stand, "de")).toContain(`${fmtZeichen(50_000, "de")} Paketzeichen (verfallen nie)`);
     expect(kontoTankTooltip(stand, "en")).toBe(
       `${fmtZeichen(50_000, "en")} pack characters (never expire)\nBasic correction: ${fmtZeichen(50_000, "en")} of ${fmtZeichen(50_000, "en")} characters free this month`,
     );
-    expect(kontoTankView(stand, "kein_tarif", "fr").title).toBe(`${fmtZeichen(50_000, "fr")} caractères disponibles`);
+    expect(kontoTankView(stand, "kein_tarif", "fr").title).toBe("Aucun tarif actif");
+    expect(kontoTankView(stand, "kein_tarif", "fr").stand).toBe(`${fmtZeichen(50_000, "fr")} caractères`);
   });
 
-  it("keeps available characters as the title with an active Hobby plan", () => {
+  it("keeps available characters under the bar with an active Hobby plan", () => {
     const stand = readKontoStand(sessionHobby);
     const view = kontoTankView(stand, "werte", "de");
-    expect(view.title).toBe(`${fmtZeichen(6_900_549, "de")} Zeichen verfügbar`);
-    expect(view.subtitle).toBe("Hobby-Tarif");
+    expect(view.title).toBe("Hobby-Tarif");
+    expect(view.stand).toBe(`${fmtZeichen(6_900_549, "de")} Zeichen`);
+    expect(view.subtitle).toBeNull();
     expect(view.barHidden).toBe(true);
     expect(view.barPercent).toBeNull();
     expect(view.tooltip).toContain(`${fmtZeichen(0, "de")} von ${fmtZeichen(10_000, "de")} Zeichen übrig`);
@@ -102,9 +105,10 @@ describe("konto tank without a plan", () => {
   it("shows unlimited characters when the plan has no quota", () => {
     const stand = readKontoStand(sessionHobbyFlat);
     const view = kontoTankView(stand, "werte", "de");
-    expect(view.title).toBe("Unbegrenzte Zeichen");
-    expect(view.extra).toBe("unbegrenzt");
-    expect(view.subtitle).toBe("Hobby-Tarif");
+    expect(view.title).toBe("Hobby-Tarif");
+    expect(view.stand).toBe("unbegrenzt");
+    expect(view.extra).toBeNull();
+    expect(view.subtitle).toBeNull();
     expect(view.barHidden).toBe(true);
     expect(view.tooltip).toContain("Unbegrenzte Zeichen");
     expect(view.tooltip).toContain(`${fmtZeichen(6_900_549, "de")} Paketzeichen (verfallen nie)`);
@@ -114,8 +118,8 @@ describe("konto tank without a plan", () => {
   it("shows zero available characters and a purchase action", () => {
     const stand = readKontoStand(sessionZero);
     const view = kontoTankView(stand, "kein_tarif", "de");
-    expect(view.title).toBe("0 Zeichen verfügbar");
-    expect(view.subtitle).toBe("Kein aktiver Tarif");
+    expect(view.title).toBe("Kein aktiver Tarif");
+    expect(view.stand).toBe("0 Zeichen");
     expect(view.showKauf).toBe(true);
     expect(kontoKaufLabel("de")).toBe("Zeichen kaufen");
     expect(kontoKaufLabel("en")).toBe("Buy characters");
@@ -161,10 +165,11 @@ describe("konto tank without a plan", () => {
     const stand = readKontoStand({ logged_in: true, zeichen: { gesamt: 10, tarif: 0, paket: 10, unlesbar: false } });
     expect(stand.paketZeichen).toBe(10);
     expect(stand.zeichenGesamt).toBe(10);
-    expect(kontoTankView(stand).title).toBe("10 Zeichen verfügbar");
+    expect(kontoTankView(stand).title).toBe("Kein aktiver Tarif");
+    expect(kontoTankView(stand).stand).toBe("10 Zeichen");
   });
 
-  it("keeps Guthaben as a submenu label and puts the count in guthabenStandKurz", () => {
+  it("puts the count in guthabenStandKurz for hosts that still read the helper", () => {
     const zehn = readKontoStand(session1724);
     expect(guthabenNavLabel(zehn, "kein_tarif")).toBe("Guthaben");
     expect(guthabenStandKurz(zehn, "kein_tarif")).toBe("10 Zeichen");
@@ -177,15 +182,18 @@ describe("konto tank without a plan", () => {
     expect(guthabenStandKurz(zehn, "werte", "en")).toBe("10 characters");
   });
 
-  it("shows 10 available characters without a plan in the account title", () => {
+  it("shows 10 available characters without a plan under the bar", () => {
     const view = kontoTankView(readKontoStand(session1724), "kein_tarif");
-    expect(view.title).toBe("10 Zeichen verfügbar");
-    expect(view.subtitle).toBe("Kein aktiver Tarif");
+    expect(view.title).toBe("Kein aktiver Tarif");
+    expect(view.stand).toBe("10 Zeichen");
+    expect(view.subtitle).toBeNull();
     expect(view.extra).not.toBe("unbegrenzt");
   });
 
-  it("shows 50.000 pack characters as the title", () => {
-    expect(kontoTankView(readKontoStand(session1725), "kein_tarif").title).toBe("50.000 Zeichen verfügbar");
+  it("shows 50.000 pack characters under the bar without a plan", () => {
+    const view = kontoTankView(readKontoStand(session1725), "kein_tarif");
+    expect(view.title).toBe("Kein aktiver Tarif");
+    expect(view.stand).toBe("50.000 Zeichen");
   });
 
   it("does not show Unbegrenzt when max_chars is <= 0 without a flat plan", () => {
@@ -196,7 +204,8 @@ describe("konto tank without a plan", () => {
       zeichen: { gesamt: 10, paket: 10, tarif: 0 },
     });
     const view = kontoTankView(stand, "werte");
-    expect(view.title).toBe("10 Zeichen verfügbar");
+    expect(view.title).toBe("Hobby");
+    expect(view.stand).toBe("10 Zeichen");
     expect(view.title.toLowerCase()).not.toContain("unbegrenzt");
     expect(view.extra).not.toBe("unbegrenzt");
     expect(guthabenNavLabel(stand, "werte")).toBe("Guthaben");

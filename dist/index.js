@@ -163,6 +163,8 @@ function resolveShellConfig(config) {
     consent: { enabled: false, ...config.consent },
     onLogout: config.onLogout,
     onKaufHref: config.onKaufHref,
+    onFahrplan: config.onFahrplan,
+    fahrplanVerfuegbar: config.fahrplanVerfuegbar,
     link: config.link,
     previewHost,
     extraPreviewHosts,
@@ -465,6 +467,7 @@ function kontoTankView(stand, status = "werte", sprache = "de") {
       title: fehlstandTitel(stand, status, sprache),
       subtitle: null,
       extra: null,
+      stand: null,
       tooltip: statusHinweis(status, sprache),
       barPercent: null,
       barHidden: true,
@@ -475,13 +478,15 @@ function kontoTankView(stand, status = "werte", sprache = "de") {
   }
   const unbegrenzt = istUnbegrenzt(stand);
   const verfuegbar = verfuegbarZeichen(stand);
-  const subtitle = hatAktivenTarif(stand) ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : tx.keinTarif) : tx.keinTarif;
+  const title = hatAktivenTarif(stand) ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : tx.keinTarif) : tx.keinTarif;
+  const standKurz = unbegrenzt ? tx.unbegrenzt : tx.guthabenStand(fmtZeichen(verfuegbar, sprache));
   const gauge = balken(stand, unbegrenzt);
   const tooltip = kontoTankTooltip(stand, sprache) ?? (unbegrenzt ? tx.unbegrenztTip : hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
   return {
-    title: unbegrenzt ? tx.unbegrenztTip : tx.verfuegbar(fmtZeichen(verfuegbar, sprache)),
-    subtitle,
-    extra: unbegrenzt ? tx.unbegrenzt : null,
+    title,
+    subtitle: null,
+    extra: null,
+    stand: standKurz,
     tooltip,
     barPercent: gauge.hidden ? null : gauge.percent,
     barHidden: gauge.hidden,
@@ -497,10 +502,7 @@ function guthabenNavLabel(_stand, _status, sprache = "de") {
   return TEXT[sprache].guthabenNav;
 }
 function guthabenStandKurz(stand, status = "werte", sprache = "de") {
-  const view = kontoTankView(stand, status, sprache);
-  if (view.unavailable) return null;
-  if (istUnbegrenzt(stand)) return TEXT[sprache].unbegrenzt;
-  return TEXT[sprache].guthabenStand(fmtZeichen(verfuegbarZeichen(stand), sprache));
+  return kontoTankView(stand, status, sprache).stand;
 }
 function guthabenNavHref(stand, status, kontoHref, shopHref) {
   return kontoTankView(stand, status).showKauf ? shopHref : kontoHref;
@@ -567,12 +569,246 @@ function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
+// src/hauptmenue/katalog.ts
+var APP_KATALOG_GRUPPEN = [
+  {
+    id: "vorbereiten",
+    alternative: false,
+    label: {
+      de: "Vorbereiten und verbessern",
+      en: "Prepare and improve",
+      fr: "Pr\xE9parer et am\xE9liorer"
+    }
+  },
+  {
+    id: "selfpublishing",
+    alternative: true,
+    label: {
+      de: "Self-Publishing",
+      en: "Self-publishing",
+      fr: "Auto\xE9dition"
+    }
+  },
+  {
+    id: "verlag",
+    alternative: true,
+    label: {
+      de: "Verlag suchen",
+      en: "Find a publisher",
+      fr: "Trouver un \xE9diteur"
+    }
+  },
+  {
+    id: "extras",
+    alternative: false,
+    label: {
+      de: "Extras",
+      en: "Extras",
+      fr: "Extras"
+    }
+  }
+];
+var APP_KATALOG = [
+  {
+    id: "analyse",
+    group: "vorbereiten",
+    aliases: ["gutachten", "xray", "x-ray", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
+    label: { de: "X-Ray Gutachten", en: "X-Ray review", fr: "Analyse X-Ray" },
+    claim: {
+      de: "Potenzial und Zusammenh\xE4nge im Manuskript erkennen",
+      en: "See potential and connections in the manuscript",
+      fr: "Rep\xE9rer le potentiel et les liens dans le manuscrit"
+    }
+  },
+  {
+    id: "editor",
+    group: "vorbereiten",
+    aliases: ["text-editor", "lektorat", "korrektur"],
+    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "\xC9diteur Textbuddy" },
+    claim: {
+      de: "Text lesen, bearbeiten und automatisch verbessern",
+      en: "Read, edit, and improve the text automatically",
+      fr: "Lire, modifier et am\xE9liorer le texte automatiquement"
+    }
+  },
+  {
+    id: "layout",
+    group: "selfpublishing",
+    aliases: ["buchsatz", "satz", "typesetting"],
+    label: { de: "Buchsatz", en: "Typesetting", fr: "Mise en pages" },
+    claim: {
+      de: "Druckfertiges PDF und E-Book erzeugen",
+      en: "Create a print-ready PDF and ebook",
+      fr: "Produire le PDF pr\xEAt \xE0 imprimer et l\u2019ebook"
+    }
+  },
+  {
+    id: "cover",
+    group: "selfpublishing",
+    aliases: ["umschlag", "umschlag-designer", "cover-designer"],
+    label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture" },
+    claim: {
+      de: "Umschlag f\xFCr Druck und E-Book gestalten",
+      en: "Design the cover for print and ebook",
+      fr: "Concevoir la couverture pour l\u2019imprim\xE9 et l\u2019ebook"
+    }
+  },
+  {
+    id: "mockups",
+    group: "selfpublishing",
+    aliases: ["mockup", "3d-mockup", "3d-mockups"],
+    label: { de: "3D-Mockups", en: "3D mockups", fr: "Mockups 3D" },
+    claim: {
+      de: "3D-Ansichten des Buchs generieren",
+      en: "Generate 3D views of the book",
+      fr: "G\xE9n\xE9rer des vues 3D du livre"
+    }
+  },
+  {
+    id: "audio",
+    group: "selfpublishing",
+    aliases: ["hoerbuch", "h\xF6rbuch", "audiobook"],
+    label: { de: "H\xF6rbuch", en: "Audiobook", fr: "Livre audio" },
+    claim: {
+      de: "Dein eigenes H\xF6rbuch produzieren",
+      en: "Produce your own audiobook",
+      fr: "Produire votre propre livre audio"
+    }
+  },
+  {
+    id: "selfpublishing",
+    group: "selfpublishing",
+    aliases: ["veroeffentlichung", "ver\xF6ffentlichung", "pod", "selbst-veroeffentlichen", "self-publishing"],
+    label: { de: "Ver\xF6ffentlichung", en: "Publishing", fr: "Publication" },
+    claim: {
+      de: "In Buchhandlungen und Online-Shops",
+      en: "In bookstores and online shops",
+      fr: "En librairie et dans les boutiques en ligne"
+    }
+  },
+  {
+    id: "expose",
+    group: "verlag",
+    aliases: ["expos\xE9", "verlag", "verlagssuche", "einreichung"],
+    label: { de: "Expos\xE9 & Verlag", en: "Proposal & publishers", fr: "Synopsis et \xE9diteurs" },
+    claim: {
+      de: "Verlagssuche und Einreichungspaket vorbereiten",
+      en: "Prepare the publisher search and submission pack",
+      fr: "Pr\xE9parer la recherche d\u2019\xE9diteur et le dossier de soumission"
+    }
+  },
+  {
+    id: "metadaten",
+    group: "extras",
+    aliases: ["buchdaten", "metadata", "meta"],
+    label: { de: "Metadaten", en: "Metadata", fr: "M\xE9tadonn\xE9es" },
+    claim: {
+      de: "Buchdaten und Ausgaben erfassen",
+      en: "Capture book data and editions",
+      fr: "Saisir les donn\xE9es du livre et les \xE9ditions"
+    }
+  }
+];
+var BY_ID = new Map(APP_KATALOG.map((e) => [e.id, e]));
+var ALIAS_TO_ID = /* @__PURE__ */ new Map();
+for (const e of APP_KATALOG) {
+  ALIAS_TO_ID.set(norm(e.id), e.id);
+  for (const a of e.aliases) ALIAS_TO_ID.set(norm(a), e.id);
+}
+var GROUP_ALIASES = {
+  vorbereiten: "vorbereiten",
+  manuskript_pruefen: "vorbereiten",
+  manuskript_pruefen_und_verbessern: "vorbereiten",
+  prepare: "vorbereiten",
+  selfpublishing: "selfpublishing",
+  selbstverlag: "selfpublishing",
+  selbst_verlegen: "selfpublishing",
+  satz: "selfpublishing",
+  buchsatz: "selfpublishing",
+  verlag: "verlag",
+  verlag_suchen: "verlag",
+  expose: "verlag",
+  extras: "extras",
+  metadaten: "extras"
+};
+function norm(v) {
+  return v.trim().toLowerCase().replace(/ß/g, "ss");
+}
+function katalogEintrag(id) {
+  if (!id?.trim()) return void 0;
+  const mapped = ALIAS_TO_ID.get(norm(id));
+  return mapped ? BY_ID.get(mapped) : void 0;
+}
+function katalogGruppe(id) {
+  if (!id?.trim()) return void 0;
+  const mapped = GROUP_ALIASES[norm(id).replace(/-/g, "_")];
+  return APP_KATALOG_GRUPPEN.find((g) => g.id === mapped || g.id === id);
+}
+function katalogIndex(id) {
+  const entry = katalogEintrag(id);
+  if (!entry) return APP_KATALOG.length + 1;
+  return APP_KATALOG.findIndex((e) => e.id === entry.id);
+}
+function applyKatalog(app, sprache = "de") {
+  const entry = katalogEintrag(app.id);
+  if (!entry) return app;
+  return {
+    ...app,
+    label: app.brandLabel?.trim() || entry.label[sprache],
+    claim: entry.claim[sprache],
+    group: entry.group
+  };
+}
+function applyKatalogApps(apps, sprache = "de") {
+  return (apps ?? []).map((app) => applyKatalog(app, sprache));
+}
+function menueAppGruppen(aktuelleApp, apps, sprache = "de") {
+  const list = applyKatalogApps(apps, sprache).filter((app) => app.id !== aktuelleApp);
+  const buckets = /* @__PURE__ */ new Map();
+  const rest = [];
+  for (const app of list) {
+    const entry = katalogEintrag(app.id);
+    if (!entry) {
+      rest.push(app);
+      continue;
+    }
+    const bucket = buckets.get(entry.group) ?? [];
+    bucket.push(app);
+    buckets.set(entry.group, bucket);
+  }
+  const sections = [];
+  for (const g of APP_KATALOG_GRUPPEN) {
+    const items = buckets.get(g.id);
+    if (!items?.length) continue;
+    items.sort((a, b) => katalogIndex(a.id) - katalogIndex(b.id));
+    sections.push({
+      group: { id: g.id, label: g.label[sprache], alternative: g.alternative },
+      apps: items
+    });
+  }
+  if (rest.length) sections.push({ group: null, apps: rest });
+  return sections;
+}
+function katalogAppIdFuerSchritt(id, app) {
+  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id;
+}
+
 // src/hauptmenue/apps.ts
 function catalog(apps) {
   return apps ?? getResolvedShellConfig()?.apps ?? [];
 }
-function menueApps(aktuelleApp, apps) {
-  return catalog(apps).filter((app) => app.id !== aktuelleApp);
+function menueApps(aktuelleApp, apps, sprache = "de") {
+  return menueAppGruppen(aktuelleApp, apps ?? catalog(), sprache).flatMap((section) => section.apps);
+}
+function istFahrplanVerfuegbar(kontext = {}, signal) {
+  if (typeof signal === "function") return signal(kontext);
+  if (typeof signal === "boolean") return signal;
+  if (kontext.fahrplan === true) return true;
+  if (kontext.fahrplan === false) return false;
+  return Boolean(kontext.auftrag?.trim());
+}
+function katalogApps(apps, sprache = "de") {
+  return applyKatalogApps(catalog(apps), sprache);
 }
 function navOrder(signedIn) {
   return signedIn ? ["organizer", "neu", "apps", "fahrplan", "konto"] : ["organizer", "apps", "fahrplan", "preise", "anmelden", "registrieren"];
@@ -819,11 +1055,12 @@ function AppWechseln({
   urls,
   link: HostLink,
   className = navCls,
-  apps
+  apps,
+  sprache = "de"
 }) {
-  const list = menueApps(aktuelleApp, apps ?? urls.apps);
+  const sections = menueAppGruppen(aktuelleApp, apps ?? urls.apps, sprache);
   const caseId = kontext.auftrag?.trim() || "";
-  const itemCls2 = "flex min-h-12 items-start gap-3 rounded-md px-3 py-3 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none sm:min-h-0 sm:px-2 sm:py-2";
+  const itemCls2 = "flex min-h-11 items-start gap-2.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { className, "data-app-wechseln": "", "data-nav-key": "apps", children: [
       "App wechseln",
@@ -833,20 +1070,48 @@ function AppWechseln({
       DropdownMenuContent,
       {
         align: "start",
-        className: "max-h-[min(70vh,32rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible",
-        children: /* @__PURE__ */ jsx("ul", { className: "grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3", children: list.map((app) => {
-          const href = appDeepLink(app, kontext, { ...urls, apps: list.concat(app) });
-          const body = /* @__PURE__ */ jsxs(Fragment, { children: [
-            typeof app.icon !== "string" && app.icon ? app.icon : /* @__PURE__ */ jsx(AppGlyph, { app: typeof app.icon === "string" ? app.icon : app.id, className: "mt-0.5 size-9 shrink-0" }),
-            /* @__PURE__ */ jsxs("span", { className: "min-w-0", children: [
-              /* @__PURE__ */ jsx("span", { className: "block text-sm font-semibold", children: app.label }),
-              app.claim ? /* @__PURE__ */ jsx("span", { className: "block text-xs font-normal text-muted-foreground", children: app.claim }) : null
-            ] })
-          ] });
-          return /* @__PURE__ */ jsx("li", { children: HostLink ? /* @__PURE__ */ jsx(HostLink, { href, app: app.id, ...caseId ? { caseId } : {}, className: itemCls2, children: body }) : /* @__PURE__ */ jsx("a", { href, className: itemCls2, children: body }) }, app.id);
-        }) })
+        className: "max-h-[min(85vh,40rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-ink-border bg-card p-2 text-ink shadow-lg sm:max-h-none sm:w-[min(40rem,calc(100vw-2rem))] sm:overflow-visible",
+        children: /* @__PURE__ */ jsx("ul", { className: "grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3", children: sections.map((section, index) => /* @__PURE__ */ jsx(
+          AppGruppe,
+          {
+            section,
+            first: index === 0,
+            kontext,
+            urls,
+            HostLink,
+            caseId,
+            itemCls: itemCls2,
+            apps
+          },
+          section.group?.id ?? "weitere"
+        )) })
       }
     )
+  ] });
+}
+function AppGruppe({
+  section,
+  first,
+  kontext,
+  urls,
+  HostLink,
+  caseId,
+  itemCls: itemCls2,
+  apps
+}) {
+  return /* @__PURE__ */ jsxs(Fragment, { children: [
+    section.group ? /* @__PURE__ */ jsx("li", { className: "col-span-full", "data-app-group": section.group.id, children: /* @__PURE__ */ jsx("p", { className: cn("border-b border-border px-1 pb-1 text-xs font-semibold text-muted-foreground", first ? "mt-0" : "mt-2"), children: section.group.label }) }) : null,
+    section.apps.map((app) => {
+      const href = appDeepLink(app, kontext, { ...urls, apps: apps ?? urls.apps });
+      const body = /* @__PURE__ */ jsxs(Fragment, { children: [
+        typeof app.icon !== "string" && app.icon ? app.icon : /* @__PURE__ */ jsx(AppGlyph, { app: typeof app.icon === "string" ? app.icon : app.id, className: "mt-0.5 size-9 shrink-0" }),
+        /* @__PURE__ */ jsxs("span", { className: "min-w-0", children: [
+          /* @__PURE__ */ jsx("span", { className: "block truncate text-sm font-semibold", children: app.label }),
+          app.claim ? /* @__PURE__ */ jsx("span", { className: "block text-xs font-normal leading-snug text-muted-foreground", children: app.claim }) : null
+        ] })
+      ] });
+      return /* @__PURE__ */ jsx("li", { "data-app-id": app.id, children: HostLink ? /* @__PURE__ */ jsx(HostLink, { href, app: app.id, ...caseId ? { caseId } : {}, className: itemCls2, children: body }) : /* @__PURE__ */ jsx("a", { href, className: itemCls2, children: body }) }, app.id);
+    })
   ] });
 }
 var buttonVariants = cva(
@@ -983,7 +1248,8 @@ function TarifTank({
               className: "relative h-1.5 w-full overflow-hidden rounded-full bg-muted",
               children: view.barPercent !== null ? /* @__PURE__ */ jsx("span", { className: "absolute inset-y-0 left-0 rounded-full bg-primary", style: { width: `${view.barPercent}%` } }) : null
             }
-          )
+          ),
+          view.stand ? /* @__PURE__ */ jsx("span", { "data-konto-stand": "", className: "text-xs font-normal text-muted-foreground", children: view.stand }) : null
         ]
       }
     ),
@@ -1013,7 +1279,6 @@ function KontoDropdown({
 }) {
   const kaufHref = shopHref || kontoHref;
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
-  const standKurz = guthabenStandKurz({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { "data-nav-key": "konto", className: "inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary", children: [
       "Mein Konto",
@@ -1022,10 +1287,6 @@ function KontoDropdown({
     /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", className: "min-w-56 rounded-md border border-ink-border bg-card p-1 text-ink shadow-lg", children: [
       /* @__PURE__ */ jsx(TarifTank, { tarif, konto, kontoHref, shopHref, status, sprache, onKaufHref }),
       view.showKauf ? /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kaufHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, kaufHref, onKaufHref), children: kontoKaufLabel(sprache ?? "de") }) }) : null,
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", "data-nav-guthaben": "", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 flex-col gap-0.5", children: [
-        /* @__PURE__ */ jsx("span", { children: guthabenNavLabel(konto, status, sprache ?? "de") }),
-        standKurz ? /* @__PURE__ */ jsx("span", { "data-konto-stand": "", className: "text-xs font-normal text-muted-foreground", children: standKurz }) : null
-      ] }) }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: "Tarif & Zeichen" }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: "Kontodaten" }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: "Shop" }) }),
@@ -1057,8 +1318,10 @@ function Hauptmenue(props = {}) {
   const logoSrc = props.logoSrc ?? (typeof logo === "string" ? logo : void 0);
   const hostLink = props.link ?? cfg?.link;
   const Link = hostLink ?? (({ app: _app, caseId: _caseId, ...linkProps }) => /* @__PURE__ */ jsx("a", { ...linkProps }));
-  const onFahrplan = props.onFahrplan ?? (() => {
+  const onFahrplan = props.onFahrplan ?? cfg?.onFahrplan ?? (() => {
   });
+  const fahrplanVerfuegbar = props.fahrplanVerfuegbar ?? cfg?.fahrplanVerfuegbar;
+  const fahrplanSichtbar = istFahrplanVerfuegbar(kontext, fahrplanVerfuegbar);
   const kontoHref = props.kontoHref ?? cfg?.urls.kontoHref ?? "#";
   const shopHref = props.shopHref ?? cfg?.urls.shopHref ?? "#";
   const loginHref = props.loginHref ?? cfg?.urls.loginHref ?? "#";
@@ -1103,6 +1366,7 @@ function Hauptmenue(props = {}) {
         hostLink,
         neuesManuskript,
         onFahrplan,
+        fahrplanSichtbar,
         organizerHref,
         kontoHref,
         shopHref,
@@ -1130,6 +1394,7 @@ function Hauptmenue(props = {}) {
           hostLink,
           neuesManuskript,
           onFahrplan,
+          fahrplanSichtbar,
           organizerHref,
           kontoHref,
           shopHref,
@@ -1156,6 +1421,7 @@ function NavEintraege({
   hostLink,
   neuesManuskript,
   onFahrplan,
+  fahrplanSichtbar,
   organizerHref,
   kontoHref,
   shopHref,
@@ -1179,25 +1445,21 @@ function NavEintraege({
       case "neu":
         return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls, className: navCls2 }, key);
       case "apps":
-        return /* @__PURE__ */ jsx(AppWechseln, { aktuelleApp, kontext, urls, link: hostLink, apps }, key);
-      case "fahrplan": {
-        const enabled = Boolean(kontext.auftrag?.trim());
         return /* @__PURE__ */ jsx(
-          "button",
+          AppWechseln,
           {
-            type: "button",
-            className: cn(navCls2, !enabled && "cursor-not-allowed opacity-40"),
-            "data-nav-key": "fahrplan",
-            disabled: !enabled,
-            title: enabled ? "Fahrplan" : "Fahrplan: kein Auftrag ge\xF6ffnet",
-            onClick: () => {
-              if (enabled) onFahrplan();
-            },
-            children: "Fahrplan"
+            aktuelleApp,
+            kontext,
+            urls,
+            link: hostLink,
+            apps,
+            sprache
           },
           key
         );
-      }
+      case "fahrplan":
+        if (!fahrplanSichtbar) return null;
+        return /* @__PURE__ */ jsx("button", { type: "button", className: navCls2, "data-nav-key": "fahrplan", title: "Fahrplan", onClick: () => onFahrplan(), children: "Fahrplan" }, key);
       case "konto":
         return /* @__PURE__ */ jsx(
           KontoDropdown,
@@ -1264,6 +1526,54 @@ function NeuesManuskriptKnopf({
 // src/fahrplan/api.ts
 function fahrplanPfad(orderId) {
   return `/faelle/${encodeURIComponent(orderId)}/prozess`;
+}
+
+// src/fahrplan/katalog.ts
+function schrittAppId(step) {
+  const app = typeof step.link?.app === "string" ? step.link.app : void 0;
+  return katalogAppIdFuerSchritt(step.id, app);
+}
+function etappeGruppeId(etappe2) {
+  const fromId = katalogGruppe(etappe2.id)?.id;
+  if (fromId) return fromId;
+  const apps = etappe2.steps.map(schrittAppId).filter((id) => Boolean(id));
+  if (!apps.length) return void 0;
+  const groups = new Set(apps.map((id) => katalogEintrag(id)?.group).filter(Boolean));
+  return groups.size === 1 ? [...groups][0] : void 0;
+}
+function brandLabel(appId, apps) {
+  const raw = apps?.find((a) => a.id === appId)?.brandLabel?.trim();
+  return raw || void 0;
+}
+function applySchritt(step, sprache, apps) {
+  const appId = schrittAppId(step);
+  const entry = appId ? katalogEintrag(appId) : void 0;
+  if (!entry) return step;
+  const hint = step.hint?.trim() ? step.hint : entry.claim[sprache];
+  return { ...step, label: brandLabel(entry.id, apps) ?? entry.label[sprache], hint };
+}
+function applyEtappe(etappe2, sprache, apps) {
+  const group = katalogGruppe(etappeGruppeId(etappe2) ?? etappe2.id);
+  const steps = etappe2.steps.map((step) => applySchritt(step, sprache, apps)).slice().sort((a, b) => {
+    const ia = katalogIndex(schrittAppId(a) ?? a.id);
+    const ib = katalogIndex(schrittAppId(b) ?? b.id);
+    return ia - ib;
+  });
+  return {
+    ...etappe2,
+    label: group?.label[sprache] ?? etappe2.label,
+    steps
+  };
+}
+function gruppeRang(etappe2) {
+  const id = etappeGruppeId(etappe2);
+  const idx = APP_KATALOG_GRUPPEN.findIndex((g) => g.id === id);
+  return idx === -1 ? APP_KATALOG_GRUPPEN.length + 1 : idx;
+}
+function applyKatalogToFahrplan(doc, sprache = "de", apps) {
+  const etappen = doc.etappen.map((etappe2) => applyEtappe(etappe2, sprache, apps)).sort((a, b) => gruppeRang(a) - gruppeRang(b));
+  const next = doc.next_step ? applySchritt(doc.next_step, sprache, apps) : doc.next_step;
+  return { ...doc, etappen, ...next ? { next_step: next } : {} };
 }
 
 // src/fahrplan/parse.ts
@@ -1420,9 +1730,14 @@ function FahrplanPanel({
   link: Link = (props) => /* @__PURE__ */ jsx("a", { ...props }),
   organizerHref,
   className,
-  timeoutMs = FAHRPLAN_TIMEOUT_MS
+  timeoutMs = FAHRPLAN_TIMEOUT_MS,
+  sprache
 }) {
-  const { id, doc, error, loading, slow, reload } = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs });
+  const shell = useOptionalShell();
+  const lang = sprache ?? shell?.sprache ?? "de";
+  const loaded2 = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs });
+  const { id, error, loading, slow, reload } = loaded2;
+  const doc = loaded2.doc ? applyKatalogToFahrplan(loaded2.doc, lang, shell?.config.apps) : loaded2.doc;
   if (!open) return null;
   const jumpHref = organizerHref?.trim() || "";
   return /* @__PURE__ */ jsx(Sheet, { open, onOpenChange, children: /* @__PURE__ */ jsxs(SheetContent, { side: "right", className: cn("flex w-full flex-col overflow-y-auto sm:max-w-md", className), "data-fahrplan-panel": "", children: [
@@ -3532,6 +3847,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

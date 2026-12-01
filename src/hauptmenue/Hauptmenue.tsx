@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetTrigger } from "../ui/sheet";
 import { cn } from "../lib/cn";
 import type { AppId, AuftragKontext, LinkFn, ShellApp } from "../config";
 import { useOptionalShell } from "../provider";
-import { navOrder } from "./apps";
+import { istFahrplanVerfuegbar, navOrder, type FahrplanVerfuegbar } from "./apps";
 import { AppWechseln } from "./AppWechseln";
 import { KontoDropdown, kaufNavClick, type KontoSprache, type KontoStand, type Tarif, type TankStatus } from "./KontoMenu";
 import { appDeepLink, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";
@@ -32,6 +32,8 @@ export type HauptmenueProps = {
   link?: LinkFn | undefined;
   neuesManuskript?: NeuesManuskript | undefined;
   onFahrplan?: () => void;
+  /** When false, the Fahrplan item is omitted (not disabled). Defaults to a non-empty `kontext.auftrag`. */
+  fahrplanVerfuegbar?: FahrplanVerfuegbar;
   kontoHref?: string;
   shopHref?: string;
   loginHref?: string;
@@ -60,7 +62,9 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
   const logoSrc = props.logoSrc ?? (typeof logo === "string" ? logo : undefined);
   const hostLink = props.link ?? cfg?.link;
   const Link = hostLink ?? (({ app: _app, caseId: _caseId, ...linkProps }) => <a {...linkProps} />);
-  const onFahrplan = props.onFahrplan ?? (() => {});
+  const onFahrplan = props.onFahrplan ?? cfg?.onFahrplan ?? (() => {});
+  const fahrplanVerfuegbar = props.fahrplanVerfuegbar ?? cfg?.fahrplanVerfuegbar;
+  const fahrplanSichtbar = istFahrplanVerfuegbar(kontext, fahrplanVerfuegbar);
   const kontoHref = props.kontoHref ?? cfg?.urls.kontoHref ?? "#";
   const shopHref = props.shopHref ?? cfg?.urls.shopHref ?? "#";
   const loginHref = props.loginHref ?? cfg?.urls.loginHref ?? "#";
@@ -110,6 +114,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           hostLink={hostLink}
           neuesManuskript={neuesManuskript}
           onFahrplan={onFahrplan}
+          fahrplanSichtbar={fahrplanSichtbar}
           organizerHref={organizerHref}
           kontoHref={kontoHref}
           shopHref={shopHref}
@@ -139,6 +144,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
               hostLink={hostLink}
               neuesManuskript={neuesManuskript}
               onFahrplan={onFahrplan}
+              fahrplanSichtbar={fahrplanSichtbar}
               organizerHref={organizerHref}
               kontoHref={kontoHref}
               shopHref={shopHref}
@@ -168,6 +174,7 @@ function NavEintraege({
   hostLink,
   neuesManuskript,
   onFahrplan,
+  fahrplanSichtbar,
   organizerHref,
   kontoHref,
   shopHref,
@@ -189,6 +196,7 @@ function NavEintraege({
   hostLink: LinkFn | undefined;
   neuesManuskript: NeuesManuskript;
   onFahrplan: () => void;
+  fahrplanSichtbar: boolean;
   organizerHref: string;
   kontoHref: string;
   shopHref: string;
@@ -216,25 +224,24 @@ function NavEintraege({
       case "neu":
         return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={urls} className={navCls} />;
       case "apps":
-        return <AppWechseln key={key} aktuelleApp={aktuelleApp} kontext={kontext} urls={urls} link={hostLink} apps={apps} />;
-      case "fahrplan": {
-        const enabled = Boolean(kontext.auftrag?.trim());
         return (
-          <button
+          <AppWechseln
             key={key}
-            type="button"
-            className={cn(navCls, !enabled && "cursor-not-allowed opacity-40")}
-            data-nav-key="fahrplan"
-            disabled={!enabled}
-            title={enabled ? "Fahrplan" : "Fahrplan: kein Auftrag geöffnet"}
-            onClick={() => {
-              if (enabled) onFahrplan();
-            }}
-          >
+            aktuelleApp={aktuelleApp}
+            kontext={kontext}
+            urls={urls}
+            link={hostLink}
+            apps={apps}
+            sprache={sprache}
+          />
+        );
+      case "fahrplan":
+        if (!fahrplanSichtbar) return null;
+        return (
+          <button key={key} type="button" className={navCls} data-nav-key="fahrplan" title="Fahrplan" onClick={() => onFahrplan()}>
             Fahrplan
           </button>
         );
-      }
       case "konto":
         return (
           <KontoDropdown

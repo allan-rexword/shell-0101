@@ -6,16 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import {
-  guthabenNavLabel,
-  guthabenStandKurz,
-  kontoKaufLabel,
-  kontoTankView,
-  type KontoSprache,
-  type KontoStand,
-  type Tarif,
-  type TankStatus,
-} from "./konto-stand";
+import { kontoKaufLabel, kontoTankView, type KontoSprache, type KontoStand, type Tarif, type TankStatus } from "./konto-stand";
 
 export type { KontoSprache, KontoStand, Tarif, TankStatus } from "./konto-stand";
 export {
@@ -93,6 +84,11 @@ export function TarifTank({
               {view.barPercent !== null ? <span className="absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${view.barPercent}%` }} /> : null}
             </span>
           )}
+          {view.stand ? (
+            <span data-konto-stand="" className="text-xs font-normal text-muted-foreground">
+              {view.stand}
+            </span>
+          ) : null}
         </a>
         {view.showKauf ? (
           <a
@@ -133,7 +129,6 @@ export function KontoDropdown({
 }) {
   const kaufHref = shopHref || kontoHref;
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
-  const standKurz = guthabenStandKurz({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger data-nav-key="konto" className="inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary">
@@ -147,18 +142,6 @@ export function KontoDropdown({
             <a href={kaufHref} data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, kaufHref, onKaufHref)}>{kontoKaufLabel(sprache ?? "de")}</a>
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem asChild className={itemCls}>
-          <a href={kontoHref} data-kauf-tab="tarif" data-nav-guthaben="" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span>{guthabenNavLabel(konto, status, sprache ?? "de")}</span>
-              {standKurz ? (
-                <span data-konto-stand="" className="text-xs font-normal text-muted-foreground">
-                  {standKurz}
-                </span>
-              ) : null}
-            </span>
-          </a>
-        </DropdownMenuItem>
         <DropdownMenuItem asChild className={itemCls}>
           <a href={kontoHref} data-kauf-tab="tarif" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>Tarif & Zeichen</a>
         </DropdownMenuItem>

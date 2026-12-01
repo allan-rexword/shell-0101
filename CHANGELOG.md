@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Konto-Menü: Punkt «Guthaben» entfällt. Die verfügbaren Zeichen stehen klein unter dem Tarif-Balken (auch ohne Abo, z. B. «Kein aktiver Tarif» plus «50.000 Zeichen»). Die große Zeile «… Zeichen verfügbar» als Titel entfällt.
+- Fahrplan-Nav: der Punkt wird ausgeblendet, nicht disabled, wenn kein Fahrplan da ist. Hosts setzen `fahrplanVerfuegbar` (boolean oder Callback) oder `kontext.fahrplan`; ohne Signal gilt ein nicht-leeres `kontext.auftrag`.
+- App-Katalog: gleiche Gruppen, Namen, Reihenfolge und Claims in «App wechseln» und im Fahrplan (`APP_KATALOG`, `applyKatalogToFahrplan`). Self-Publishing und Verlagsweg sind Alternativen. `id` `editor` heißt «Textbuddy Editor» (EN gleich, FR «Éditeur Textbuddy»), Key bleibt `editor`. `id` `selfpublishing` ist «Veröffentlichung» (bisheriger PoD-/SP-Weg), Claim ohne schließendes «veröffentlichen»: «In Buchhandlungen und Online-Shops».
+
 ## 1.1.0
 
 - `resolveShellEnv({ hostname, search, storedMode, isPreviewHost, extraPreviewHosts? })` → `"preview" | "live"`. SSR ohne Hostname ist `live`. Query `?<envParam>=prod|preview` (Default-Param `shell_env`) und gespeicherter Modus (`storageKeys.envMode`, Default `shell:env`) überschreiben die Host-Regel.

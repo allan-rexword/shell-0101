@@ -17,6 +17,11 @@ export type AppId = string;
 export type AuftragKontext = {
   auftrag?: string | null | undefined;
   ausgabe?: string | null | undefined;
+  /**
+   * When `false`, the Fahrplan nav item is omitted even if `auftrag` is set.
+   * When `true`, it is shown. When omitted, the shell shows Fahrplan iff `auftrag` is non-empty.
+   */
+  fahrplan?: boolean | null | undefined;
 };
 
 export type ShellApp = {
@@ -26,8 +31,12 @@ export type ShellApp = {
   previewHref?: string;
   liveHref?: string;
   claim?: string;
+  /** Host product name; wins over the catalog label (package stays brand-neutral). */
+  brandLabel?: string;
   icon?: string | ReactNode;
   optional?: boolean;
+  /** Catalog group (`vorbereiten` | `selfpublishing` | `verlag` | `extras`). Filled from the package catalog for known ids. */
+  group?: string;
   deepLink?: (ctx: AuftragKontext) => string;
 };
 
@@ -117,6 +126,9 @@ export type ShellConfig = {
   consent?: ShellConsent;
   onLogout?: () => void;
   onKaufHref?: (href: string) => boolean;
+  onFahrplan?: () => void;
+  /** Hide the Fahrplan nav item when false. Function form can inspect the open case. */
+  fahrplanVerfuegbar?: boolean | ((ctx: AuftragKontext) => boolean);
   link?: LinkFn;
   previewHost?: (hostname: string) => boolean;
   extraPreviewHosts?: readonly string[];
@@ -136,6 +148,8 @@ export type ResolvedShellConfig = {
   consent: Required<Pick<ShellConsent, "enabled">> & ShellConsent;
   onLogout?: () => void;
   onKaufHref?: (href: string) => boolean;
+  onFahrplan?: () => void;
+  fahrplanVerfuegbar?: boolean | ((ctx: AuftragKontext) => boolean);
   link?: LinkFn;
   previewHost: (hostname: string) => boolean;
   extraPreviewHosts: readonly string[];
@@ -247,6 +261,8 @@ export function resolveShellConfig(config: ShellConfig): ResolvedShellConfig {
     consent: { enabled: false, ...config.consent },
     onLogout: config.onLogout,
     onKaufHref: config.onKaufHref,
+    onFahrplan: config.onFahrplan,
+    fahrplanVerfuegbar: config.fahrplanVerfuegbar,
     link: config.link,
     previewHost,
     extraPreviewHosts,

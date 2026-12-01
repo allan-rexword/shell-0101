@@ -3,8 +3,8 @@ import type { ShellApp, ShellConfig } from "../config";
 export const FIXTURE_APPS: ShellApp[] = [
   {
     id: "analyse",
-    label: "Analyse",
-    claim: "Potenzial im Manuskript",
+    label: "X-Ray Gutachten",
+    claim: "Potenzial und Zusammenhänge im Manuskript erkennen",
     href: "https://app.example/intern",
     icon: "analyse",
     deepLink: (ctx) =>
@@ -14,8 +14,8 @@ export const FIXTURE_APPS: ShellApp[] = [
   },
   {
     id: "editor",
-    label: "Editor",
-    claim: "Lesen und korrigieren",
+    label: "Textbuddy Editor",
+    claim: "Text lesen, bearbeiten und automatisch verbessern",
     href: "https://editor.example",
     icon: "editor",
     deepLink: (ctx) =>
@@ -36,8 +36,8 @@ export const FIXTURE_APPS: ShellApp[] = [
   },
   {
     id: "layout",
-    label: "Layout",
-    claim: "Druckfertiges PDF",
+    label: "Buchsatz",
+    claim: "Druckfertiges PDF und E-Book erzeugen",
     href: "https://layout.example",
     icon: "layout",
     deepLink: (ctx) =>
@@ -45,8 +45,8 @@ export const FIXTURE_APPS: ShellApp[] = [
   },
   {
     id: "expose",
-    label: "Exposé",
-    claim: "Einreichungspaket",
+    label: "Exposé & Verlag",
+    claim: "Verlagssuche und Einreichungspaket vorbereiten",
     href: "https://expose.example",
     icon: "expose",
     deepLink: (ctx) =>
@@ -56,8 +56,8 @@ export const FIXTURE_APPS: ShellApp[] = [
   },
   {
     id: "selfpublishing",
-    label: "Self-Publishing",
-    claim: "Eigene Veröffentlichung",
+    label: "Veröffentlichung",
+    claim: "In Buchhandlungen und Online-Shops",
     href: "https://www.example/self-publishing",
     icon: "selfpublishing",
     deepLink: (ctx) =>
@@ -67,8 +67,8 @@ export const FIXTURE_APPS: ShellApp[] = [
   },
   {
     id: "cover",
-    label: "Umschlag",
-    claim: "Umschlag mit Rücken",
+    label: "Umschlag-Designer",
+    claim: "Umschlag für Druck und E-Book gestalten",
     href: "https://cover.example",
     icon: "cover",
     deepLink: (ctx) =>
@@ -77,7 +77,7 @@ export const FIXTURE_APPS: ShellApp[] = [
   {
     id: "mockups",
     label: "3D-Mockups",
-    claim: "3D-Ansichten",
+    claim: "3D-Ansichten des Buchs generieren",
     href: "https://mockups.example/mockup",
     icon: "mockups",
     deepLink: (ctx) =>
@@ -88,7 +88,7 @@ export const FIXTURE_APPS: ShellApp[] = [
   {
     id: "metadaten",
     label: "Metadaten",
-    claim: "Buchdaten",
+    claim: "Buchdaten und Ausgaben erfassen",
     href: "https://meta.example",
     icon: "metadaten",
     deepLink: (ctx) =>
@@ -99,7 +99,7 @@ export const FIXTURE_APPS: ShellApp[] = [
   {
     id: "audio",
     label: "Hörbuch",
-    claim: "Hörfassung",
+    claim: "Dein eigenes Hörbuch produzieren",
     href: "https://audio.example",
     icon: "audio",
     optional: true,

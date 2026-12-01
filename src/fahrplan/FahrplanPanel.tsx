@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../ui/sheet";
 import { cn } from "../lib/cn";
+import { useOptionalShell } from "../provider";
+import type { KontoSprache } from "../hauptmenue/konto-stand";
 import { fahrplanPfad } from "./api";
+import { applyKatalogToFahrplan } from "./katalog";
 import { parseFahrplan, statusLabel } from "./parse";
 import type { FahrplanDokument, FahrplanEtappe, FahrplanFetch, FahrplanSchritt, FahrplanStatus } from "./types";
 
@@ -89,6 +92,7 @@ export function FahrplanPanel({
   organizerHref,
   className,
   timeoutMs = FAHRPLAN_TIMEOUT_MS,
+  sprache,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -99,8 +103,13 @@ export function FahrplanPanel({
   organizerHref?: string | undefined;
   className?: string | undefined;
   timeoutMs?: number | undefined;
+  sprache?: KontoSprache | undefined;
 }) {
-  const { id, doc, error, loading, slow, reload } = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs });
+  const shell = useOptionalShell();
+  const lang = sprache ?? shell?.sprache ?? "de";
+  const loaded = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs });
+  const { id, error, loading, slow, reload } = loaded;
+  const doc = loaded.doc ? applyKatalogToFahrplan(loaded.doc, lang, shell?.config.apps) : loaded.doc;
 
   if (!open) return null;
 

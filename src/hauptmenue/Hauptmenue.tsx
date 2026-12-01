@@ -6,7 +6,13 @@ import { Sheet, SheetContent, SheetTrigger } from "../ui/sheet";
 import { cn } from "../lib/cn";
 import type { AppId, AuftragKontext, LinkFn, ShellApp } from "../config";
 import { useOptionalShell } from "../provider";
-import { istFahrplanVerfuegbar, navOrder, type FahrplanVerfuegbar } from "./apps";
+import {
+  istAppWechselnVerfuegbar,
+  istFahrplanVerfuegbar,
+  navOrder,
+  type AppWechselnVerfuegbar,
+  type FahrplanVerfuegbar,
+} from "./apps";
 import { AppWechseln } from "./AppWechseln";
 import { KontoDropdown, kaufNavClick, type KontoSprache, type KontoStand, type Tarif, type TankStatus } from "./KontoMenu";
 import { appDeepLink, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";
@@ -34,6 +40,8 @@ export type HauptmenueProps = {
   onFahrplan?: () => void;
   /** When false, the Fahrplan item is omitted (not disabled). Defaults to a non-empty `kontext.auftrag`. */
   fahrplanVerfuegbar?: FahrplanVerfuegbar;
+  /** When false, App wechseln is omitted (not disabled). On Organizer, defaults to a non-empty `kontext.auftrag`; other apps default to shown. */
+  appWechselnVerfuegbar?: AppWechselnVerfuegbar;
   kontoHref?: string;
   shopHref?: string;
   loginHref?: string;
@@ -65,6 +73,8 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
   const onFahrplan = props.onFahrplan ?? cfg?.onFahrplan ?? (() => {});
   const fahrplanVerfuegbar = props.fahrplanVerfuegbar ?? cfg?.fahrplanVerfuegbar;
   const fahrplanSichtbar = istFahrplanVerfuegbar(kontext, fahrplanVerfuegbar);
+  const appWechselnVerfuegbar = props.appWechselnVerfuegbar ?? cfg?.appWechselnVerfuegbar;
+  const appWechselnSichtbar = istAppWechselnVerfuegbar(aktuelleApp, kontext, appWechselnVerfuegbar);
   const kontoHref = props.kontoHref ?? cfg?.urls.kontoHref ?? "#";
   const shopHref = props.shopHref ?? cfg?.urls.shopHref ?? "#";
   const loginHref = props.loginHref ?? cfg?.urls.loginHref ?? "#";
@@ -115,6 +125,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           neuesManuskript={neuesManuskript}
           onFahrplan={onFahrplan}
           fahrplanSichtbar={fahrplanSichtbar}
+          appWechselnSichtbar={appWechselnSichtbar}
           organizerHref={organizerHref}
           kontoHref={kontoHref}
           shopHref={shopHref}
@@ -145,6 +156,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
               neuesManuskript={neuesManuskript}
               onFahrplan={onFahrplan}
               fahrplanSichtbar={fahrplanSichtbar}
+              appWechselnSichtbar={appWechselnSichtbar}
               organizerHref={organizerHref}
               kontoHref={kontoHref}
               shopHref={shopHref}
@@ -175,6 +187,7 @@ function NavEintraege({
   neuesManuskript,
   onFahrplan,
   fahrplanSichtbar,
+  appWechselnSichtbar,
   organizerHref,
   kontoHref,
   shopHref,
@@ -197,6 +210,7 @@ function NavEintraege({
   neuesManuskript: NeuesManuskript;
   onFahrplan: () => void;
   fahrplanSichtbar: boolean;
+  appWechselnSichtbar: boolean;
   organizerHref: string;
   kontoHref: string;
   shopHref: string;
@@ -224,6 +238,7 @@ function NavEintraege({
       case "neu":
         return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={urls} className={navCls} />;
       case "apps":
+        if (!appWechselnSichtbar) return null;
         return (
           <AppWechseln
             key={key}

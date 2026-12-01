@@ -165,6 +165,7 @@ function resolveShellConfig(config) {
     onKaufHref: config.onKaufHref,
     onFahrplan: config.onFahrplan,
     fahrplanVerfuegbar: config.fahrplanVerfuegbar,
+    appWechselnVerfuegbar: config.appWechselnVerfuegbar,
     link: config.link,
     previewHost,
     extraPreviewHosts,
@@ -818,6 +819,12 @@ function istFahrplanVerfuegbar(kontext = {}, signal) {
   if (kontext.fahrplan === false) return false;
   return Boolean(kontext.auftrag?.trim());
 }
+function istAppWechselnVerfuegbar(aktuelleApp, kontext = {}, signal) {
+  if (typeof signal === "function") return signal(kontext, aktuelleApp);
+  if (typeof signal === "boolean") return signal;
+  if (aktuelleApp === "organizer") return Boolean(kontext.auftrag?.trim());
+  return true;
+}
 function katalogApps(apps, sprache = "de") {
   return applyKatalogApps(catalog(apps), sprache);
 }
@@ -1333,6 +1340,8 @@ function Hauptmenue(props = {}) {
   });
   const fahrplanVerfuegbar = props.fahrplanVerfuegbar ?? cfg?.fahrplanVerfuegbar;
   const fahrplanSichtbar = istFahrplanVerfuegbar(kontext, fahrplanVerfuegbar);
+  const appWechselnVerfuegbar = props.appWechselnVerfuegbar ?? cfg?.appWechselnVerfuegbar;
+  const appWechselnSichtbar = istAppWechselnVerfuegbar(aktuelleApp, kontext, appWechselnVerfuegbar);
   const kontoHref = props.kontoHref ?? cfg?.urls.kontoHref ?? "#";
   const shopHref = props.shopHref ?? cfg?.urls.shopHref ?? "#";
   const loginHref = props.loginHref ?? cfg?.urls.loginHref ?? "#";
@@ -1378,6 +1387,7 @@ function Hauptmenue(props = {}) {
         neuesManuskript,
         onFahrplan,
         fahrplanSichtbar,
+        appWechselnSichtbar,
         organizerHref,
         kontoHref,
         shopHref,
@@ -1406,6 +1416,7 @@ function Hauptmenue(props = {}) {
           neuesManuskript,
           onFahrplan,
           fahrplanSichtbar,
+          appWechselnSichtbar,
           organizerHref,
           kontoHref,
           shopHref,
@@ -1433,6 +1444,7 @@ function NavEintraege({
   neuesManuskript,
   onFahrplan,
   fahrplanSichtbar,
+  appWechselnSichtbar,
   organizerHref,
   kontoHref,
   shopHref,
@@ -1456,6 +1468,7 @@ function NavEintraege({
       case "neu":
         return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls, className: navCls2 }, key);
       case "apps":
+        if (!appWechselnSichtbar) return null;
         return /* @__PURE__ */ jsx(
           AppWechseln,
           {
@@ -3932,6 +3945,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

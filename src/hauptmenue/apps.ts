@@ -7,6 +7,7 @@ export type { AppId, AuftragKontext, ResolvedShellApp, ShellApp };
 export type AppIconId = string;
 export type AppKatalogEintrag = ShellApp;
 export type FahrplanVerfuegbar = boolean | ((ctx: AuftragKontext) => boolean);
+export type AppWechselnVerfuegbar = boolean | ((ctx: AuftragKontext, aktuelleApp: AppId) => boolean);
 
 export type NavKey = "organizer" | "neu" | "apps" | "fahrplan" | "konto" | "preise" | "anmelden" | "registrieren";
 
@@ -31,6 +32,21 @@ export function istFahrplanVerfuegbar(
   if (kontext.fahrplan === true) return true;
   if (kontext.fahrplan === false) return false;
   return Boolean(kontext.auftrag?.trim());
+}
+
+/**
+ * App-wechseln nav is omitted (not disabled) on Organizer without an open case,
+ * unless the host overrides availability.
+ */
+export function istAppWechselnVerfuegbar(
+  aktuelleApp: AppId,
+  kontext: AuftragKontext = {},
+  signal?: AppWechselnVerfuegbar | undefined,
+): boolean {
+  if (typeof signal === "function") return signal(kontext, aktuelleApp);
+  if (typeof signal === "boolean") return signal;
+  if (aktuelleApp === "organizer") return Boolean(kontext.auftrag?.trim());
+  return true;
 }
 
 export function katalogApps(apps?: ShellApp[], sprache: KontoSprache = "de"): ShellApp[] {

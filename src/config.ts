@@ -129,6 +129,8 @@ export type ShellConfig = {
   onFahrplan?: () => void;
   /** Hide the Fahrplan nav item when false. Function form can inspect the open case. */
   fahrplanVerfuegbar?: boolean | ((ctx: AuftragKontext) => boolean);
+  /** Hide App wechseln when false. On Organizer, omitted without `auftrag` unless overridden. */
+  appWechselnVerfuegbar?: boolean | ((ctx: AuftragKontext, aktuelleApp: AppId) => boolean);
   link?: LinkFn;
   previewHost?: (hostname: string) => boolean;
   extraPreviewHosts?: readonly string[];
@@ -150,6 +152,7 @@ export type ResolvedShellConfig = {
   onKaufHref?: (href: string) => boolean;
   onFahrplan?: () => void;
   fahrplanVerfuegbar?: boolean | ((ctx: AuftragKontext) => boolean);
+  appWechselnVerfuegbar?: boolean | ((ctx: AuftragKontext, aktuelleApp: AppId) => boolean);
   link?: LinkFn;
   previewHost: (hostname: string) => boolean;
   extraPreviewHosts: readonly string[];
@@ -263,6 +266,7 @@ export function resolveShellConfig(config: ShellConfig): ResolvedShellConfig {
     onKaufHref: config.onKaufHref,
     onFahrplan: config.onFahrplan,
     fahrplanVerfuegbar: config.fahrplanVerfuegbar,
+    appWechselnVerfuegbar: config.appWechselnVerfuegbar,
     link: config.link,
     previewHost,
     extraPreviewHosts,

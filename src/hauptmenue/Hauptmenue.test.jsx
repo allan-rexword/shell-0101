@@ -40,6 +40,29 @@ test("Fahrplan nav is omitted without an order and shown with one", () => {
   expect(kontextOff).not.toContain('data-nav-key="fahrplan"');
 });
 
+test("App wechseln is omitted on Organizer without an open case", () => {
+  const ohne = renderToStaticMarkup(<Hauptmenue {...base} auth="user" aktuelleApp="organizer" />);
+  expect(ohne).not.toContain('data-nav-key="apps"');
+  expect(ohne).not.toContain('data-app-wechseln');
+  const mit = renderToStaticMarkup(
+    <Hauptmenue {...base} auth="user" aktuelleApp="organizer" kontext={{ auftrag: "12" }} />,
+  );
+  expect(mit).toContain('data-nav-key="apps"');
+  expect(mit).toContain('data-app-wechseln');
+  const andere = renderToStaticMarkup(<Hauptmenue {...base} aktuelleApp="analyse" />);
+  expect(andere).toContain('data-nav-key="apps"');
+  const hostOff = renderToStaticMarkup(
+    <Hauptmenue
+      {...base}
+      auth="user"
+      aktuelleApp="organizer"
+      kontext={{ auftrag: "12" }}
+      appWechselnVerfuegbar={false}
+    />,
+  );
+  expect(hostOff).not.toContain('data-nav-key="apps"');
+});
+
 test("guest Preise and signed-in Shop/Tarif mark checkout entries", () => {
   expect(renderToStaticMarkup(<Hauptmenue {...base} />)).toContain('data-kauf-tab="shop"');
   const menu = readFileSync(resolve(dir, "KontoMenu.tsx"), "utf8");

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resolveShellConfig } from "../config";
 import { setResolvedShellConfig } from "../runtime";
 import { FIXTURE_APPS, testShellConfig } from "../test/fixture-apps";
-import { istFahrplanVerfuegbar, menueApps, navOrder } from "./apps";
+import { istAppWechselnVerfuegbar, istFahrplanVerfuegbar, menueApps, navOrder } from "./apps";
 import { applyKatalog, menueAppGruppen } from "./katalog";
 import { appDeepLink, fahrplanZielHref, homepageUrl, organizerUploadUrl } from "./urls";
 
@@ -65,6 +65,16 @@ describe("hauptmenue catalog", () => {
     expect(istFahrplanVerfuegbar({ auftrag: "12" }, false)).toBe(false);
     expect(istFahrplanVerfuegbar({}, true)).toBe(true);
     expect(istFahrplanVerfuegbar({ auftrag: "12" }, (ctx) => ctx.auftrag === "99")).toBe(false);
+  });
+
+  it("hides App wechseln on Organizer without an open case", () => {
+    expect(istAppWechselnVerfuegbar("organizer", {})).toBe(false);
+    expect(istAppWechselnVerfuegbar("organizer", { auftrag: "  " })).toBe(false);
+    expect(istAppWechselnVerfuegbar("organizer", { auftrag: "12" })).toBe(true);
+    expect(istAppWechselnVerfuegbar("analyse", {})).toBe(true);
+    expect(istAppWechselnVerfuegbar("organizer", {}, true)).toBe(true);
+    expect(istAppWechselnVerfuegbar("organizer", { auftrag: "12" }, false)).toBe(false);
+    expect(istAppWechselnVerfuegbar("organizer", {}, (_, app) => app === "analyse")).toBe(false);
   });
 
   it("keeps signed-in order without the current module as a bar item", () => {

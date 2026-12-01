@@ -624,7 +624,7 @@ var APP_KATALOG = [
     id: "editor",
     group: "vorbereiten",
     aliases: ["text-editor", "lektorat", "korrektur"],
-    label: { de: "Editor", en: "Editor", fr: "\xC9diteur" },
+    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "\xC9diteur Textbuddy" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
       en: "Read, edit, and improve the text automatically",

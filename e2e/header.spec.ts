@@ -56,6 +56,7 @@ test.describe("host Tailwind v4 + theme.css after", () => {
       await expect(appMenu.getByText("Verlag suchen")).toBeVisible();
       await expect(appMenu.getByText("Extras")).toBeVisible();
       await expect(appMenu.getByText("X-Ray Gutachten")).toBeVisible();
+      await expect(appMenu.getByText("Textbuddy Editor")).toBeVisible();
       await expect(appMenu.getByText("Veröffentlichung")).toBeVisible();
       await shot(page, `apps-dropdown-${width}.png`);
       await page.keyboard.press("Escape");
@@ -90,6 +91,14 @@ test.describe("host Tailwind v4 + theme.css after", () => {
     await page.goto("/?fahrplan=0");
     await expect(page.locator("[data-nav-desktop] [data-nav-key='fahrplan']")).toHaveCount(0);
     await shot(page, "fahrplan-nav-ausgeblendet-1920.png");
+
+    await page.goto("/?panel=fahrplan");
+    const panel = page.locator("[data-fahrplan-panel]");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Textbuddy Editor")).toBeVisible();
+    await expect(panel.getByText("Vorbereiten und verbessern")).toBeVisible();
+    mkdirSync(shotDir, { recursive: true });
+    await panel.screenshot({ path: resolve(shotDir, "fahrplan-panel-1920.png") });
   });
 
   test("375: exactly one hamburger, desktop nav hidden, one-line bar", async ({ page }) => {

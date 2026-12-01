@@ -63,7 +63,6 @@ export const APP_KATALOG_GRUPPEN: readonly KatalogGruppe[] = [
 /**
  * Canonical names, claims, groups, and order for App wechseln and Fahrplan.
  * Hosts keep `id`, hrefs, and deep links; labels/claims come from here.
- * The editor product name is host-branded (not stored in this package).
  */
 export const APP_KATALOG: readonly KatalogEintrag[] = [
   {
@@ -81,7 +80,7 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
     id: "editor",
     group: "vorbereiten",
     aliases: ["text-editor", "lektorat", "korrektur"],
-    label: { de: "Editor", en: "Editor", fr: "Éditeur" },
+    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
       en: "Read, edit, and improve the text automatically",

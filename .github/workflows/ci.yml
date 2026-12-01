@@ -22,13 +22,4 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - run: bunx playwright test
       - name: brand-neutral
-        run: |
-          n1=scri
-          n2=bigo
-          n3=text
-          n4=buddy
-          n5=buch
-          n6=worx
-          if git grep -i "$n1$n2"; then echo "forbidden brand string found" >&2; exit 1; fi
-          if git grep -i "$n3$n4"; then echo "forbidden brand string found" >&2; exit 1; fi
-          if git grep -i "$n5$n6"; then echo "forbidden brand string found" >&2; exit 1; fi
+        run: bun scripts/check-brand.mjs

@@ -34,13 +34,14 @@ describe("hauptmenue catalog", () => {
       "extras",
     ]);
     const vorbereiten = menueAppGruppen("organizer", FIXTURE_APPS)[0];
-    expect(vorbereiten?.apps.map((a) => a.label)).toEqual(["X-Ray Gutachten", "Editor"]);
+    expect(vorbereiten?.apps.map((a) => a.label)).toEqual(["X-Ray Gutachten", "Textbuddy Editor"]);
+    expect(menueApps("organizer", FIXTURE_APPS).find((a) => a.id === "editor")?.id).toBe("editor");
+    expect(menueApps("organizer", FIXTURE_APPS, "en").find((a) => a.id === "editor")?.label).toBe("Textbuddy Editor");
+    expect(menueApps("organizer", FIXTURE_APPS, "fr").find((a) => a.id === "editor")?.label).toBe("Éditeur Textbuddy");
     expect(menueApps("organizer", FIXTURE_APPS).find((a) => a.id === "selfpublishing")?.label).toBe("Veröffentlichung");
     expect(menueApps("organizer", FIXTURE_APPS, "en").find((a) => a.id === "expose")?.label).toBe("Proposal & publishers");
     const branded = menueApps("organizer", FIXTURE_APPS.map((a) => (a.id === "editor" ? { ...a, brandLabel: "Host-Editor" } : a)));
     expect(branded.find((a) => a.id === "editor")?.label).toBe("Host-Editor");
-    const src = JSON.stringify(menueAppGruppen("organizer", FIXTURE_APPS));
-    expect(src.toLowerCase()).not.toMatch(/text\s*buddy/);
   });
 
   it("hides Fahrplan unless the host or an open case says it exists", () => {

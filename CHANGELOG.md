@@ -4,7 +4,7 @@
 
 - Konto-Menü: Punkt «Guthaben» entfällt. Die verfügbaren Zeichen stehen klein unter dem Tarif-Balken (auch ohne Abo, z. B. «Kein aktiver Tarif» plus «50.000 Zeichen»). Die große Zeile «… Zeichen verfügbar» als Titel entfällt.
 - Fahrplan-Nav: der Punkt wird ausgeblendet, nicht disabled, wenn kein Fahrplan da ist. Hosts setzen `fahrplanVerfuegbar` (boolean oder Callback) oder `kontext.fahrplan`; ohne Signal gilt ein nicht-leeres `kontext.auftrag`.
-- App-Katalog: gleiche Gruppen, Namen, Reihenfolge und Claims in «App wechseln» und im Fahrplan (`APP_KATALOG`, `applyKatalogToFahrplan`). Self-Publishing und Verlagsweg sind Alternativen. `id` `selfpublishing` ist «Veröffentlichung» (bisheriger PoD-/SP-Weg); der Exposé-SP-Modus ist kein eigener Menüpunkt.
+- App-Katalog: gleiche Gruppen, Namen, Reihenfolge und Claims in «App wechseln» und im Fahrplan (`APP_KATALOG`, `applyKatalogToFahrplan`). Self-Publishing und Verlagsweg sind Alternativen. `id` `editor` heißt «Textbuddy Editor» (EN gleich, FR «Éditeur Textbuddy»), Key bleibt `editor`. `id` `selfpublishing` ist «Veröffentlichung» (bisheriger PoD-/SP-Weg); der Exposé-SP-Modus ist kein eigener Menüpunkt.
 
 ## 1.1.0
 

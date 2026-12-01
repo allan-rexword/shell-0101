@@ -14,7 +14,7 @@ export const FIXTURE_APPS: ShellApp[] = [
   },
   {
     id: "editor",
-    label: "Editor",
+    label: "Textbuddy Editor",
     claim: "Text lesen, bearbeiten und automatisch verbessern",
     href: "https://editor.example",
     icon: "editor",

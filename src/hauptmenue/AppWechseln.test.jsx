@@ -36,6 +36,7 @@ test("groups apps with catalog headings", () => {
   expect(html).toContain("Verlag suchen");
   expect(html).toContain("Extras");
   expect(html).toContain("X-Ray Gutachten");
+  expect(html).toContain("Textbuddy Editor");
   expect(html).toContain("Veröffentlichung");
   expect(html).not.toContain("SelfPublishing");
   expect(html).not.toContain("Cover-Designer");

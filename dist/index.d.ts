@@ -287,7 +287,6 @@ declare const APP_KATALOG_GRUPPEN: readonly KatalogGruppe[];
 /**
  * Canonical names, claims, groups, and order for App wechseln and Fahrplan.
  * Hosts keep `id`, hrefs, and deep links; labels/claims come from here.
- * The editor product name is host-branded (not stored in this package).
  */
 declare const APP_KATALOG: readonly KatalogEintrag[];
 declare function katalogEintrag(id: string | undefined | null): KatalogEintrag | undefined;

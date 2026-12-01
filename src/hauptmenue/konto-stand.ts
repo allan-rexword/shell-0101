@@ -29,6 +29,8 @@ export type KontoTankView = {
   title: string;
   subtitle: string | null;
   extra: string | null;
+  /** Compact count under the tariff bar; not repeated as the title. */
+  stand: string | null;
   tooltip: string;
   barPercent: number | null;
   barHidden: boolean;
@@ -331,6 +333,7 @@ export function kontoTankView(stand: KontoStand, status: TankStatus = "werte", s
       title: fehlstandTitel(stand, status, sprache),
       subtitle: null,
       extra: null,
+      stand: null,
       tooltip: statusHinweis(status, sprache),
       barPercent: null,
       barHidden: true,
@@ -342,17 +345,19 @@ export function kontoTankView(stand: KontoStand, status: TankStatus = "werte", s
 
   const unbegrenzt = istUnbegrenzt(stand);
   const verfuegbar = verfuegbarZeichen(stand);
-  const subtitle = hatAktivenTarif(stand)
+  const title = hatAktivenTarif(stand)
     ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : tx.keinTarif)
     : tx.keinTarif;
+  const standKurz = unbegrenzt ? tx.unbegrenzt : tx.guthabenStand(fmtZeichen(verfuegbar, sprache));
   const gauge = balken(stand, unbegrenzt);
   const tooltip =
     kontoTankTooltip(stand, sprache) ?? (unbegrenzt ? tx.unbegrenztTip : hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
 
   return {
-    title: unbegrenzt ? tx.unbegrenztTip : tx.verfuegbar(fmtZeichen(verfuegbar, sprache)),
-    subtitle,
-    extra: unbegrenzt ? tx.unbegrenzt : null,
+    title,
+    subtitle: null,
+    extra: null,
+    stand: standKurz,
     tooltip,
     barPercent: gauge.hidden ? null : gauge.percent,
     barHidden: gauge.hidden,
@@ -378,10 +383,7 @@ export function guthabenNavLabel(_stand?: KontoStand, _status?: TankStatus, spra
 
 /** Compact count for the account submenu; not used as a top-level nav label. */
 export function guthabenStandKurz(stand: KontoStand, status: TankStatus = "werte", sprache: KontoSprache = "de"): string | null {
-  const view = kontoTankView(stand, status, sprache);
-  if (view.unavailable) return null;
-  if (istUnbegrenzt(stand)) return TEXT[sprache].unbegrenzt;
-  return TEXT[sprache].guthabenStand(fmtZeichen(verfuegbarZeichen(stand), sprache));
+  return kontoTankView(stand, status, sprache).stand;
 }
 
 export function guthabenNavHref(stand: KontoStand, status: TankStatus, kontoHref: string, shopHref: string): string {

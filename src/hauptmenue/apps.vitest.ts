@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { resolveShellConfig } from "../config";
 import { setResolvedShellConfig } from "../runtime";
 import { FIXTURE_APPS, testShellConfig } from "../test/fixture-apps";
-import { menueApps, navOrder } from "./apps";
+import { istFahrplanVerfuegbar, menueApps, navOrder } from "./apps";
+import { menueAppGruppen } from "./katalog";
 import { appDeepLink, fahrplanZielHref, homepageUrl, organizerUploadUrl } from "./urls";
 
 describe("hauptmenue catalog", () => {
@@ -12,6 +13,43 @@ describe("hauptmenue catalog", () => {
     expect(ids).toContain("organizer");
     expect(ids).toContain("editor");
     expect(ids).toContain("audio");
+  });
+
+  it("orders switcher apps by catalog groups", () => {
+    expect(menueApps("organizer", FIXTURE_APPS).map((a) => a.id)).toEqual([
+      "analyse",
+      "editor",
+      "layout",
+      "cover",
+      "mockups",
+      "audio",
+      "selfpublishing",
+      "expose",
+      "metadaten",
+    ]);
+    expect(menueAppGruppen("organizer", FIXTURE_APPS).map((s) => s.group?.id)).toEqual([
+      "vorbereiten",
+      "selfpublishing",
+      "verlag",
+      "extras",
+    ]);
+    const vorbereiten = menueAppGruppen("organizer", FIXTURE_APPS)[0];
+    expect(vorbereiten?.apps.map((a) => a.label)).toEqual(["X-Ray Gutachten", "Editor"]);
+    expect(menueApps("organizer", FIXTURE_APPS).find((a) => a.id === "selfpublishing")?.label).toBe("Veröffentlichung");
+    expect(menueApps("organizer", FIXTURE_APPS, "en").find((a) => a.id === "expose")?.label).toBe("Proposal & publishers");
+    const branded = menueApps("organizer", FIXTURE_APPS.map((a) => (a.id === "editor" ? { ...a, brandLabel: "Host-Editor" } : a)));
+    expect(branded.find((a) => a.id === "editor")?.label).toBe("Host-Editor");
+    const src = JSON.stringify(menueAppGruppen("organizer", FIXTURE_APPS));
+    expect(src.toLowerCase()).not.toMatch(/text\s*buddy/);
+  });
+
+  it("hides Fahrplan unless the host or an open case says it exists", () => {
+    expect(istFahrplanVerfuegbar({})).toBe(false);
+    expect(istFahrplanVerfuegbar({ auftrag: "12" })).toBe(true);
+    expect(istFahrplanVerfuegbar({ auftrag: "12", fahrplan: false })).toBe(false);
+    expect(istFahrplanVerfuegbar({ auftrag: "12" }, false)).toBe(false);
+    expect(istFahrplanVerfuegbar({}, true)).toBe(true);
+    expect(istFahrplanVerfuegbar({ auftrag: "12" }, (ctx) => ctx.auftrag === "99")).toBe(false);
   });
 
   it("keeps signed-in order without the current module as a bar item", () => {

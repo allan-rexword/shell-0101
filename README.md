@@ -54,6 +54,10 @@ Oder Tokens selbst einbinden: `import "shell-0101/tailwind-theme.css"`.
 
 `Hauptmenue` braucht keine Pflicht-Props: Session, Tarif, Sprache und URLs kommen vom Provider. Alte Props bleiben optionale Overrides.
 
+«App wechseln» und der Fahrplan nutzen denselben Katalog (`APP_KATALOG`): Gruppen **Vorbereiten und verbessern**, **Self-Publishing**, **Verlag suchen**, **Extras**. Self-Publishing und Verlagsweg sind Alternativen, keine aufeinanderfolgenden Pflicht-Schritte. Hosts übergeben weiter `id`, hrefs und `deepLink`; Labels/Claims kommen aus dem Paket (DE/EN/FR). `id: "selfpublishing"` ist der bisherige PoD-/Self-Publishing-Weg («Veröffentlichung»), nicht die Verlagssuche.
+
+Fahrplan in der Nav: weglassen, nicht disabled. `fahrplanVerfuegbar={false}` oder `kontext.fahrplan: false`, wenn der Fall keinen Fahrplan hat. Ohne Signal erscheint der Punkt nur bei nicht-leerem `kontext.auftrag`.
+
 ## Umgebung (Preview / Live)
 
 Hosts führen **eine Config-Datei je App**. Das Paket kennt keine Produkt-Hosts; Adressen und die Preview-Regel kommen vom Host.
@@ -89,7 +93,7 @@ const apiBase = env === "preview" ? "https://api.stage.example" : "https://api.e
 | Feld | Zweck |
 | --- | --- |
 | `brand.name` / `brand.wordmark` / `brand.logo` | Wordmark, Logo (`ReactNode` oder URL) |
-| `apps[]` | Navigation: `{ id, label, href?, previewHref?, liveHref?, icon?, claim?, deepLink? }`. `href` gilt für beide Modi; ohne `liveHref` im Live-Modus kein Eintrag |
+| `apps[]` | Navigation: `{ id, label, href?, previewHref?, liveHref?, icon?, claim?, brandLabel?, group?, deepLink? }`. `href` gilt für beide Modi; ohne `liveHref` im Live-Modus kein Eintrag. Bekannte `id`s bekommen Namen, Claims, Gruppe und Reihenfolge aus `APP_KATALOG`; `brandLabel` überschreibt den Katalognamen (Host-Marke) |
 | `urls` | `kontoHref`, `shopHref`, `loginHref`, `preiseHref` als String oder `{ preview, live }`; optional `homepage`, `uploadHref`, `shopStageHostname` |
 | `previewHost` / `extraPreviewHosts` / `envParam` / `env` | Preview-Regel, Stage-Slugs, Query-Name, optional gepinnter Modus |
 | `storageKeys.envMode` | Gespeicherter Override (Default `shell:env`) |
@@ -130,7 +134,7 @@ Exportierte Konstanten (`KAUF_CHANNEL`, `STORAGE_KEY`, …) sind diese Defaults 
 
 ## Update
 
-Nach einem Git-Tag `v1.1.0` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
+Nach einem Git-Tag `v1.2.0` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
 
 ## Entwicklung
 

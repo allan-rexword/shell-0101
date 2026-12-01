@@ -28,6 +28,19 @@ test("native anchors do not receive caseId", () => {
   expect(html).not.toContain("caseId=");
 });
 
+test("groups apps with catalog headings", () => {
+  const html = renderToStaticMarkup(<AppWechseln {...base} aktuelleApp="organizer" />);
+  expect(html).toContain("data-app-group=\"vorbereiten\"");
+  expect(html).toContain("Vorbereiten und verbessern");
+  expect(html).toContain("Self-Publishing");
+  expect(html).toContain("Verlag suchen");
+  expect(html).toContain("Extras");
+  expect(html).toContain("X-Ray Gutachten");
+  expect(html).toContain("Veröffentlichung");
+  expect(html).not.toContain("SelfPublishing");
+  expect(html).not.toContain("Cover-Designer");
+});
+
 test("host Link receives caseId", () => {
   const html = renderToStaticMarkup(
     <AppWechseln

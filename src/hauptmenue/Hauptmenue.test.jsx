@@ -24,12 +24,20 @@ const base = {
   includeBrand: false,
 };
 
-test("Fahrplan is disabled without an order and enabled with one", () => {
+test("Fahrplan nav is omitted without an order and shown with one", () => {
   const leer = renderToStaticMarkup(<Hauptmenue {...base} />);
-  expect(leer).toMatch(/data-nav-key="fahrplan"[^>]*disabled/);
+  expect(leer).not.toContain('data-nav-key="fahrplan"');
   const voll = renderToStaticMarkup(<Hauptmenue {...base} kontext={{ auftrag: "12" }} />);
   expect(voll).toMatch(/data-nav-key="fahrplan"/);
   expect(voll).not.toMatch(/data-nav-key="fahrplan"[^>]*disabled/);
+  const hostOff = renderToStaticMarkup(
+    <Hauptmenue {...base} kontext={{ auftrag: "12" }} fahrplanVerfuegbar={false} />,
+  );
+  expect(hostOff).not.toContain('data-nav-key="fahrplan"');
+  const kontextOff = renderToStaticMarkup(
+    <Hauptmenue {...base} kontext={{ auftrag: "12", fahrplan: false }} />,
+  );
+  expect(kontextOff).not.toContain('data-nav-key="fahrplan"');
 });
 
 test("guest Preise and signed-in Shop/Tarif mark checkout entries", () => {
@@ -73,7 +81,13 @@ function desktopNav(html) {
 
 test("signed-in bar has no top-level Guthaben entry", () => {
   const html = renderToStaticMarkup(
-    <Hauptmenue {...base} auth="user" konto={{ zeichenGesamt: 6900549, paketZeichen: 6900549 }} tankStatus="werte" />,
+    <Hauptmenue
+      {...base}
+      auth="user"
+      kontext={{ auftrag: "12" }}
+      konto={{ zeichenGesamt: 6900549, paketZeichen: 6900549 }}
+      tankStatus="werte"
+    />,
   );
   const keys = [...desktopNav(html).matchAll(/data-nav-key="([^"]+)"/g)].map((m) => m[1]);
   expect(keys).toEqual(["organizer", "neu", "apps", "fahrplan", "konto"]);
@@ -81,21 +95,25 @@ test("signed-in bar has no top-level Guthaben entry", () => {
   expect(html).not.toContain('data-nav-key="guthaben"');
   expect(renderToStaticMarkup(<Hauptmenue {...base} auth="guest" />)).not.toContain('data-nav-key="guthaben"');
   const menu = readFileSync(resolve(dir, "KontoMenu.tsx"), "utf8");
-  expect(menu).toContain("data-nav-guthaben");
+  expect(menu).not.toContain("data-nav-guthaben");
+  expect(menu).not.toMatch(/>Guthaben</);
 });
 
-test("Konto submenu shows the character count on Guthaben and has no i-hint", () => {
+test("Konto tank shows the character count small under the bar, not as a Guthaben row", () => {
   const konto = { zeichenGesamt: 6900549, paketZeichen: 6900549 };
   const tank = renderToStaticMarkup(
     <TarifTank tarif={null} konto={konto} kontoHref="/k" shopHref="/s" status="werte" sprache="de" />,
   );
-  expect(tank).toContain(`${fmtZeichen(6900549, "de")} Zeichen verfügbar`);
+  expect(tank).toContain("Kein aktiver Tarif");
+  expect(tank).toContain(`data-konto-stand=""`);
+  expect(tank).toContain(`${fmtZeichen(6900549, "de")} Zeichen`);
+  expect(tank).not.toContain(`${fmtZeichen(6900549, "de")} Zeichen verfügbar`);
+  expect(tank).not.toContain("Guthaben");
   expect(tank).not.toContain('data-hint="info"');
   expect(tank).not.toMatch(/>i</);
   const src = readFileSync(resolve(dir, "KontoMenu.tsx"), "utf8");
-  expect(src).toContain("data-nav-guthaben");
   expect(src).toContain("data-konto-stand");
-  expect(src).toContain("guthabenStandKurz");
+  expect(src).not.toContain("data-nav-guthaben");
   expect(src).not.toContain("data-hint");
   expect(guthabenStandKurz(konto, "werte", "de")).toBe(`${fmtZeichen(6900549, "de")} Zeichen`);
   expect(guthabenStandKurz(konto, "werte", "de")).toMatch(/\d/);

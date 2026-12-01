@@ -41,6 +41,11 @@ type AppId = string;
 type AuftragKontext = {
     auftrag?: string | null | undefined;
     ausgabe?: string | null | undefined;
+    /**
+     * When `false`, the Fahrplan nav item is omitted even if `auftrag` is set.
+     * When `true`, it is shown. When omitted, the shell shows Fahrplan iff `auftrag` is non-empty.
+     */
+    fahrplan?: boolean | null | undefined;
 };
 type ShellApp = {
     id: AppId;
@@ -49,8 +54,12 @@ type ShellApp = {
     previewHref?: string;
     liveHref?: string;
     claim?: string;
+    /** Host product name; wins over the catalog label (package stays brand-neutral). */
+    brandLabel?: string;
     icon?: string | ReactNode;
     optional?: boolean;
+    /** Catalog group (`vorbereiten` | `selfpublishing` | `verlag` | `extras`). Filled from the package catalog for known ids. */
+    group?: string;
     deepLink?: (ctx: AuftragKontext) => string;
 };
 type ResolvedShellApp = ShellApp & {
@@ -135,6 +144,9 @@ type ShellConfig = {
     consent?: ShellConsent;
     onLogout?: () => void;
     onKaufHref?: (href: string) => boolean;
+    onFahrplan?: () => void;
+    /** Hide the Fahrplan nav item when false. Function form can inspect the open case. */
+    fahrplanVerfuegbar?: boolean | ((ctx: AuftragKontext) => boolean);
     link?: LinkFn;
     previewHost?: (hostname: string) => boolean;
     extraPreviewHosts?: readonly string[];
@@ -153,6 +165,8 @@ type ResolvedShellConfig = {
     consent: Required<Pick<ShellConsent, "enabled">> & ShellConsent;
     onLogout?: () => void;
     onKaufHref?: (href: string) => boolean;
+    onFahrplan?: () => void;
+    fahrplanVerfuegbar?: boolean | ((ctx: AuftragKontext) => boolean);
     link?: LinkFn;
     previewHost: (hostname: string) => boolean;
     extraPreviewHosts: readonly string[];
@@ -189,6 +203,8 @@ type KontoTankView = {
     title: string;
     subtitle: string | null;
     extra: string | null;
+    /** Compact count under the tariff bar; not repeated as the title. */
+    stand: string | null;
     tooltip: string;
     barPercent: number | null;
     barHidden: boolean;
@@ -238,11 +254,54 @@ declare function ShellProvider({ config, children, queryClient, }: {
 declare function cn(...inputs: ClassValue[]): string;
 
 type AppIconId = string;
+type FahrplanVerfuegbar = boolean | ((ctx: AuftragKontext) => boolean);
 type NavKey = "organizer" | "neu" | "apps" | "fahrplan" | "konto" | "preise" | "anmelden" | "registrieren";
 declare function catalog(apps?: ShellApp[]): ShellApp[];
-declare function menueApps(aktuelleApp: AppId, apps?: ShellApp[]): ShellApp[];
+declare function menueApps(aktuelleApp: AppId, apps?: ShellApp[], sprache?: KontoSprache): ShellApp[];
+/**
+ * Fahrplan nav is omitted (not disabled) unless the host says it is available.
+ * Precedence: explicit prop/config signal, then `kontext.fahrplan`, then a non-empty `auftrag`.
+ */
+declare function istFahrplanVerfuegbar(kontext?: AuftragKontext, signal?: FahrplanVerfuegbar | undefined): boolean;
+declare function katalogApps(apps?: ShellApp[], sprache?: KontoSprache): ShellApp[];
 declare function navOrder(signedIn: boolean): NavKey[];
 declare function findApp(id: AppId, apps?: ShellApp[]): ShellApp | undefined;
+
+type KatalogGruppeId = "vorbereiten" | "selfpublishing" | "verlag" | "extras";
+type KatalogI18n = Record<KontoSprache, string>;
+type KatalogGruppe = {
+    id: KatalogGruppeId;
+    /** Self-publishing and the publisher path are alternatives, not sequential steps. */
+    alternative: boolean;
+    label: KatalogI18n;
+};
+type KatalogEintrag = {
+    id: AppId;
+    group: KatalogGruppeId;
+    label: KatalogI18n;
+    claim: KatalogI18n;
+    /** Partner/Fahrplan step ids and host aliases that should use this entry. */
+    aliases: readonly string[];
+};
+declare const APP_KATALOG_GRUPPEN: readonly KatalogGruppe[];
+/**
+ * Canonical names, claims, groups, and order for App wechseln and Fahrplan.
+ * Hosts keep `id`, hrefs, and deep links; labels/claims come from here.
+ * The editor product name is host-branded (not stored in this package).
+ */
+declare const APP_KATALOG: readonly KatalogEintrag[];
+declare function katalogEintrag(id: string | undefined | null): KatalogEintrag | undefined;
+declare function applyKatalog(app: ShellApp, sprache?: KontoSprache): ShellApp;
+declare function applyKatalogApps(apps: readonly ShellApp[] | undefined, sprache?: KontoSprache): ShellApp[];
+type MenueAppGruppe = {
+    group: {
+        id: KatalogGruppeId;
+        label: string;
+        alternative: boolean;
+    } | null;
+    apps: ShellApp[];
+};
+declare function menueAppGruppen(aktuelleApp: AppId, apps?: ShellApp[], sprache?: KontoSprache): MenueAppGruppe[];
 
 type UrlConfig = {
     homepage?: string | undefined;
@@ -260,13 +319,14 @@ declare function fahrplanZielHref(link: {
 } | null | undefined, ctx?: AuftragKontext, cfg?: UrlConfig): string;
 declare function organizerUploadUrl(returnHref: string, cfg?: UrlConfig): string;
 
-declare function AppWechseln({ aktuelleApp, kontext, urls, link: HostLink, className, apps, }: {
+declare function AppWechseln({ aktuelleApp, kontext, urls, link: HostLink, className, apps, sprache, }: {
     aktuelleApp: AppId;
     kontext: AuftragKontext;
     urls: UrlConfig;
     link?: LinkFn | undefined;
     className?: string | undefined;
     apps?: ShellApp[] | undefined;
+    sprache?: KontoSprache | undefined;
 }): react.JSX.Element;
 
 declare function AppGlyph({ app, className }: {
@@ -318,6 +378,8 @@ type HauptmenueProps = {
     link?: LinkFn | undefined;
     neuesManuskript?: NeuesManuskript | undefined;
     onFahrplan?: () => void;
+    /** When false, the Fahrplan item is omitted (not disabled). Defaults to a non-empty `kontext.auftrag`. */
+    fahrplanVerfuegbar?: FahrplanVerfuegbar;
     kontoHref?: string;
     shopHref?: string;
     loginHref?: string;
@@ -382,7 +444,7 @@ type LinkProps = ComponentProps<"a"> & {
     caseId?: string;
 };
 declare const FAHRPLAN_TIMEOUT_MS = 20000;
-declare function FahrplanPanel({ open, onOpenChange, orderId, fetchFahrplan, link: Link, organizerHref, className, timeoutMs, }: {
+declare function FahrplanPanel({ open, onOpenChange, orderId, fetchFahrplan, link: Link, organizerHref, className, timeoutMs, sprache, }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     orderId?: string | null | undefined;
@@ -392,7 +454,11 @@ declare function FahrplanPanel({ open, onOpenChange, orderId, fetchFahrplan, lin
     organizerHref?: string | undefined;
     className?: string | undefined;
     timeoutMs?: number | undefined;
+    sprache?: KontoSprache | undefined;
 }): react.JSX.Element | null;
+
+/** Overlay catalog names/order onto a Partner Fahrplan without dropping unknown steps. */
+declare function applyKatalogToFahrplan(doc: FahrplanDokument, sprache?: KontoSprache, apps?: readonly ShellApp[]): FahrplanDokument;
 
 declare function parseFahrplan(raw: unknown, fallbackOrderId?: string): FahrplanDokument | null;
 declare function statusLabel(status: FahrplanStatus): string;
@@ -681,4 +747,4 @@ declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, priv
 }): react.JSX.Element | null;
 declare function trackProdukteOnce(pathname: string): void;
 
-export { AppGlyph, type AppId, AppWechseln, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, kassenUrl, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, type AppId, AppWechseln, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, type FahrplanVerfuegbar, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KatalogEintrag, type KatalogGruppe, type KatalogGruppeId, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type MenueAppGruppe, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };

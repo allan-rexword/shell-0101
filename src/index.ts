@@ -41,6 +41,14 @@ export {
   menueApps,
   navOrder,
   findApp,
+  istFahrplanVerfuegbar,
+  katalogApps,
+  APP_KATALOG,
+  APP_KATALOG_GRUPPEN,
+  applyKatalog,
+  applyKatalogApps,
+  katalogEintrag,
+  menueAppGruppen,
   appDeepLink,
   fahrplanZielHref,
   homepageUrl,
@@ -73,9 +81,14 @@ export {
   type TankStatus,
   type NavKey,
   type UrlConfig,
+  type FahrplanVerfuegbar,
+  type KatalogEintrag,
+  type KatalogGruppe,
+  type KatalogGruppeId,
+  type MenueAppGruppe,
 } from "./hauptmenue";
 
-export { FahrplanPanel, FAHRPLAN_TIMEOUT_MS, fahrplanPfad, parseFahrplan, statusLabel } from "./fahrplan";
+export { FahrplanPanel, FAHRPLAN_TIMEOUT_MS, applyKatalogToFahrplan, fahrplanPfad, parseFahrplan, statusLabel } from "./fahrplan";
 export type { FahrplanDokument, FahrplanEtappe, FahrplanFetch, FahrplanLink, FahrplanSchritt, FahrplanStatus } from "./fahrplan";
 
 export {

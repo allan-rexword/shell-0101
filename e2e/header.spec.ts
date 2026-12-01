@@ -51,6 +51,12 @@ test.describe("host Tailwind v4 + theme.css after", () => {
       const appMenu = page.locator("[role='menu']").last();
       await expect(appMenu).toBeVisible();
       await assertUnderTrigger(page, page.locator("[data-app-wechseln]"), appMenu);
+      await expect(appMenu.getByText("Vorbereiten und verbessern")).toBeVisible();
+      await expect(appMenu.getByText("Self-Publishing")).toBeVisible();
+      await expect(appMenu.getByText("Verlag suchen")).toBeVisible();
+      await expect(appMenu.getByText("Extras")).toBeVisible();
+      await expect(appMenu.getByText("X-Ray Gutachten")).toBeVisible();
+      await expect(appMenu.getByText("Veröffentlichung")).toBeVisible();
       await shot(page, `apps-dropdown-${width}.png`);
       await page.keyboard.press("Escape");
       await expect(appMenu).toBeHidden();
@@ -59,9 +65,31 @@ test.describe("host Tailwind v4 + theme.css after", () => {
       const kontoMenu = page.locator("[role='menu']").last();
       await expect(kontoMenu).toBeVisible();
       await assertUnderTrigger(page, page.locator("[data-nav-key='konto']"), kontoMenu);
+      await expect(kontoMenu.getByText("Hobby")).toBeVisible();
+      await expect(kontoMenu.locator("[data-konto-stand]")).toContainText("Zeichen");
+      await expect(kontoMenu.getByText("Guthaben", { exact: true })).toHaveCount(0);
       await shot(page, `konto-dropdown-${width}.png`);
       await page.keyboard.press("Escape");
     }
+  });
+
+  test("konto tank without a plan and Fahrplan visibility", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await page.goto("/?stand=kein-tarif");
+    await page.locator("[data-nav-key='konto']").click();
+    const keinTarif = page.locator("[role='menu']").last();
+    await expect(keinTarif.getByText("Kein aktiver Tarif")).toBeVisible();
+    await expect(keinTarif.locator("[data-konto-stand]")).toContainText("50.000 Zeichen");
+    await expect(keinTarif.getByText("Guthaben", { exact: true })).toHaveCount(0);
+    await shot(page, "konto-dropdown-kein-tarif-1920.png");
+    await page.keyboard.press("Escape");
+    await expect(keinTarif).toBeHidden();
+    await expect(page.locator("[data-nav-desktop] [data-nav-key='fahrplan']")).toBeVisible();
+    await shot(page, "fahrplan-nav-sichtbar-1920.png");
+
+    await page.goto("/?fahrplan=0");
+    await expect(page.locator("[data-nav-desktop] [data-nav-key='fahrplan']")).toHaveCount(0);
+    await shot(page, "fahrplan-nav-ausgeblendet-1920.png");
   });
 
   test("375: exactly one hamburger, desktop nav hidden, one-line bar", async ({ page }) => {

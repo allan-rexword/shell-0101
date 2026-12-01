@@ -1,4 +1,18 @@
-export { menueApps, navOrder, catalog, findApp, type AppId, type AppIconId, type AppKatalogEintrag, type AuftragKontext, type NavKey, type ResolvedShellApp, type ShellApp } from "./apps";
+export { menueApps, navOrder, catalog, findApp, istFahrplanVerfuegbar, katalogApps, type AppId, type AppIconId, type AppKatalogEintrag, type AuftragKontext, type FahrplanVerfuegbar, type NavKey, type ResolvedShellApp, type ShellApp } from "./apps";
+export {
+  APP_KATALOG,
+  APP_KATALOG_GRUPPEN,
+  applyKatalog,
+  applyKatalogApps,
+  katalogEintrag,
+  katalogGruppe,
+  katalogIndex,
+  menueAppGruppen,
+  type KatalogEintrag,
+  type KatalogGruppe,
+  type KatalogGruppeId,
+  type MenueAppGruppe,
+} from "./katalog";
 export { AppWechseln } from "./AppWechseln";
 export { AppGlyph } from "./glyphs";
 export { Hauptmenue, type HauptmenueAuth, type HauptmenueProps, type NeuesManuskript } from "./Hauptmenue";

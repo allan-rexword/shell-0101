@@ -632,6 +632,17 @@ var APP_KATALOG = [
     }
   },
   {
+    id: "organizer",
+    group: "vorbereiten",
+    aliases: ["story-studio"],
+    label: { de: "Organizer", en: "Organizer", fr: "Organizer" },
+    claim: {
+      de: "Alle Manuskripte und der \xDCberblick",
+      en: "All manuscripts and your overview",
+      fr: "Tous les manuscrits et la vue d\u2019ensemble"
+    }
+  },
+  {
     id: "layout",
     group: "selfpublishing",
     aliases: ["buchsatz", "satz", "typesetting"],

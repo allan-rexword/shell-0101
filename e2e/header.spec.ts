@@ -198,8 +198,15 @@ test.describe("host Tailwind v4 + theme.css after", () => {
       }
 
       await page.goto("/?fahrplan=0");
-      const navOff = isMobile(width) ? await openMobile(page) : page.locator("[data-nav-desktop]");
+      let navOff: Locator;
+      if (isMobile(width)) {
+        await page.locator("[data-nav-toggle]").click();
+        navOff = await waitSheetSettled(page);
+      } else {
+        navOff = page.locator("[data-nav-desktop]");
+      }
       await expect(navOff.locator("[data-nav-key='fahrplan']")).toHaveCount(0);
+      await expect(navOff.locator("[data-app-wechseln]")).toHaveCount(0);
       if (isMobile(width)) {
         const sheet = await waitSheetSettled(page);
         await shot(page, `fahrplan-ausgeblendet-${width}.png`, false);

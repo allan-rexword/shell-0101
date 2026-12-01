@@ -1,4 +1,4 @@
-export { menueApps, navOrder, catalog, findApp, istFahrplanVerfuegbar, katalogApps, type AppId, type AppIconId, type AppKatalogEintrag, type AuftragKontext, type FahrplanVerfuegbar, type NavKey, type ResolvedShellApp, type ShellApp } from "./apps";
+export { menueApps, navOrder, catalog, findApp, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, katalogApps, type AppId, type AppIconId, type AppKatalogEintrag, type AppWechselnVerfuegbar, type AuftragKontext, type FahrplanVerfuegbar, type NavKey, type ResolvedShellApp, type ShellApp } from "./apps";
 export {
   APP_KATALOG,
   APP_KATALOG_GRUPPEN,

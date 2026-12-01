@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * scribigo / buchworx: nowhere in the package.
- * Editor product display names may use the product brand; it must not appear as
+ * Host brand and the typesetting product name: nowhere in the package.
+ * Editor product display names may use that product brand; it must not appear as
  * an app id, import, host, CSS var, or filename.
  */
 import { spawnSync } from "node:child_process";

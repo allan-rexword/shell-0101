@@ -88,6 +88,17 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
     },
   },
   {
+    id: "organizer",
+    group: "vorbereiten",
+    aliases: ["story-studio"],
+    label: { de: "Organizer", en: "Organizer", fr: "Organizer" },
+    claim: {
+      de: "Alle Manuskripte und der Überblick",
+      en: "All manuscripts and your overview",
+      fr: "Tous les manuscrits et la vue d’ensemble",
+    },
+  },
+  {
     id: "layout",
     group: "selfpublishing",
     aliases: ["buchsatz", "satz", "typesetting"],

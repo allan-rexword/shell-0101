@@ -93,6 +93,12 @@ var DEFAULT_ENDPOINTS = {
   session: "/session",
   fahrplan: (id) => `/faelle/${encodeURIComponent(id)}/prozess`
 };
+function sessionEndpointUrl(sessionPath, auftrag) {
+  const id = (auftrag ?? "").trim();
+  if (!id) return sessionPath;
+  const sep = sessionPath.includes("?") ? "&" : "?";
+  return `${sessionPath}${sep}auftrag=${encodeURIComponent(id)}`;
+}
 function requiredUrl(value, env) {
   return resolveEnvUrl(value, env) ?? "";
 }
@@ -369,8 +375,11 @@ function readKontoStand(data) {
   const monatGesamt = zahl(d["monat_gesamt"]) ?? zahl(d["monatGesamt"]);
   if (monatVerfuegbar !== void 0) stand.monatVerfuegbar = monatVerfuegbar;
   if (monatGesamt !== void 0) stand.monatGesamt = monatGesamt;
-  const zeichenTarif = zahl(zeichen2?.["tarif"]);
-  const zeichenGesamt = zahl(zeichen2?.["gesamt"]) ?? zahl(d["zeichen_gesamt"]) ?? zahl(d["zeichenGesamt"]) ?? (paket !== void 0 && zeichenTarif !== void 0 ? paket + zeichenTarif : void 0);
+  const basiskorrekturVerfuegbar = zahl(d["basiskorrektur_verfuegbar"]) ?? zahl(d["basiskorrekturVerfuegbar"]);
+  const basiskorrekturGesamt = zahl(d["basiskorrektur_gesamt"]) ?? zahl(d["basiskorrekturGesamt"]);
+  if (basiskorrekturVerfuegbar !== void 0) stand.basiskorrekturVerfuegbar = basiskorrekturVerfuegbar;
+  if (basiskorrekturGesamt !== void 0) stand.basiskorrekturGesamt = basiskorrekturGesamt;
+  const zeichenGesamt = zahl(zeichen2?.["gesamt"]) ?? zahl(d["gesamt_zeichen"]) ?? zahl(d["zeichen_gesamt"]) ?? zahl(d["zeichenGesamt"]);
   if (zeichenGesamt !== void 0) stand.zeichenGesamt = zeichenGesamt;
   const tarif = readKontoTarif(data);
   if (tarif) stand.tarif = tarif;
@@ -394,11 +403,8 @@ function istUnbegrenzt(stand) {
   return Boolean(t?.unbegrenzt || stand.hasFlatrate && !(t?.gesamt && t.gesamt > 0));
 }
 function verfuegbarZeichen(stand) {
-  if (stand.zeichenGesamt !== void 0) return stand.zeichenGesamt;
-  const paket = stand.paketZeichen ?? 0;
-  const uebrig = stand.tarif?.uebrig ?? 0;
-  if (stand.paketZeichen !== void 0 || stand.tarif?.uebrig !== void 0) return paket + uebrig;
-  return 0;
+  if (stand.unlesbar) return 0;
+  return stand.zeichenGesamt ?? 0;
 }
 function tankPercent(t) {
   return t.unbegrenzt ? 100 : t.ausgeschoepft ? 0 : t.gesamt ? Math.round((t.uebrig ?? 0) / t.gesamt * 100) : null;
@@ -417,9 +423,12 @@ function paketZeile(stand, sprache) {
   if (!stand.paketZeichen || stand.paketZeichen <= 0) return null;
   return TEXT[sprache].paket(fmtZeichen(stand.paketZeichen, sprache));
 }
-function monatZeile(stand, sprache) {
-  if (!stand.monatGesamt || stand.monatGesamt <= 0 || stand.monatVerfuegbar === void 0) return null;
-  return TEXT[sprache].monat(fmtZeichen(stand.monatVerfuegbar, sprache), fmtZeichen(stand.monatGesamt, sprache));
+function basiskorrekturZeile(stand, sprache) {
+  if (!stand.basiskorrekturGesamt || stand.basiskorrekturGesamt <= 0 || stand.basiskorrekturVerfuegbar === void 0) return null;
+  return TEXT[sprache].monat(
+    fmtZeichen(stand.basiskorrekturVerfuegbar, sprache),
+    fmtZeichen(stand.basiskorrekturGesamt, sprache)
+  );
 }
 function tarifZeile(stand, sprache) {
   if (!hatAktivenTarif(stand)) return null;
@@ -428,7 +437,7 @@ function tarifZeile(stand, sprache) {
   return null;
 }
 function kontoTankTooltip(stand, sprache = "de") {
-  const parts = [tarifZeile(stand, sprache), paketZeile(stand, sprache), monatZeile(stand, sprache)].filter(
+  const parts = [tarifZeile(stand, sprache), paketZeile(stand, sprache), basiskorrekturZeile(stand, sprache)].filter(
     (x) => Boolean(x)
   );
   return parts.length ? parts.join("\n") : null;
@@ -438,7 +447,13 @@ function statusHinweis(status, sprache) {
   if (status === "loading") return HINT[sprache].leer;
   return TEXT[sprache].nichtVerfuegbar;
 }
-function monatPercent(stand) {
+function basiskorrekturPercent(stand) {
+  if (stand.basiskorrekturGesamt && stand.basiskorrekturGesamt > 0 && stand.basiskorrekturVerfuegbar !== void 0) {
+    return Math.round(stand.basiskorrekturVerfuegbar / stand.basiskorrekturGesamt * 100);
+  }
+  return null;
+}
+function tarifMonatPercent(stand) {
   if (stand.monatGesamt && stand.monatGesamt > 0 && stand.monatVerfuegbar !== void 0) {
     return Math.round(stand.monatVerfuegbar / stand.monatGesamt * 100);
   }
@@ -451,7 +466,9 @@ function balken(stand, unbegrenzt) {
     if (percent2 === null || percent2 <= 0) return { percent: null, hidden: true, monat: false };
     return { percent: percent2, hidden: false, monat: false };
   }
-  const percent = monatPercent(stand);
+  const basisPercent = basiskorrekturPercent(stand);
+  if (basisPercent !== null) return { percent: basisPercent, hidden: false, monat: true };
+  const percent = tarifMonatPercent(stand);
   if (percent === null) return { percent: null, hidden: true, monat: true };
   return { percent, hidden: false, monat: true };
 }
@@ -517,12 +534,13 @@ function useShell() {
 function useOptionalShell() {
   return useContext(ShellContext);
 }
-function ShellSession({ children }) {
+function ShellSession({ children, auftrag }) {
   const config = useOptionalShell()?.config;
   if (!config) throw new Error("ShellSession requires ShellProvider");
+  const sessionUrl = sessionEndpointUrl(config.endpoints.session, auftrag);
   const query = useQuery({
-    queryKey: ["shell-session", config.endpoints.session],
-    queryFn: () => config.api(config.endpoints.session),
+    queryKey: ["shell-session", sessionUrl],
+    queryFn: () => config.api(sessionUrl),
     enabled: typeof window !== "undefined",
     retry: false
   });
@@ -548,7 +566,8 @@ function ShellSession({ children }) {
 function ShellProvider({
   config,
   children,
-  queryClient
+  queryClient,
+  auftrag
 }) {
   const resolved = useMemo(() => resolveShellConfig(config), [config]);
   setResolvedShellConfig(resolved);
@@ -564,7 +583,7 @@ function ShellProvider({
     sprache: uiSprache(resolved.storageKeys.lang),
     refreshSession: async () => void 0
   };
-  return /* @__PURE__ */ jsx(QueryClientProvider, { client, children: /* @__PURE__ */ jsx(ShellContext.Provider, { value: bootstrap, children: /* @__PURE__ */ jsx(ShellSession, { children }) }) });
+  return /* @__PURE__ */ jsx(QueryClientProvider, { client, children: /* @__PURE__ */ jsx(ShellContext.Provider, { value: bootstrap, children: /* @__PURE__ */ jsx(ShellSession, { auftrag, children }) }) });
 }
 function cn(...inputs) {
   return twMerge(clsx(inputs));
@@ -2013,6 +2032,7 @@ function readDocumentFlatKonto(raw) {
   }
   return r["tarif"] && typeof r["tarif"] === "object" ? readDocumentFlatKonto(r["tarif"]) : { guthaben: 0 };
 }
+var readDocumentFlatGuthaben = (raw) => readDocumentFlatKonto(raw).guthaben;
 function normalizeDocumentFlatActivation(raw) {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const nested = r["document_flat_status"] ?? (r["status"] && typeof r["status"] === "object" ? r["status"] : void 0);
@@ -2531,7 +2551,7 @@ function KaufDialog({
   onClose,
   returnFocus,
   onRefresh,
-  availableIncludesDocumentFlat = false,
+  availableIncludesDocumentFlat = true,
   missingChars,
   onPurchaseStarted,
   rueckkehr,
@@ -2773,11 +2793,22 @@ function kaufStandAusRefresh(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const r = value;
   const zahl3 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  if (typeof r["zeichen"] === "number") {
+    return {
+      zeichen: zahl3(r["zeichen"]),
+      tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
+      documentFlatGuthaben: zahl3(r["documentFlatGuthaben"]),
+      paketZeichen: zahl3(r["paketZeichen"]) ?? zahl3(r["paket_zeichen"])
+    };
+  }
+  const stand = readKontoStand(value);
+  const tarifObj = r["tarif"];
+  const tarifName = stand.tarif?.name ?? (typeof tarifObj === "string" && tarifObj.trim() ? tarifObj.trim() : void 0);
   return {
-    zeichen: zahl3(r["zeichen"]),
-    tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
-    documentFlatGuthaben: zahl3(r["documentFlatGuthaben"]),
-    paketZeichen: zahl3(r["paketZeichen"]) ?? zahl3(r["paket_zeichen"])
+    zeichen: stand.zeichenGesamt,
+    tarif: tarifName,
+    documentFlatGuthaben: readDocumentFlatGuthaben(value),
+    paketZeichen: stand.paketZeichen
   };
 }
 function kaufStandGeladen(stand) {
@@ -2865,7 +2896,13 @@ function parse(raw) {
 function kaufStandAusBestand(bestand) {
   if (!bestand) return {};
   return {
-    zeichen: typeof bestand.zeichenUebrig === "number" && Number.isFinite(bestand.zeichenUebrig) && bestand.zeichenUebrig >= 0 ? bestand.zeichenUebrig : void 0,
+    zeichen: (() => {
+      const g = bestand.zeichenGesamt;
+      if (typeof g === "number" && Number.isFinite(g) && g >= 0) return g;
+      const u = bestand.zeichenUebrig;
+      if (typeof u === "number" && Number.isFinite(u) && u >= 0) return u;
+      return void 0;
+    })(),
     tarif: typeof bestand.aktuellerTarif === "string" && bestand.aktuellerTarif.trim() ? bestand.aktuellerTarif.trim() : void 0,
     documentFlatGuthaben: typeof bestand.documentFlatGuthaben === "number" && Number.isFinite(bestand.documentFlatGuthaben) && bestand.documentFlatGuthaben >= 0 ? bestand.documentFlatGuthaben : void 0,
     paketZeichen: typeof bestand.paketZeichen === "number" && Number.isFinite(bestand.paketZeichen) && bestand.paketZeichen >= 0 ? bestand.paketZeichen : void 0
@@ -2995,6 +3032,22 @@ function useKaufDialogAdapter() {
 }
 function useOptionalKaufDialogAdapter() {
   return useContext(AdapterContext);
+}
+
+// src/kaufdialog/kauf-session.ts
+function kaufBestandFromSession(session) {
+  const stand = readKontoStand(session);
+  const tarif = readKontoTarif(session);
+  const flat = readDocumentFlatKonto(session);
+  const gesamt = stand.zeichenGesamt;
+  return {
+    aktuellerTarif: tarif?.name,
+    documentFlatGuthaben: flat.guthaben,
+    documentFlatProduktId: flat.produkt_id,
+    paketZeichen: stand.paketZeichen,
+    zeichenGesamt: gesamt,
+    zeichenUebrig: gesamt
+  };
 }
 
 // src/kaufdialog/partner.ts
@@ -3945,6 +3998,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

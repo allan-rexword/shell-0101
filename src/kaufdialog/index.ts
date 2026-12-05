@@ -9,6 +9,7 @@ export { KaufBestandProvider, useFallDocumentFlat, useFallDocumentFlatStatus, us
 export { documentFlatInput, documentFlatRestZeichen, normalizeDocumentFlatActivation, normalizeDocumentFlatStatus, readDocumentFlatKonto, verfuegbarMitDocumentFlat, type DocumentFlatInput, type DocumentFlatKonto, type DocumentFlatStatus } from "./document-flat";
 
 export { KaufDialogProvider, createKaufDialogAdapter, useKaufDialogAdapter, type KaufDialogAdapter, type KaufSessionBestand } from "./adapter";
+export { kaufBestandFromSession } from "./kauf-session";
 export { PaketKaufDialog, type PaketKaufDialogProps } from "./PaketKaufDialog";
 export { requestDocumentFlatActivation, requestDocumentFlatStatus, type DocumentFlatRequest } from "./partner";
 export { EINMAL_ANGEBOTE, TARIFE, ZEICHEN_PAKETE } from "./produkte";

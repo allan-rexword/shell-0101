@@ -1,5 +1,8 @@
 /** Return-refresh is a hint that checkout finished in the shop, never payment proof and never a start. */
 
+import { readKontoStand, readKontoTarif } from "../hauptmenue/konto-stand";
+import { readDocumentFlatGuthaben } from "./document-flat";
+
 export type KaufStand = {
   zeichen?: number | undefined;
   tarif?: string | undefined;
@@ -16,11 +19,23 @@ export function kaufStandAusRefresh(value: unknown): KaufStand {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const r = value as Record<string, unknown>;
   const zahl = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined;
+  if (typeof r["zeichen"] === "number") {
+    return {
+      zeichen: zahl(r["zeichen"]),
+      tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : undefined,
+      documentFlatGuthaben: zahl(r["documentFlatGuthaben"]),
+      paketZeichen: zahl(r["paketZeichen"]) ?? zahl(r["paket_zeichen"]),
+    };
+  }
+  const stand = readKontoStand(value);
+  const tarifObj = r["tarif"];
+  const tarifName =
+    stand.tarif?.name ?? (typeof tarifObj === "string" && tarifObj.trim() ? tarifObj.trim() : undefined);
   return {
-    zeichen: zahl(r["zeichen"]),
-    tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : undefined,
-    documentFlatGuthaben: zahl(r["documentFlatGuthaben"]),
-    paketZeichen: zahl(r["paketZeichen"]) ?? zahl(r["paket_zeichen"]),
+    zeichen: stand.zeichenGesamt,
+    tarif: tarifName,
+    documentFlatGuthaben: readDocumentFlatGuthaben(value),
+    paketZeichen: stand.paketZeichen,
   };
 }
 

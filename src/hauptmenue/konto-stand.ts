@@ -18,8 +18,14 @@ export type KontoStand = {
   tarif?: Tarif | null;
   hasFlatrate?: boolean;
   paketZeichen?: number;
+  /** Tarif rest (konto-wide); not LanguageTool / Basis-Korrektur. */
   monatVerfuegbar?: number;
+  /** Tarif maximum per period. */
   monatGesamt?: number;
+  /** Free basic spell-check quota; never treat as purchasable character balance. */
+  basiskorrekturVerfuegbar?: number;
+  basiskorrekturGesamt?: number;
+  /** Server total: docuflat + tarif + paket (with `?auftrag=` when on an order). */
   zeichenGesamt?: number;
   unlesbar?: boolean;
   loggedIn?: boolean;
@@ -215,12 +221,12 @@ export function readKontoStand(data: unknown): KontoStand {
   const monatGesamt = zahl(d["monat_gesamt"]) ?? zahl(d["monatGesamt"]);
   if (monatVerfuegbar !== undefined) stand.monatVerfuegbar = monatVerfuegbar;
   if (monatGesamt !== undefined) stand.monatGesamt = monatGesamt;
-  const zeichenTarif = zahl(zeichen?.["tarif"]);
-  const zeichenGesamt =
-    zahl(zeichen?.["gesamt"]) ??
-    zahl(d["zeichen_gesamt"]) ??
-    zahl(d["zeichenGesamt"]) ??
-    (paket !== undefined && zeichenTarif !== undefined ? paket + zeichenTarif : undefined);
+  const basiskorrekturVerfuegbar =
+    zahl(d["basiskorrektur_verfuegbar"]) ?? zahl(d["basiskorrekturVerfuegbar"]);
+  const basiskorrekturGesamt = zahl(d["basiskorrektur_gesamt"]) ?? zahl(d["basiskorrekturGesamt"]);
+  if (basiskorrekturVerfuegbar !== undefined) stand.basiskorrekturVerfuegbar = basiskorrekturVerfuegbar;
+  if (basiskorrekturGesamt !== undefined) stand.basiskorrekturGesamt = basiskorrekturGesamt;
+  const zeichenGesamt = zahl(zeichen?.["gesamt"]) ?? zahl(d["gesamt_zeichen"]) ?? zahl(d["zeichen_gesamt"]) ?? zahl(d["zeichenGesamt"]);
   if (zeichenGesamt !== undefined) stand.zeichenGesamt = zeichenGesamt;
   const tarif = readKontoTarif(data);
   if (tarif) stand.tarif = tarif;
@@ -248,11 +254,8 @@ export function istUnbegrenzt(stand: KontoStand): boolean {
 }
 
 export function verfuegbarZeichen(stand: KontoStand): number {
-  if (stand.zeichenGesamt !== undefined) return stand.zeichenGesamt;
-  const paket = stand.paketZeichen ?? 0;
-  const uebrig = stand.tarif?.uebrig ?? 0;
-  if (stand.paketZeichen !== undefined || stand.tarif?.uebrig !== undefined) return paket + uebrig;
-  return 0;
+  if (stand.unlesbar) return 0;
+  return stand.zeichenGesamt ?? 0;
 }
 
 export function tankPercent(t: Tarif): number | null {
@@ -275,9 +278,12 @@ function paketZeile(stand: KontoStand, sprache: KontoSprache): string | null {
   return TEXT[sprache].paket(fmtZeichen(stand.paketZeichen, sprache));
 }
 
-function monatZeile(stand: KontoStand, sprache: KontoSprache): string | null {
-  if (!stand.monatGesamt || stand.monatGesamt <= 0 || stand.monatVerfuegbar === undefined) return null;
-  return TEXT[sprache].monat(fmtZeichen(stand.monatVerfuegbar, sprache), fmtZeichen(stand.monatGesamt, sprache));
+function basiskorrekturZeile(stand: KontoStand, sprache: KontoSprache): string | null {
+  if (!stand.basiskorrekturGesamt || stand.basiskorrekturGesamt <= 0 || stand.basiskorrekturVerfuegbar === undefined) return null;
+  return TEXT[sprache].monat(
+    fmtZeichen(stand.basiskorrekturVerfuegbar, sprache),
+    fmtZeichen(stand.basiskorrekturGesamt, sprache),
+  );
 }
 
 function tarifZeile(stand: KontoStand, sprache: KontoSprache): string | null {
@@ -288,7 +294,7 @@ function tarifZeile(stand: KontoStand, sprache: KontoSprache): string | null {
 }
 
 export function kontoTankTooltip(stand: KontoStand, sprache: KontoSprache = "de"): string | null {
-  const parts = [tarifZeile(stand, sprache), paketZeile(stand, sprache), monatZeile(stand, sprache)].filter(
+  const parts = [tarifZeile(stand, sprache), paketZeile(stand, sprache), basiskorrekturZeile(stand, sprache)].filter(
     (x): x is string => Boolean(x),
   );
   return parts.length ? parts.join("\n") : null;
@@ -300,7 +306,14 @@ function statusHinweis(status: TankStatus, sprache: KontoSprache): string {
   return TEXT[sprache].nichtVerfuegbar;
 }
 
-function monatPercent(stand: KontoStand): number | null {
+function basiskorrekturPercent(stand: KontoStand): number | null {
+  if (stand.basiskorrekturGesamt && stand.basiskorrekturGesamt > 0 && stand.basiskorrekturVerfuegbar !== undefined) {
+    return Math.round((stand.basiskorrekturVerfuegbar / stand.basiskorrekturGesamt) * 100);
+  }
+  return null;
+}
+
+function tarifMonatPercent(stand: KontoStand): number | null {
   if (stand.monatGesamt && stand.monatGesamt > 0 && stand.monatVerfuegbar !== undefined) {
     return Math.round((stand.monatVerfuegbar / stand.monatGesamt) * 100);
   }
@@ -314,7 +327,9 @@ function balken(stand: KontoStand, unbegrenzt: boolean): { percent: number | nul
     if (percent === null || percent <= 0) return { percent: null, hidden: true, monat: false };
     return { percent, hidden: false, monat: false };
   }
-  const percent = monatPercent(stand);
+  const basisPercent = basiskorrekturPercent(stand);
+  if (basisPercent !== null) return { percent: basisPercent, hidden: false, monat: true };
+  const percent = tarifMonatPercent(stand);
   if (percent === null) return { percent: null, hidden: true, monat: true };
   return { percent, hidden: false, monat: true };
 }

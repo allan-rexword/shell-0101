@@ -178,6 +178,8 @@ type ResolvedShellConfig = {
 };
 declare const DEFAULT_STORAGE_KEYS: ShellStorageKeys;
 declare const DEFAULT_ENDPOINTS: ShellEndpoints;
+/** Appends `?auftrag=` (or `&auftrag=`) when the host has an order context for GET /session. */
+declare function sessionEndpointUrl(sessionPath: string, auftrag?: string | null): string;
 declare function resolveApps(apps: readonly ShellApp[] | undefined, env: ShellEnv): ResolvedShellApp[];
 declare function resolveShellConfig(config: ShellConfig): ResolvedShellConfig;
 
@@ -196,8 +198,14 @@ type KontoStand = {
     tarif?: Tarif | null;
     hasFlatrate?: boolean;
     paketZeichen?: number;
+    /** Tarif rest (konto-wide); not LanguageTool / Basis-Korrektur. */
     monatVerfuegbar?: number;
+    /** Tarif maximum per period. */
     monatGesamt?: number;
+    /** Free basic spell-check quota; never treat as purchasable character balance. */
+    basiskorrekturVerfuegbar?: number;
+    basiskorrekturGesamt?: number;
+    /** Server total: docuflat + tarif + paket (with `?auftrag=` when on an order). */
     zeichenGesamt?: number;
     unlesbar?: boolean;
     loggedIn?: boolean;
@@ -248,10 +256,12 @@ type ShellContextValue = {
 };
 declare function useShell(): ShellContextValue;
 declare function useOptionalShell(): ShellContextValue | null;
-declare function ShellProvider({ config, children, queryClient, }: {
+declare function ShellProvider({ config, children, queryClient, auftrag, }: {
     config: ShellConfig;
     children: ReactNode;
     queryClient?: QueryClient;
+    /** Active order id: session is fetched with `?auftrag=` so `zeichen.gesamt` includes Document-Flat. */
+    auftrag?: string | null | undefined;
 }): react.JSX.Element;
 
 declare function cn(...inputs: ClassValue[]): string;
@@ -613,7 +623,9 @@ type KaufSessionBestand = {
     documentFlatGuthaben: number;
     documentFlatProduktId?: number | undefined;
     simuliert?: boolean | undefined;
-    /** Remaining characters from GET /session; used as the checkout-return baseline. */
+    /** Server `zeichen.gesamt` / `gesamt_zeichen` (with `?auftrag=` on orders). */
+    zeichenGesamt?: number | undefined;
+    /** @deprecated Alias for `zeichenGesamt`; not tariff-only `tarif.zeichen_uebrig`. */
     zeichenUebrig?: number | undefined;
     /** Pack characters from GET /session `paket_zeichen`. */
     paketZeichen?: number | undefined;
@@ -639,6 +651,9 @@ declare function KaufDialogProvider({ adapter, children }: {
     children: ReactNode;
 }): react.JSX.Element;
 declare function useKaufDialogAdapter(): KaufDialogAdapter;
+
+/** Maps GET /session (optionally `?auftrag=`) into adapter `bestand` fields — no client-side sums. */
+declare function kaufBestandFromSession(session: unknown): KaufSessionBestand;
 
 type PaketKaufDialogProps = Pick<KaufDialogProps, "aktion" | "geschaetzt" | "waehrung" | "returnFocus" | "onClose"> & {
     caseId?: string | undefined;
@@ -757,4 +772,4 @@ declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, priv
 }): react.JSX.Element | null;
 declare function trackProdukteOnce(pathname: string): void;
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, type AppId, AppWechseln, type AppWechselnVerfuegbar, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, type FahrplanVerfuegbar, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KatalogEintrag, type KatalogGruppe, type KatalogGruppeId, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type MenueAppGruppe, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, type AppId, AppWechseln, type AppWechselnVerfuegbar, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, type FahrplanVerfuegbar, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KatalogEintrag, type KatalogGruppe, type KatalogGruppeId, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type MenueAppGruppe, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };

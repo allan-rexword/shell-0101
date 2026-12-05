@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { resolveShellConfig, type ResolvedShellConfig, type ShellConfig } from "./config";
+import { resolveShellConfig, sessionEndpointUrl, type ResolvedShellConfig, type ShellConfig } from "./config";
 import { setResolvedShellConfig } from "./runtime";
 import { hatAktivenTarif, hatKontoZahlen, readKontoStand, uiSprache, type KontoStand, type Tarif, type TankStatus } from "./hauptmenue/konto-stand";
 
@@ -27,12 +27,13 @@ export function useOptionalShell(): ShellContextValue | null {
   return useContext(ShellContext);
 }
 
-function ShellSession({ children }: { children: ReactNode }) {
+function ShellSession({ children, auftrag }: { children: ReactNode; auftrag?: string | null | undefined }) {
   const config = useOptionalShell()?.config;
   if (!config) throw new Error("ShellSession requires ShellProvider");
+  const sessionUrl = sessionEndpointUrl(config.endpoints.session, auftrag);
   const query = useQuery({
-    queryKey: ["shell-session", config.endpoints.session],
-    queryFn: () => config.api<unknown>(config.endpoints.session),
+    queryKey: ["shell-session", sessionUrl],
+    queryFn: () => config.api<unknown>(sessionUrl),
     enabled: typeof window !== "undefined",
     retry: false,
   });
@@ -74,10 +75,13 @@ export function ShellProvider({
   config,
   children,
   queryClient,
+  auftrag,
 }: {
   config: ShellConfig;
   children: ReactNode;
   queryClient?: QueryClient;
+  /** Active order id: session is fetched with `?auftrag=` so `zeichen.gesamt` includes Document-Flat. */
+  auftrag?: string | null | undefined;
 }) {
   const resolved = useMemo(() => resolveShellConfig(config), [config]);
   setResolvedShellConfig(resolved);
@@ -96,7 +100,7 @@ export function ShellProvider({
   return (
     <QueryClientProvider client={client}>
       <ShellContext.Provider value={bootstrap}>
-        <ShellSession>{children}</ShellSession>
+        <ShellSession auftrag={auftrag}>{children}</ShellSession>
       </ShellContext.Provider>
     </QueryClientProvider>
   );

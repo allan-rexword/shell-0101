@@ -17,8 +17,8 @@ const session1724 = {
   logged_in: true,
   tarif: null,
   paket_zeichen: 10,
-  monat_verfuegbar: 50_000,
-  monat_gesamt: 50_000,
+  basiskorrektur_verfuegbar: 50_000,
+  basiskorrektur_gesamt: 50_000,
   zeichen: { gesamt: 10, tarif: 0, paket: 10, unlesbar: false },
 };
 
@@ -26,8 +26,8 @@ const session1725 = {
   logged_in: true,
   tarif: null,
   paket_zeichen: 50_000,
-  monat_verfuegbar: 50_000,
-  monat_gesamt: 50_000,
+  basiskorrektur_verfuegbar: 50_000,
+  basiskorrektur_gesamt: 50_000,
   zeichen: { gesamt: 50_000, tarif: 0, paket: 50_000, unlesbar: false },
 };
 
@@ -49,8 +49,8 @@ const sessionZero = {
   logged_in: true,
   tarif: null,
   paket_zeichen: 0,
-  monat_verfuegbar: 50_000,
-  monat_gesamt: 50_000,
+  basiskorrektur_verfuegbar: 50_000,
+  basiskorrektur_gesamt: 50_000,
   zeichen: { gesamt: 0, tarif: 0, paket: 0, unlesbar: false },
 };
 
@@ -194,6 +194,33 @@ describe("konto tank without a plan", () => {
     const view = kontoTankView(readKontoStand(session1725), "kein_tarif");
     expect(view.title).toBe("Kein aktiver Tarif");
     expect(view.stand).toBe("50.000 Zeichen");
+  });
+
+  it("uses server gesamt on flat orders (docuflat + tarif + paket)", () => {
+    const stand = readKontoStand({
+      logged_in: true,
+      gesamt_zeichen: 29_970_721,
+      paket_zeichen: 40_000,
+      monat_verfuegbar: 2_000,
+      monat_gesamt: 50_000,
+      basiskorrektur_verfuegbar: 10_000_000,
+      basiskorrektur_gesamt: 10_000_000,
+      tarif: { name: "Tarif", zeichen_gesamt: 50_000, zeichen_uebrig: 2_000 },
+      zeichen: {
+        gesamt: 29_970_721,
+        docuflat: 29_928_721,
+        tarif: 2_000,
+        paket: 40_000,
+        hat_docuflat: true,
+        tarif_ausgeschlossen: false,
+        unlesbar: false,
+      },
+    });
+    expect(stand.zeichenGesamt).toBe(29_970_721);
+    expect(kontoTankView(stand, "werte").stand).toBe(`${fmtZeichen(29_970_721, "de")} Zeichen`);
+    expect(stand.basiskorrekturVerfuegbar).toBe(10_000_000);
+    expect(kontoTankTooltip(stand, "de")).toContain("Basis-Korrektur");
+    expect(kontoTankView(stand, "werte").stand).not.toBe(`${fmtZeichen(10_000_000, "de")} Zeichen`);
   });
 
   it("does not show Unbegrenzt when max_chars is <= 0 without a flat plan", () => {

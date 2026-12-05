@@ -45,6 +45,7 @@ function parse(raw: string | null): KaufStandSnapshot | undefined {
 }
 
 export function kaufStandAusBestand(bestand?: {
+  zeichenGesamt?: number | undefined;
   zeichenUebrig?: number | undefined;
   aktuellerTarif?: string | undefined;
   documentFlatGuthaben?: number | undefined;
@@ -52,8 +53,13 @@ export function kaufStandAusBestand(bestand?: {
 } | null): KaufStand {
   if (!bestand) return {};
   return {
-    zeichen: typeof bestand.zeichenUebrig === "number" && Number.isFinite(bestand.zeichenUebrig) && bestand.zeichenUebrig >= 0
-      ? bestand.zeichenUebrig : undefined,
+    zeichen: (() => {
+      const g = bestand.zeichenGesamt;
+      if (typeof g === "number" && Number.isFinite(g) && g >= 0) return g;
+      const u = bestand.zeichenUebrig;
+      if (typeof u === "number" && Number.isFinite(u) && u >= 0) return u;
+      return undefined;
+    })(),
     tarif: typeof bestand.aktuellerTarif === "string" && bestand.aktuellerTarif.trim() ? bestand.aktuellerTarif.trim() : undefined,
     documentFlatGuthaben: typeof bestand.documentFlatGuthaben === "number" && Number.isFinite(bestand.documentFlatGuthaben) && bestand.documentFlatGuthaben >= 0
       ? bestand.documentFlatGuthaben : undefined,

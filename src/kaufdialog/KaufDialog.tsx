@@ -86,7 +86,7 @@ export function KaufDialog({
   docFlat, documentFlatProduktId, documentFlatAktiv = false, documentFlatGuthaben = 0,
   documentFlatLoading = false, documentFlatError, onRetryDocumentFlat, onActivateDocumentFlat,
   shopOrigin = "https://shop.example", preiseUrl = "https://www.example/preise", onClose, returnFocus, onRefresh,
-  availableIncludesDocumentFlat = false, missingChars, onPurchaseStarted, rueckkehr, verbuchungPending = false,
+  availableIncludesDocumentFlat = true, missingChars, onPurchaseStarted, rueckkehr, verbuchungPending = false,
 }: KaufDialogProps) {
   const fallbackFocus = useRef<HTMLElement | null>(null);
   const refreshRef = useRef(onRefresh);

@@ -28,6 +28,7 @@ export {
   resolveApps,
   resolveShellConfig,
   resolveShellEnv,
+  sessionEndpointUrl,
 } from "./config";
 export { cn } from "./lib/cn";
 
@@ -99,6 +100,7 @@ export {
   KaufBestandProvider,
   KaufDialogProvider,
   createKaufDialogAdapter,
+  kaufBestandFromSession,
   documentFlatInput,
   normalizeDocumentFlatStatus,
   readDocumentFlatKonto,

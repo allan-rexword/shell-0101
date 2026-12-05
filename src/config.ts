@@ -187,6 +187,14 @@ export const DEFAULT_ENDPOINTS: ShellEndpoints = {
   fahrplan: (id) => `/faelle/${encodeURIComponent(id)}/prozess`,
 };
 
+/** Appends `?auftrag=` (or `&auftrag=`) when the host has an order context for GET /session. */
+export function sessionEndpointUrl(sessionPath: string, auftrag?: string | null): string {
+  const id = (auftrag ?? "").trim();
+  if (!id) return sessionPath;
+  const sep = sessionPath.includes("?") ? "&" : "?";
+  return `${sessionPath}${sep}auftrag=${encodeURIComponent(id)}`;
+}
+
 function requiredUrl(value: EnvBoundUrl | undefined, env: ShellEnv): string {
   return resolveEnvUrl(value, env) ?? "";
 }

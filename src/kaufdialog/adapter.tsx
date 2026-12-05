@@ -9,7 +9,9 @@ export type KaufSessionBestand = {
   documentFlatGuthaben: number;
   documentFlatProduktId?: number | undefined;
   simuliert?: boolean | undefined;
-  /** Remaining characters from GET /session; used as the checkout-return baseline. */
+  /** Server `zeichen.gesamt` / `gesamt_zeichen` (with `?auftrag=` on orders). */
+  zeichenGesamt?: number | undefined;
+  /** @deprecated Alias for `zeichenGesamt`; not tariff-only `tarif.zeichen_uebrig`. */
   zeichenUebrig?: number | undefined;
   /** Pack characters from GET /session `paket_zeichen`. */
   paketZeichen?: number | undefined;

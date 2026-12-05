@@ -1946,7 +1946,8 @@ var ZEICHEN_PAKETE = [
 var TARIFE = [
   { id: "gratis", name: "Gratis", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
   { id: "hobby", name: "Hobby", monatEur: 15, zeichen: 3e5, zeichenLabel: "300.000 Zeichen", buchsatzEur: 29, wooId: 6426 },
-  { id: "author", name: "Author", monatEur: 30, zeichen: 1e6, zeichenLabel: "1 Mio. Zeichen", buchsatzEur: null, wooId: 7218 }
+  { id: "author", name: "Author", monatEur: 30, zeichen: 1e6, zeichenLabel: "1 Mio. Zeichen", buchsatzEur: null, wooId: 7218 },
+  { id: "unlimited", name: "Unlimited", monatEur: 75, zeichen: 1e7, zeichenLabel: "10 Mio. Zeichen", buchsatzEur: null, wooId: 7220 }
 ];
 
 // src/kaufdialog/document-flat.ts
@@ -2711,6 +2712,7 @@ function KaufDialog({
 // src/kaufdialog/simulation.ts
 DEFAULT_STORAGE_KEYS.simZeichen;
 DEFAULT_STORAGE_KEYS.simKauf;
+/* @__PURE__ */ new Set([...TARIFE.map((t) => t.id), "none"]);
 var hasDocumentFlatSimulation = (simulation) => typeof simulation.dfGuthaben === "number" || typeof simulation.dfAktiv === "boolean";
 var DOC_FLAT_INSUFFICIENT_CODE = "docflat_insufficient_docu_flats";
 var SimulatedDocumentFlatError = class extends Error {

@@ -13,22 +13,23 @@ describe("Drei Angebotsarten", () => {
   });
   test("Jede Karte liefert echte Produktzeichen: Tagespass, Tarif und Flat", () => {
     const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Hobby" });
-    expect(k.map((karte) => enthalteneZeichen(karte.option).map((p) => p.zeichen))).toEqual([[5_000_000], [1_000_000, 1_500_000], [20_000_000]]);
+    expect(k.map((karte) => enthalteneZeichen(karte.option).map((p) => p.zeichen))).toEqual([[5_000_000], [10_000_000], [20_000_000]]);
   });
   test("Aktivierung enthält 20 Mio. aus Produktdaten, fehlende Werte werden nicht erfunden", () => {
     const k = kaufKarten({ fehlbetrag: 184088, docFlat: { aktiv: false, guthaben: 1, kannAktivieren: true } });
     expect(enthalteneZeichen(k.find((v) => v.option.aktivieren).option)[0].zeichen).toBe(20_000_000);
     expect(enthalteneZeichen({ positionen: [{ produkt: { zeichen: undefined }, menge: 1 }] })).toEqual([]);
   });
-  test("Hobby: Mindestkauf 45 €, Author-Upgrade mit Paket 80 €, Flat 95 €", () => {
+  test("Hobby: Mindestkauf 45 €, günstigstes deckendes Upgrade Unlimited 75 €, Flat 95 €", () => {
     const k = kaufKarten({ fehlbetrag: 2_400_000 - 150_000, aktuellerTarif: "Hobby" });
     expect(k.map((v) => v.art)).toEqual(["mindestkauf", "tarif", "einmal"]);
-    expect(k.map((v) => v.option.gesamtPreis)).toEqual([45, 80, 95]);
-    expect(k[1].option.positionen.map((p) => p.produkt.key)).toEqual(["tarif-author", "zeichen-1500000"]);
+    expect(k.map((v) => v.option.gesamtPreis)).toEqual([45, 75, 95]);
+    expect(k[1].option.positionen.map((p) => p.produkt.key)).toEqual(["tarif-unlimited"]);
   });
-  test("Author ist höchster Tarif: keine Upgrade-Karte", () => {
+  test("Kein zweiter Tarif: nur eine Tarifkarte und nur höher als aktiver Tarif", () => {
     const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Author" });
-    expect(k.filter((v) => v.option.positionen.some((p) => p.produkt.art === "tarif"))).toHaveLength(0);
+    expect(k.filter((v) => v.option.positionen.some((p) => p.produkt.art === "tarif"))).toHaveLength(1);
+    expect(k.find((v) => v.art === "tarif").option.positionen[0].produkt.key).toBe("tarif-unlimited");
   });
   test("Upgrade ergänzt volle 1 Mio. plus 150.000 Rest: Bedarf 1,15 Mio. ohne Pakete", () => {
     const k = kaufKarten({ fehlbetrag: 1_150_000 - 150_000, aktuellerTarif: "Hobby" });
@@ -43,7 +44,7 @@ describe("Drei Angebotsarten", () => {
     expect(k.some((v) => v.option.positionen.some((p) => p.produkt.key === "document-flat"))).toBe(false);
   });
   test("kann_aktivieren und Guthaben: aktivieren, 0 €, keine Kassenposition", () => {
-    const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Author", docFlat: { aktiv: false, guthaben: 2, kannAktivieren: true } });
+    const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Unlimited", docFlat: { aktiv: false, guthaben: 2, kannAktivieren: true } });
     expect(k).toHaveLength(3);
     const flat = k.find((v) => v.art === "einmal").option;
     expect(flat.aktivieren).toBe(true);
@@ -53,7 +54,7 @@ describe("Drei Angebotsarten", () => {
   });
   test("Kein Guthaben oder keine Aktivierungserlaubnis: Document-Flat kaufen", () => {
     for (const docFlat of [{ aktiv: false, guthaben: 0, kannAktivieren: true }, { aktiv: false, guthaben: 2, kannAktivieren: false }]) {
-      const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Author", docFlat });
+      const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Unlimited", docFlat });
       const flat = k.find((v) => v.art === "einmal").option;
       expect(flat.aktivieren).toBeUndefined();
       expect(flat.positionen[0].produkt.key).toBe("document-flat");
@@ -61,11 +62,11 @@ describe("Drei Angebotsarten", () => {
     }
   });
   test("Ausgeschöpfte aktive Flat darf mit Guthaben neu aktiviert werden", () => {
-    const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Author", docFlat: { aktiv: true, ausgeschoepft: true, zeichenUebrig: 0, guthaben: 1, kannAktivieren: true } });
+    const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Unlimited", docFlat: { aktiv: true, ausgeschoepft: true, zeichenUebrig: 0, guthaben: 1, kannAktivieren: true } });
     expect(k.find((v) => v.art === "einmal").option.aktivieren).toBe(true);
   });
-  test("Author: keine Tarifkarte", () => {
-    expect(kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Author" }).some((v) => v.art === "tarif")).toBe(false);
+  test("Unlimited: keine Tarifkarte", () => {
+    expect(kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Unlimited" }).some((v) => v.art === "tarif")).toBe(false);
   });
   test("176647 fehlend: Hobby-Upgrade Author bleibt neben Paket und Aktivierung", () => {
     const k = kaufKarten({ fehlbetrag: 176647, aktuellerTarif: "Hobby", docFlat: { aktiv: false, guthaben: 1, kannAktivieren: true } });
@@ -74,7 +75,7 @@ describe("Drei Angebotsarten", () => {
     expect(k[1].option.deckung + 7441).toBe(1007441);
   });
   test("176647 fehlend: höchster Tarif bekommt echte dritte Option", () => {
-    for (const aktuellerTarif of ["Author"]) {
+    for (const aktuellerTarif of ["Unlimited"]) {
       const k = kaufKarten({ fehlbetrag: 176647, aktuellerTarif, docFlat: { aktiv: false, guthaben: 1, kannAktivieren: true } });
       expect(k).toHaveLength(3);
       expect(new Set(k.map((v) => v.option.key)).size).toBe(3);
@@ -111,8 +112,8 @@ describe("Drei Angebotsarten", () => {
 });
 describe("Erweiterte Testschalter", () => {
   test("Tarif und Flats werden sitzungsweise übernommen", () => {
-    const sim = resolveKaufSimulation("localhost", "?sim_tarif=author&sim_df_guthaben=1&sim_df_aktiv=1");
-    expect(sim).toEqual({ tarif: "author", dfGuthaben: 1, dfAktiv: true });
+    const sim = resolveKaufSimulation("localhost", "?sim_tarif=unlimited&sim_df_guthaben=1&sim_df_aktiv=1");
+    expect(sim).toEqual({ tarif: "unlimited", dfGuthaben: 1, dfAktiv: true });
     expect(resolveKaufSimulation("localhost", "", JSON.stringify(sim))).toEqual(sim);
   });
   test("off setzt alle Schalter zurück", () => {
@@ -137,7 +138,7 @@ describe("Fürchte die Dunkelheit nicht: immer drei Karten", () => {
 describe("1.0.7 Flat-Empfehlung", () => {
   const aktivierbar = { aktiv: false, guthaben: 1, kannAktivieren: true };
   test("keine Flat, kannAktivieren, Guthaben 1, Fehlbetrag ≤ Flat-Zeichen: Aktivierung empfohlen und zuerst", () => {
-    const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Author", docFlat: aktivierbar });
+    const k = kaufKarten({ fehlbetrag: 2_250_000, aktuellerTarif: "Unlimited", docFlat: aktivierbar });
     const empfehlung = empfohleneKarte(k, 2_250_000);
     expect(empfehlung.option.aktivieren).toBe(true);
     expect(empfehlung.option.key).toBe("document-flat-aktivieren");
@@ -151,7 +152,7 @@ describe("1.0.7 Flat-Empfehlung", () => {
   });
   test("Fehlbetrag größer als Flat-Zeichen: Kombi empfohlen, Preis nur Pakete, Deckung reicht", () => {
     const fehlbetrag = 22_500_000;
-    const k = kaufKarten({ fehlbetrag, aktuellerTarif: "Author", docFlat: aktivierbar });
+    const k = kaufKarten({ fehlbetrag, aktuellerTarif: "Unlimited", docFlat: aktivierbar });
     const empfehlung = empfohleneKarte(k, fehlbetrag);
     expect(empfehlung.option.aktivieren).toBe(true);
     expect(empfehlung.option.key.startsWith("document-flat-aktivieren+")).toBe(true);
@@ -191,14 +192,12 @@ describe("1.0.7 Flat-Empfehlung", () => {
 });
 
 describe("Tariferkennung", () => {
-  test("«Author-Tarif» ist der höchste: keine Upgrade-Karte, Nachrücker, 3 Karten", () => {
-    const k = kaufKarten({ fehlbetrag: 184088, aktuellerTarif: "Author-Tarif", docFlat: { aktiv: false, guthaben: 1, kannAktivieren: true } });
+  test("«Unlimited-Tarif» ist der höchste: keine Upgrade-Karte, Nachrücker, 3 Karten", () => {
+    const k = kaufKarten({ fehlbetrag: 184088, aktuellerTarif: "Unlimited-Tarif", docFlat: { aktiv: false, guthaben: 1, kannAktivieren: true } });
     expect(k).toHaveLength(3);
     expect(k.some((v) => v.art === "tarif")).toBe(false);
   });
-  test("«Hobby-Tarif» bekommt die Upgrade-Karte, «Autor-Tarif» nicht", () => {
-    const docFlat = { aktiv: false, guthaben: 1, kannAktivieren: true };
-    expect(kaufKarten({ fehlbetrag: 184088, aktuellerTarif: "Hobby-Tarif", docFlat }).some((v) => v.art === "tarif")).toBe(true);
-    expect(kaufKarten({ fehlbetrag: 184088, aktuellerTarif: "Autor-Tarif", docFlat }).some((v) => v.art === "tarif")).toBe(false);
+  test("«Hobby-Tarif» und «Autor-Tarif» bekommen die Upgrade-Karte", () => {
+    for (const t of ["Hobby-Tarif", "Autor-Tarif"]) expect(kaufKarten({ fehlbetrag: 184088, aktuellerTarif: t, docFlat: { aktiv: false, guthaben: 1, kannAktivieren: true } }).some((v) => v.art === "tarif")).toBe(true);
   });
 });

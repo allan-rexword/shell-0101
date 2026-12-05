@@ -7,7 +7,6 @@ export type Tarif = {
   gesamt?: number;
   uebrig?: number;
   erneuertAm?: string;
-  unbegrenzt?: boolean;
   ausgeschoepft?: boolean;
   bonus?: number;
 };
@@ -56,15 +55,12 @@ const TEXT = {
     monat: (a: string, b: string) => `Basis-Korrektur: ${a} von ${b} Zeichen in diesem Monat frei`,
     nichtVerfuegbar: "Zeichenstand nicht verfügbar",
     kaufen: "Zeichen kaufen",
-    unbegrenzt: "unbegrenzt",
-    unbegrenztTip: "Unbegrenzte Zeichen",
     ausgeschoepft: "Kontingent ausgeschöpft",
     uebrig: (a: string, b: string) => `${a} von ${b} Zeichen übrig`,
     bonus: (n: string) => ` (inkl. ${n} Bonuszeichen)`,
     erneuert: (d: string) => `, erneuert am ${d}`,
     balkenStand: (p: number) => `Zeichenstand ${p} Prozent`,
     balkenMonat: (p: number) => `Monatskontingent ${p} Prozent`,
-    balkenUnbegrenzt: "Unbegrenzte Zeichen",
     flatrate: "Flatrate",
     guthabenNav: "Guthaben",
     guthabenStand: (n: string) => `${n} Zeichen`,
@@ -77,15 +73,12 @@ const TEXT = {
     monat: (a: string, b: string) => `Basic correction: ${a} of ${b} characters free this month`,
     nichtVerfuegbar: "Character balance unavailable",
     kaufen: "Buy characters",
-    unbegrenzt: "unlimited",
-    unbegrenztTip: "Unlimited characters",
     ausgeschoepft: "Quota exhausted",
     uebrig: (a: string, b: string) => `${a} of ${b} characters remaining`,
     bonus: (n: string) => ` (incl. ${n} bonus characters)`,
     erneuert: (d: string) => `, renews on ${d}`,
     balkenStand: (p: number) => `Character balance ${p} percent`,
     balkenMonat: (p: number) => `Monthly allowance ${p} percent`,
-    balkenUnbegrenzt: "Unlimited characters",
     flatrate: "Flat rate",
     guthabenNav: "Balance",
     guthabenStand: (n: string) => `${n} characters`,
@@ -98,15 +91,12 @@ const TEXT = {
     monat: (a: string, b: string) => `Correction de base : ${a} sur ${b} caractères gratuits ce mois-ci`,
     nichtVerfuegbar: "Solde de caractères indisponible",
     kaufen: "Acheter des caractères",
-    unbegrenzt: "illimité",
-    unbegrenztTip: "Caractères illimités",
     ausgeschoepft: "Contingent épuisé",
     uebrig: (a: string, b: string) => `${a} sur ${b} caractères restants`,
     bonus: (n: string) => ` (dont ${n} caractères bonus)`,
     erneuert: (d: string) => `, renouvelé le ${d}`,
     balkenStand: (p: number) => `Solde de caractères ${p} pour cent`,
     balkenMonat: (p: number) => `Quota mensuel ${p} pour cent`,
-    balkenUnbegrenzt: "Caractères illimités",
     flatrate: "Forfait",
     guthabenNav: "Solde",
     guthabenStand: (n: string) => `${n} caractères`,
@@ -191,7 +181,6 @@ export function readKontoTarif(data: unknown): Tarif | null {
   const erneuertAm = text(pick(objs, ["erneuert_am", "renews_at"]));
   const out: Tarif = {};
   if (name) out.name = name;
-  if (pick(objs, ["unbegrenzt", "unlimited"]) === true) out.unbegrenzt = true;
   if (pick(objs, ["ausgeschoepft", "exhausted"]) === true) out.ausgeschoepft = true;
   const bonus = zahl(pick(objs, ["bonus_zeichen", "bonus_chars"]));
   if (bonus && bonus > 0) out.bonus = bonus;
@@ -203,7 +192,7 @@ export function readKontoTarif(data: unknown): Tarif | null {
     }
   }
   if (erneuertAm) out.erneuertAm = erneuertAm;
-  return out.name || out.gesamt || out.unbegrenzt || out.ausgeschoepft ? out : null;
+  return out.name || out.gesamt || out.ausgeschoepft ? out : null;
 }
 
 export function readKontoStand(data: unknown): KontoStand {
@@ -234,9 +223,8 @@ export function readKontoStand(data: unknown): KontoStand {
 }
 
 export function hatAktivenTarif(stand: KontoStand): boolean {
-  if (stand.hasFlatrate) return true;
   const t = stand.tarif;
-  return Boolean(t && (t.name || t.unbegrenzt || t.ausgeschoepft || t.gesamt));
+  return Boolean(t && (t.name || t.ausgeschoepft || t.gesamt));
 }
 
 export function hatKontoZahlen(stand: KontoStand): boolean {
@@ -245,12 +233,7 @@ export function hatKontoZahlen(stand: KontoStand): boolean {
   if (stand.paketZeichen !== undefined) return true;
   if (stand.monatGesamt !== undefined) return true;
   const t = stand.tarif;
-  return Boolean(t && (t.unbegrenzt || t.ausgeschoepft || (t.gesamt && t.uebrig !== undefined)));
-}
-
-export function istUnbegrenzt(stand: KontoStand): boolean {
-  const t = stand.tarif;
-  return Boolean(t?.unbegrenzt || (stand.hasFlatrate && !(t?.gesamt && t.gesamt > 0)));
+  return Boolean(t && (t.ausgeschoepft || (t.gesamt && t.uebrig !== undefined)));
 }
 
 export function verfuegbarZeichen(stand: KontoStand): number {
@@ -259,13 +242,12 @@ export function verfuegbarZeichen(stand: KontoStand): number {
 }
 
 export function tankPercent(t: Tarif): number | null {
-  return t.unbegrenzt ? 100 : t.ausgeschoepft ? 0 : t.gesamt ? Math.round(((t.uebrig ?? 0) / t.gesamt) * 100) : null;
+  return t.ausgeschoepft ? 0 : t.gesamt ? Math.round(((t.uebrig ?? 0) / t.gesamt) * 100) : null;
 }
 
 export function tankTooltip(t: Tarif, sprache: KontoSprache = "de"): string | null {
   const tx = TEXT[sprache];
   const erneuerung = t.erneuertAm ? tx.erneuert(datum(t.erneuertAm, sprache)) : "";
-  if (t.unbegrenzt) return `${tx.unbegrenztTip}${erneuerung}`;
   if (t.ausgeschoepft) return `${tx.ausgeschoepft}${erneuerung}`;
   if (!t.gesamt || t.uebrig === undefined) return null;
   let s = tx.uebrig(fmtZeichen(t.uebrig, sprache), fmtZeichen(t.gesamt, sprache));
@@ -289,7 +271,7 @@ function basiskorrekturZeile(stand: KontoStand, sprache: KontoSprache): string |
 function tarifZeile(stand: KontoStand, sprache: KontoSprache): string | null {
   if (!hatAktivenTarif(stand)) return null;
   if (stand.tarif) return tankTooltip(stand.tarif, sprache);
-  if (stand.hasFlatrate) return TEXT[sprache].unbegrenztTip;
+  if (stand.hasFlatrate) return TEXT[sprache].flatrate;
   return null;
 }
 
@@ -320,8 +302,7 @@ function tarifMonatPercent(stand: KontoStand): number | null {
   return null;
 }
 
-function balken(stand: KontoStand, unbegrenzt: boolean): { percent: number | null; hidden: boolean; monat: boolean } {
-  if (unbegrenzt) return { percent: null, hidden: true, monat: false };
+function balken(stand: KontoStand): { percent: number | null; hidden: boolean; monat: boolean } {
   if (hatAktivenTarif(stand) && stand.tarif?.gesamt && stand.tarif.gesamt > 0) {
     const percent = tankPercent(stand.tarif);
     if (percent === null || percent <= 0) return { percent: null, hidden: true, monat: false };
@@ -358,15 +339,14 @@ export function kontoTankView(stand: KontoStand, status: TankStatus = "werte", s
     };
   }
 
-  const unbegrenzt = istUnbegrenzt(stand);
   const verfuegbar = verfuegbarZeichen(stand);
   const title = hatAktivenTarif(stand)
     ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : tx.keinTarif)
     : tx.keinTarif;
-  const standKurz = unbegrenzt ? tx.unbegrenzt : tx.guthabenStand(fmtZeichen(verfuegbar, sprache));
-  const gauge = balken(stand, unbegrenzt);
+  const standKurz = tx.guthabenStand(fmtZeichen(verfuegbar, sprache));
+  const gauge = balken(stand);
   const tooltip =
-    kontoTankTooltip(stand, sprache) ?? (unbegrenzt ? tx.unbegrenztTip : hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
+    kontoTankTooltip(stand, sprache) ?? (hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
 
   return {
     title,
@@ -376,14 +356,13 @@ export function kontoTankView(stand: KontoStand, status: TankStatus = "werte", s
     tooltip,
     barPercent: gauge.hidden ? null : gauge.percent,
     barHidden: gauge.hidden,
-    barLabel: unbegrenzt
-      ? tx.balkenUnbegrenzt
-      : gauge.hidden || gauge.percent === null
+    barLabel:
+      gauge.hidden || gauge.percent === null
         ? tx.keinTarif
         : gauge.monat
           ? tx.balkenMonat(gauge.percent)
           : tx.balkenStand(gauge.percent),
-    showKauf: !unbegrenzt && verfuegbar === 0,
+    showKauf: verfuegbar === 0,
     unavailable: false,
   };
 }

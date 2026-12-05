@@ -102,15 +102,14 @@ describe("konto tank without a plan", () => {
     expect(view.showKauf).toBe(false);
   });
 
-  it("shows unlimited characters when the plan has no quota", () => {
+  it("shows zeichen.gesamt when the API still sends unbegrenzt (ignored)", () => {
     const stand = readKontoStand(sessionHobbyFlat);
+    expect(stand.tarif).toEqual({ name: "Hobby-Tarif" });
     const view = kontoTankView(stand, "werte", "de");
     expect(view.title).toBe("Hobby-Tarif");
-    expect(view.stand).toBe("unbegrenzt");
-    expect(view.extra).toBeNull();
-    expect(view.subtitle).toBeNull();
-    expect(view.barHidden).toBe(true);
-    expect(view.tooltip).toContain("Unbegrenzte Zeichen");
+    expect(view.stand).toBe(`${fmtZeichen(6_900_549, "de")} Zeichen`);
+    expect(view.stand).not.toMatch(/unbegrenzt/i);
+    expect(view.tooltip).not.toMatch(/unbegrenzt/i);
     expect(view.tooltip).toContain(`${fmtZeichen(6_900_549, "de")} Paketzeichen (verfallen nie)`);
     expect(view.showKauf).toBe(false);
   });
@@ -177,7 +176,7 @@ describe("konto tank without a plan", () => {
     const zero = readKontoStand(sessionZero);
     expect(guthabenStandKurz(zero, "kein_tarif")).toBe("0 Zeichen");
     expect(guthabenNavHref(zero, "kein_tarif", "/k", "/s")).toBe("/s");
-    expect(guthabenStandKurz(readKontoStand(sessionHobbyFlat), "werte")).toBe("unbegrenzt");
+    expect(guthabenStandKurz(readKontoStand(sessionHobbyFlat), "werte")).toBe(`${fmtZeichen(6_900_549, "de")} Zeichen`);
     expect(guthabenNavLabel(zehn, "werte", "en")).toBe("Balance");
     expect(guthabenStandKurz(zehn, "werte", "en")).toBe("10 characters");
   });

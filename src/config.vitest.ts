@@ -79,14 +79,14 @@ describe("resolveApps / urls by env", () => {
 
 describe("sessionEndpointUrl", () => {
   it("leaves the path unchanged without order context", () => {
-    expect(sessionEndpointUrl("/wp-json/scribigo-partner/v1/session")).toBe("/wp-json/scribigo-partner/v1/session");
+    expect(sessionEndpointUrl("/wp-json/partner/v1/session")).toBe("/wp-json/partner/v1/session");
     expect(sessionEndpointUrl("/session", null)).toBe("/session");
     expect(sessionEndpointUrl("/session", "  ")).toBe("/session");
   });
 
   it("appends auftrag for order-scoped session reads", () => {
-    expect(sessionEndpointUrl("/wp-json/scribigo-partner/v1/session", "auftrag-1")).toBe(
-      "/wp-json/scribigo-partner/v1/session?auftrag=auftrag-1",
+    expect(sessionEndpointUrl("/wp-json/partner/v1/session", "auftrag-1")).toBe(
+      "/wp-json/partner/v1/session?auftrag=auftrag-1",
     );
     expect(sessionEndpointUrl("/session?foo=1", "a/b")).toBe("/session?foo=1&auftrag=a%2Fb");
   });

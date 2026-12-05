@@ -49,7 +49,7 @@ test("Kombi reserviert den Blank-Tab vor dem await und setzt Location danach", a
   const close = vi.fn(() => {}), open = vi.fn(() => tab);
   dom.open = open;
   container = dom.document.createElement("div"); dom.document.body.append(container); root = createRoot(container);
-  await act(async () => root.render(<KaufDialog bedarf={22_500_000} verfuegbar={0} aktuellerTarif="Author" aktion="Stil-Lektorat" shopOrigin="https://shop-stage.example" onClose={close} docFlat={{ aktiv: false, guthaben: 1, kannAktivieren: true }} onActivateDocumentFlat={activate} />));
+  await act(async () => root.render(<KaufDialog bedarf={22_500_000} verfuegbar={0} aktuellerTarif="Unlimited" aktion="Stil-Lektorat" shopOrigin="https://shop-stage.example" onClose={close} docFlat={{ aktiv: false, guthaben: 1, kannAktivieren: true }} onActivateDocumentFlat={activate} />));
   expect(container.querySelector("[data-empfohlen]")?.textContent).toContain("Document-Flat aktivieren +");
   await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Aktivieren").click());
   await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Jetzt aktivieren").click());
@@ -69,7 +69,7 @@ test("Kombi öffnet die Kasse nicht, wenn die Aktivierung fehlschlägt", async (
   const tab = checkoutTab(), close = vi.fn(() => {}), open = vi.fn(() => tab);
   dom.open = open;
   container = dom.document.createElement("div"); dom.document.body.append(container); root = createRoot(container);
-  await act(async () => root.render(<KaufDialog bedarf={22_500_000} verfuegbar={0} aktuellerTarif="Author" aktion="Stil-Lektorat" shopOrigin="https://shop-stage.example" onClose={close} docFlat={{ aktiv: false, guthaben: 1, kannAktivieren: true }} onActivateDocumentFlat={async () => { throw new Error("Fehler"); }} />));
+  await act(async () => root.render(<KaufDialog bedarf={22_500_000} verfuegbar={0} aktuellerTarif="Unlimited" aktion="Stil-Lektorat" shopOrigin="https://shop-stage.example" onClose={close} docFlat={{ aktiv: false, guthaben: 1, kannAktivieren: true }} onActivateDocumentFlat={async () => { throw new Error("Fehler"); }} />));
   await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Aktivieren").click());
   await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Jetzt aktivieren").click());
   expect(open).toHaveBeenCalledWith("about:blank", "_blank");
@@ -133,7 +133,7 @@ test("Kaufen schließt den Dialog trotz blockiertem Tab", async () => {
 
 const mountPackage = async ({ request, close, refresh, activated, purchased, available = 67_799, missing = 2_408, status }) => {
   container = dom.document.createElement("div"); dom.document.body.append(container); root = createRoot(container);
-  const adapter = createKaufDialogAdapter({ request, bestand: { aktuellerTarif: "Author", documentFlatGuthaben: 1 }, shopOrigin: "https://shop-stage.example", preiseUrl: "https://shop-stage.example/preise", refreshSession: refresh, onDocumentFlatActivated: activated, onPurchaseStarted: purchased });
+  const adapter = createKaufDialogAdapter({ request, bestand: { aktuellerTarif: "Unlimited", documentFlatGuthaben: 1 }, shopOrigin: "https://shop-stage.example", preiseUrl: "https://shop-stage.example/preise", refreshSession: refresh, onDocumentFlatActivated: activated, onPurchaseStarted: purchased });
   await act(async () => root.render(<KaufDialogProvider adapter={adapter}><KaufBestandProvider cases={[{ id: "fall-1", document_flat_status: status }]}><PaketKaufDialog caseId="fall-1" mode="comments" full_chars={70_207} available_chars={available} missing_chars={missing} aktion="Stil-Lektorat" onClose={close} /></KaufBestandProvider></KaufDialogProvider>));
 };
 test("Solange document-flat lädt, keine Karten und keine Empfehlung", async () => {
@@ -198,7 +198,7 @@ test("Paket-Kauf ruft optionalen Adaptercallback auf, öffnet neuen Tab und schl
   expect(close).toHaveBeenCalledTimes(1);
   expect(request.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
   const snap = JSON.parse(dom.localStorage.getItem("shell:kauf-stand"));
-  expect(snap.stand.tarif).toBe("Author");
+  expect(snap.stand.tarif).toBe("Unlimited");
   expect(typeof snap.ts).toBe("number");
   expect(JSON.stringify(snap).toLowerCase()).not.toContain("token");
 });

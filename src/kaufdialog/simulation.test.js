@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { DOC_FLAT_INSUFFICIENT_CODE, hasDocumentFlatSimulation, resolveZeichenSimulation, simulateDocumentFlatActivation } from "./simulation";
+import { DOC_FLAT_INSUFFICIENT_CODE, hasDocumentFlatSimulation, resolveKaufSimulation, resolveZeichenSimulation, simulateDocumentFlatActivation } from "./simulation";
+import { TARIFE } from "./produkte";
 
 describe("Zeichen-Simulation nur in der Vorschau", () => {
   test("URL-Wert wird übernommen und für die Sitzung gespeichert", () => {
@@ -20,6 +21,16 @@ describe("Zeichen-Simulation nur in der Vorschau", () => {
   test("ungültige Werte erzeugen keine Simulation", () => {
     expect(resolveZeichenSimulation({ hostname: "localhost", search: "?sim_zeichen=-1" })).toEqual({ wert: null });
     expect(resolveZeichenSimulation({ hostname: "localhost", search: "?sim_zeichen=abc" })).toEqual({ wert: null });
+  });
+});
+
+describe("sim_tarif", () => {
+  test("jeder Katalog-Tarif und none sind gültig; unbekannte Werte nicht", () => {
+    for (const t of TARIFE) {
+      expect(resolveKaufSimulation("localhost", `?sim_tarif=${t.id}`)).toEqual({ tarif: t.id });
+    }
+    expect(resolveKaufSimulation("localhost", "?sim_tarif=none")).toEqual({ tarif: "none" });
+    expect(resolveKaufSimulation("localhost", "?sim_tarif=legacy-special")).toEqual({});
   });
 });
 

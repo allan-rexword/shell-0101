@@ -1946,8 +1946,7 @@ var ZEICHEN_PAKETE = [
 var TARIFE = [
   { id: "gratis", name: "Gratis", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
   { id: "hobby", name: "Hobby", monatEur: 15, zeichen: 3e5, zeichenLabel: "300.000 Zeichen", buchsatzEur: 29, wooId: 6426 },
-  { id: "author", name: "Author", monatEur: 30, zeichen: 1e6, zeichenLabel: "1 Mio. Zeichen", buchsatzEur: null, wooId: 7218 },
-  { id: "unlimited", name: "Unlimited", monatEur: 75, zeichen: 1e7, zeichenLabel: "10 Mio. Zeichen Fair-Use", buchsatzEur: null, wooId: 7220, vielschreiber: true }
+  { id: "author", name: "Author", monatEur: 30, zeichen: 1e6, zeichenLabel: "1 Mio. Zeichen", buchsatzEur: null, wooId: 7218 }
 ];
 
 // src/kaufdialog/document-flat.ts

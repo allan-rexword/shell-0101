@@ -3,7 +3,7 @@ import { isPreviewHostname } from "../runtime";
 
 export const ZEICHEN_SIMULATION_KEY = DEFAULT_STORAGE_KEYS.simZeichen;
 export const KAUF_SIMULATION_KEY = DEFAULT_STORAGE_KEYS.simKauf;
-export type KaufSimulation = { tarif?: "hobby" | "author" | "unlimited" | "none"; dfGuthaben?: number; dfAktiv?: boolean };
+export type KaufSimulation = { tarif?: "hobby" | "author" | "none"; dfGuthaben?: number; dfAktiv?: boolean };
 /** Nur echte Flat-Schalter ersetzen GET/POST; sim_zeichen oder sim_tarif allein tun das nicht. */
 export const hasDocumentFlatSimulation = (simulation: KaufSimulation) => typeof simulation.dfGuthaben === "number" || typeof simulation.dfAktiv === "boolean";
 export const DOC_FLAT_INSUFFICIENT_CODE = "docflat_insufficient_docu_flats";
@@ -29,7 +29,7 @@ export function resolveKaufSimulation(hostname: string, search: string, stored?:
   try { previous = JSON.parse(stored ?? "{}"); } catch { /* Optionaler Speicher. */ }
   const out: KaufSimulation = {};
   const tarif = params.get("sim_tarif") ?? previous?.tarif;
-  if (tarif === "hobby" || tarif === "author" || tarif === "unlimited" || tarif === "none") out.tarif = tarif;
+  if (tarif === "hobby" || tarif === "author" || tarif === "none") out.tarif = tarif;
   for (const [param, key] of [["sim_df_guthaben", "dfGuthaben"], ["sim_df_aktiv", "dfAktiv"]] as const) {
     const value = params.get(param);
     if (key === "dfGuthaben" && value !== null && /^\d+$/.test(value) && Number.isSafeInteger(Number(value))) out.dfGuthaben = Number(value);

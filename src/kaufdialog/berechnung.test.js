@@ -26,13 +26,12 @@ describe("Kauf-Dialog: optimale Zeichenpakete", () => {
     }
   });
 
-  test("22,5 Mio.: Document-Flat + 1 × 3 Mio. für 175 € schlägt Unlimited + Pakete", () => {
+  test("22,5 Mio.: Document-Flat + 1 × 3 Mio. für 175 € ist günstigste Option (Author ohne weiteres Upgrade)", () => {
     const optionen = kaufOptionen({ fehlbetrag: 22_500_000, aktuellerTarif: "Author" });
     const beste = optionen[0];
     expect(beste.gesamtPreis).toBe(175);
     expect(summe(beste)).toBe("document-flat:1+zeichen-3000000:1");
-    expect(beste.gesamtPreis).toBeLessThan(475);
-    expect(optionen.some((o) => o.positionen[0]?.produkt.key === "tarif-unlimited")).toBe(true);
+    expect(optionen.some((o) => o.positionen.some((p) => p.produkt.art === "tarif"))).toBe(false);
   });
 
   test("Preisgleichstand: weniger Pakete, dann ohne Grundprodukt", () => {
@@ -51,9 +50,9 @@ describe("Kauf-Dialog: optimale Zeichenpakete", () => {
   });
 
   test("nur echte Tarif-Upgrades; Audio ohne Monatstarif und Tages-Pass", () => {
-    expect(kaufOptionen({ fehlbetrag: 2_000_000, aktuellerTarif: "Unlimited" }).some((o) => o.positionen[0]?.produkt.art === "tarif")).toBe(false);
+    expect(kaufOptionen({ fehlbetrag: 2_000_000, aktuellerTarif: "Author" }).some((o) => o.positionen[0]?.produkt.art === "tarif")).toBe(false);
     expect(kaufOptionen({ fehlbetrag: 2_000_000, aktuellerTarif: "Hobby" }).some((o) => o.positionen[0]?.produkt.key === "tarif-author")).toBe(true);
-    expect(kaufOptionen({ fehlbetrag: 2_000_000, aktuellerTarif: "Autor" }).some((o) => o.positionen[0]?.produkt.key === "tarif-unlimited")).toBe(true);
+    expect(kaufOptionen({ fehlbetrag: 2_000_000, aktuellerTarif: "Autor" }).some((o) => o.positionen[0]?.produkt.art === "tarif")).toBe(false);
     const audio = kaufOptionen({ fehlbetrag: 2_000_000, aktuellerTarif: "Hobby", audio: true });
     expect(audio.some((o) => ["tarif", "einmal"].includes(o.positionen[0]?.produkt.art ?? "") && o.positionen[0]?.produkt.key !== "document-flat")).toBe(false);
   });

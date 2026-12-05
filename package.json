@@ -1,6 +1,6 @@
 {
   "name": "shell-0101",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "Markenneutrales App-Shell: Hauptmenü, Fahrplan, Kaufdialog, Consent und Theme.",
   "type": "module",
   "sideEffects": ["*.css"],

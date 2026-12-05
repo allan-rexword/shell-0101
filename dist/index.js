@@ -227,15 +227,12 @@ var TEXT = {
     monat: (a, b) => `Basis-Korrektur: ${a} von ${b} Zeichen in diesem Monat frei`,
     nichtVerfuegbar: "Zeichenstand nicht verf\xFCgbar",
     kaufen: "Zeichen kaufen",
-    unbegrenzt: "unbegrenzt",
-    unbegrenztTip: "Unbegrenzte Zeichen",
     ausgeschoepft: "Kontingent ausgesch\xF6pft",
     uebrig: (a, b) => `${a} von ${b} Zeichen \xFCbrig`,
     bonus: (n) => ` (inkl. ${n} Bonuszeichen)`,
     erneuert: (d) => `, erneuert am ${d}`,
     balkenStand: (p) => `Zeichenstand ${p} Prozent`,
     balkenMonat: (p) => `Monatskontingent ${p} Prozent`,
-    balkenUnbegrenzt: "Unbegrenzte Zeichen",
     flatrate: "Flatrate",
     guthabenNav: "Guthaben",
     guthabenStand: (n) => `${n} Zeichen`
@@ -248,15 +245,12 @@ var TEXT = {
     monat: (a, b) => `Basic correction: ${a} of ${b} characters free this month`,
     nichtVerfuegbar: "Character balance unavailable",
     kaufen: "Buy characters",
-    unbegrenzt: "unlimited",
-    unbegrenztTip: "Unlimited characters",
     ausgeschoepft: "Quota exhausted",
     uebrig: (a, b) => `${a} of ${b} characters remaining`,
     bonus: (n) => ` (incl. ${n} bonus characters)`,
     erneuert: (d) => `, renews on ${d}`,
     balkenStand: (p) => `Character balance ${p} percent`,
     balkenMonat: (p) => `Monthly allowance ${p} percent`,
-    balkenUnbegrenzt: "Unlimited characters",
     flatrate: "Flat rate",
     guthabenNav: "Balance",
     guthabenStand: (n) => `${n} characters`
@@ -269,15 +263,12 @@ var TEXT = {
     monat: (a, b) => `Correction de base : ${a} sur ${b} caract\xE8res gratuits ce mois-ci`,
     nichtVerfuegbar: "Solde de caract\xE8res indisponible",
     kaufen: "Acheter des caract\xE8res",
-    unbegrenzt: "illimit\xE9",
-    unbegrenztTip: "Caract\xE8res illimit\xE9s",
     ausgeschoepft: "Contingent \xE9puis\xE9",
     uebrig: (a, b) => `${a} sur ${b} caract\xE8res restants`,
     bonus: (n) => ` (dont ${n} caract\xE8res bonus)`,
     erneuert: (d) => `, renouvel\xE9 le ${d}`,
     balkenStand: (p) => `Solde de caract\xE8res ${p} pour cent`,
     balkenMonat: (p) => `Quota mensuel ${p} pour cent`,
-    balkenUnbegrenzt: "Caract\xE8res illimit\xE9s",
     flatrate: "Forfait",
     guthabenNav: "Solde",
     guthabenStand: (n) => `${n} caract\xE8res`
@@ -346,7 +337,6 @@ function readKontoTarif(data) {
   const erneuertAm = text(pick(objs, ["erneuert_am", "renews_at"]));
   const out = {};
   if (name) out.name = name;
-  if (pick(objs, ["unbegrenzt", "unlimited"]) === true) out.unbegrenzt = true;
   if (pick(objs, ["ausgeschoepft", "exhausted"]) === true) out.ausgeschoepft = true;
   const bonus = zahl(pick(objs, ["bonus_zeichen", "bonus_chars"]));
   if (bonus && bonus > 0) out.bonus = bonus;
@@ -358,7 +348,7 @@ function readKontoTarif(data) {
     }
   }
   if (erneuertAm) out.erneuertAm = erneuertAm;
-  return out.name || out.gesamt || out.unbegrenzt || out.ausgeschoepft ? out : null;
+  return out.name || out.gesamt || out.ausgeschoepft ? out : null;
 }
 function readKontoStand(data) {
   if (!data || typeof data !== "object") return {};
@@ -386,9 +376,8 @@ function readKontoStand(data) {
   return stand;
 }
 function hatAktivenTarif(stand) {
-  if (stand.hasFlatrate) return true;
   const t = stand.tarif;
-  return Boolean(t && (t.name || t.unbegrenzt || t.ausgeschoepft || t.gesamt));
+  return Boolean(t && (t.name || t.ausgeschoepft || t.gesamt));
 }
 function hatKontoZahlen(stand) {
   if (stand.unlesbar) return false;
@@ -396,23 +385,18 @@ function hatKontoZahlen(stand) {
   if (stand.paketZeichen !== void 0) return true;
   if (stand.monatGesamt !== void 0) return true;
   const t = stand.tarif;
-  return Boolean(t && (t.unbegrenzt || t.ausgeschoepft || t.gesamt && t.uebrig !== void 0));
-}
-function istUnbegrenzt(stand) {
-  const t = stand.tarif;
-  return Boolean(t?.unbegrenzt || stand.hasFlatrate && !(t?.gesamt && t.gesamt > 0));
+  return Boolean(t && (t.ausgeschoepft || t.gesamt && t.uebrig !== void 0));
 }
 function verfuegbarZeichen(stand) {
   if (stand.unlesbar) return 0;
   return stand.zeichenGesamt ?? 0;
 }
 function tankPercent(t) {
-  return t.unbegrenzt ? 100 : t.ausgeschoepft ? 0 : t.gesamt ? Math.round((t.uebrig ?? 0) / t.gesamt * 100) : null;
+  return t.ausgeschoepft ? 0 : t.gesamt ? Math.round((t.uebrig ?? 0) / t.gesamt * 100) : null;
 }
 function tankTooltip(t, sprache = "de") {
   const tx = TEXT[sprache];
   const erneuerung = t.erneuertAm ? tx.erneuert(datum(t.erneuertAm, sprache)) : "";
-  if (t.unbegrenzt) return `${tx.unbegrenztTip}${erneuerung}`;
   if (t.ausgeschoepft) return `${tx.ausgeschoepft}${erneuerung}`;
   if (!t.gesamt || t.uebrig === void 0) return null;
   let s = tx.uebrig(fmtZeichen(t.uebrig, sprache), fmtZeichen(t.gesamt, sprache));
@@ -433,7 +417,7 @@ function basiskorrekturZeile(stand, sprache) {
 function tarifZeile(stand, sprache) {
   if (!hatAktivenTarif(stand)) return null;
   if (stand.tarif) return tankTooltip(stand.tarif, sprache);
-  if (stand.hasFlatrate) return TEXT[sprache].unbegrenztTip;
+  if (stand.hasFlatrate) return TEXT[sprache].flatrate;
   return null;
 }
 function kontoTankTooltip(stand, sprache = "de") {
@@ -459,8 +443,7 @@ function tarifMonatPercent(stand) {
   }
   return null;
 }
-function balken(stand, unbegrenzt) {
-  if (unbegrenzt) return { percent: null, hidden: true, monat: false };
+function balken(stand) {
   if (hatAktivenTarif(stand) && stand.tarif?.gesamt && stand.tarif.gesamt > 0) {
     const percent2 = tankPercent(stand.tarif);
     if (percent2 === null || percent2 <= 0) return { percent: null, hidden: true, monat: false };
@@ -494,12 +477,11 @@ function kontoTankView(stand, status = "werte", sprache = "de") {
       unavailable: true
     };
   }
-  const unbegrenzt = istUnbegrenzt(stand);
   const verfuegbar = verfuegbarZeichen(stand);
   const title = hatAktivenTarif(stand) ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : tx.keinTarif) : tx.keinTarif;
-  const standKurz = unbegrenzt ? tx.unbegrenzt : tx.guthabenStand(fmtZeichen(verfuegbar, sprache));
-  const gauge = balken(stand, unbegrenzt);
-  const tooltip = kontoTankTooltip(stand, sprache) ?? (unbegrenzt ? tx.unbegrenztTip : hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
+  const standKurz = tx.guthabenStand(fmtZeichen(verfuegbar, sprache));
+  const gauge = balken(stand);
+  const tooltip = kontoTankTooltip(stand, sprache) ?? (hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
   return {
     title,
     subtitle: null,
@@ -508,8 +490,8 @@ function kontoTankView(stand, status = "werte", sprache = "de") {
     tooltip,
     barPercent: gauge.hidden ? null : gauge.percent,
     barHidden: gauge.hidden,
-    barLabel: unbegrenzt ? tx.balkenUnbegrenzt : gauge.hidden || gauge.percent === null ? tx.keinTarif : gauge.monat ? tx.balkenMonat(gauge.percent) : tx.balkenStand(gauge.percent),
-    showKauf: !unbegrenzt && verfuegbar === 0,
+    barLabel: gauge.hidden || gauge.percent === null ? tx.keinTarif : gauge.monat ? tx.balkenMonat(gauge.percent) : tx.balkenStand(gauge.percent),
+    showKauf: verfuegbar === 0,
     unavailable: false
   };
 }

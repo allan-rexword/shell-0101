@@ -189,7 +189,6 @@ type Tarif = {
     gesamt?: number;
     uebrig?: number;
     erneuertAm?: string;
-    unbegrenzt?: boolean;
     ausgeschoepft?: boolean;
     bonus?: number;
 };

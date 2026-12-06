@@ -10,6 +10,8 @@ export type PendingAktion = {
   aktion: string;
   caseId?: string;
   label?: string;
+  /** Warenkorb enthielt mindestens eine Document-Flat (Kaufstart merken). */
+  docFlat?: boolean;
   /** Checkout return is polling; show the start dialog only after credit is booked. */
   resume?: boolean;
 };
@@ -35,6 +37,7 @@ function parse(raw: string | null): PendingAktion | undefined {
       aktion: data.aktion.trim(),
       ...(typeof data.caseId === "string" && data.caseId.trim() ? { caseId: data.caseId.trim() } : {}),
       ...(typeof data.label === "string" && data.label.trim() ? { label: data.label.trim() } : {}),
+      ...(data.docFlat === true ? { docFlat: true } : {}),
       ...(data.resume === true ? { resume: true } : {}),
     };
   } catch {
@@ -58,7 +61,14 @@ export function readPendingAktion(): PendingAktion | undefined {
 }
 
 export function writePendingAktion(next: Omit<PendingAktion, "ts"> & { ts?: number }): PendingAktion {
-  const pending: PendingAktion = { ts: next.ts ?? Date.now(), aktion: next.aktion, ...(next.caseId ? { caseId: next.caseId } : {}), ...(next.label ? { label: next.label } : {}), ...(next.resume ? { resume: true } : {}) };
+  const pending: PendingAktion = {
+    ts: next.ts ?? Date.now(),
+    aktion: next.aktion,
+    ...(next.caseId ? { caseId: next.caseId } : {}),
+    ...(next.label ? { label: next.label } : {}),
+    ...(next.docFlat ? { docFlat: true } : {}),
+    ...(next.resume ? { resume: true } : {}),
+  };
   const raw = JSON.stringify(pending);
   for (const store of stores()) {
     try { store.setItem(keys().pendingAktion, raw); } catch { /* Optional storage. */ }

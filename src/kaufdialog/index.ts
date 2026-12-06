@@ -14,7 +14,19 @@ export { PaketKaufDialog, type PaketKaufDialogProps } from "./PaketKaufDialog";
 export { requestDocumentFlatActivation, requestDocumentFlatStatus, type DocumentFlatRequest } from "./partner";
 export { EINMAL_ANGEBOTE, TARIFE, ZEICHEN_PAKETE } from "./produkte";
 export { rueckkehrUrl } from "./rueckkehr";
-export { useKaufRueckkehr, type KaufVerbuchung } from "./useKaufRueckkehr";
+export { useKaufRueckkehr, useDocumentFlatAngebotForCase, type KaufVerbuchung } from "./useKaufRueckkehr";
+export { DocumentFlatAktivierenDialog, type DocumentFlatAktivierenDialogProps } from "./DocumentFlatAktivierenDialog";
+export { KaufRueckkehrPage, type KaufRueckkehrPageProps } from "./KaufRueckkehrPage";
+export { validCaseId, CASE_ID_PATTERN } from "./case-id";
+export {
+  optionEnthaeltDocumentFlat,
+  pruefeDocumentFlatAngebot,
+  documentFlatGuthabenGestiegen,
+  readFlatAngebotHandledTs,
+  persistFlatAngebotHandledTs,
+  type DocumentFlatAngebot,
+} from "./flat-angebot";
+export { evaluateDocumentFlatAngebot } from "./flat-angebot-eval";
 export {
   clearPendingAktion, markPendingAktionResume, persistPendingAktionUrl, readPendingAktion, writePendingAktion,
   PENDING_AKTION_KEY, type PendingAktion,

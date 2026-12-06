@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Kauf-Rückkehr-URL um optionales `sgo_case` (validierte Auftrags-ID).
+- Nach Kauf mit Document-Flat: `flatAngebot` in `useKaufRueckkehr`, `DocumentFlatAktivierenDialog`, `useDocumentFlatAngebotForCase`, `KaufRueckkehrPage`.
+- Adapter: `flatPopup`, `auftragHref`; `pending-aktion.docFlat` beim Kaufstart.
+
 ## 1.2.0
 
 - Konto-Menü: Punkt «Guthaben» entfällt. Die verfügbaren Zeichen stehen klein unter dem Tarif-Balken (auch ohne Abo, z. B. «Kein aktiver Tarif» plus «50.000 Zeichen»). Die große Zeile «… Zeichen verfügbar» als Titel entfällt.

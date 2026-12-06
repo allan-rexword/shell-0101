@@ -1883,6 +1883,14 @@ var DialogContent = React.forwardRef(({ className, children, ...props }, ref) =>
 DialogContent.displayName = SheetPrimitive.Content.displayName;
 var DialogHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-1.5 text-center sm:text-left", className), ...props });
 DialogHeader.displayName = "DialogHeader";
+var DialogFooter = ({ className, ...props }) => /* @__PURE__ */ jsx(
+  "div",
+  {
+    className: cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className),
+    ...props
+  }
+);
+DialogFooter.displayName = "DialogFooter";
 var DialogTitle = React.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ jsx(
   SheetPrimitive.Title,
   {
@@ -2256,16 +2264,26 @@ function formuliereKarte(karte, kontext) {
   };
 }
 
+// src/kaufdialog/case-id.ts
+var CASE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+function validCaseId(caseId) {
+  const trimmed2 = typeof caseId === "string" ? caseId.trim() : "";
+  if (!trimmed2 || !CASE_ID_PATTERN.test(trimmed2)) return void 0;
+  return trimmed2;
+}
+
 // src/kaufdialog/kauf-sync.ts
 var KAUF_CHANNEL = DEFAULT_STORAGE_KEYS.kaufChannel;
 var KAUF_STORAGE_KEY = DEFAULT_STORAGE_KEYS.kaufStorage;
 var KAUF_MESSAGE_TYPE = DEFAULT_STORAGE_KEYS.kaufMessageType;
-function kaufRueckkehrHref(origin, aktion) {
+function kaufRueckkehrHref(origin, aktion, caseId) {
   try {
     const url = new URL("/kauf-rueckkehr", origin);
     if (url.protocol !== "https:" || url.username || url.password) return void 0;
     url.searchParams.set("sgo_kauf", "1");
     if (aktion) url.searchParams.set("sgo_aktion", aktion);
+    const sichererFall = validCaseId(caseId);
+    if (sichererFall) url.searchParams.set("sgo_case", sichererFall);
     return url.href;
   } catch {
     return void 0;
@@ -2366,11 +2384,12 @@ function closeCheckoutTab() {
 }
 
 // src/kaufdialog/rueckkehr.ts
-function rueckkehrUrl(href = typeof window === "undefined" ? "" : window.location.href, aktion) {
+function rueckkehrUrl(href = typeof window === "undefined" ? "" : window.location.href, aktion, caseId) {
   try {
     const source = new URL(href);
     if (source.username || source.password) return void 0;
-    return kaufRueckkehrHref(source.origin, aktion);
+    const fall = validCaseId(caseId) ?? validCaseId(source.searchParams.get("sgo_case"));
+    return kaufRueckkehrHref(source.origin, aktion, fall);
   } catch {
     return void 0;
   }
@@ -2379,7 +2398,13 @@ function rueckkehrUrl(href = typeof window === "undefined" ? "" : window.locatio
 // src/kaufdialog/kasse.ts
 function sichereRueckkehr(rueckkehr) {
   try {
-    return rueckkehr ? rueckkehrUrl(rueckkehr, new URL(rueckkehr).searchParams.get("sgo_aktion") || void 0) : void 0;
+    if (!rueckkehr) return void 0;
+    const parsed = new URL(rueckkehr);
+    return rueckkehrUrl(
+      rueckkehr,
+      parsed.searchParams.get("sgo_aktion") || void 0,
+      parsed.searchParams.get("sgo_case") || void 0
+    );
   } catch {
     return void 0;
   }
@@ -2775,13 +2800,13 @@ var KAUF_VERBUCHUNG_HINWEIS = "Kauf wird verbucht \u2026";
 function kaufStandAusRefresh(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const r = value;
-  const zahl3 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  const zahl4 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
   if (typeof r["zeichen"] === "number") {
     return {
-      zeichen: zahl3(r["zeichen"]),
+      zeichen: zahl4(r["zeichen"]),
       tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
-      documentFlatGuthaben: zahl3(r["documentFlatGuthaben"]),
-      paketZeichen: zahl3(r["paketZeichen"]) ?? zahl3(r["paket_zeichen"])
+      documentFlatGuthaben: zahl4(r["documentFlatGuthaben"]),
+      paketZeichen: zahl4(r["paketZeichen"]) ?? zahl4(r["paket_zeichen"])
     };
   }
   const stand = readKontoStand(value);
@@ -2855,12 +2880,12 @@ function localStore() {
 function asStand(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const r = value;
-  const zahl3 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  const zahl4 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
   return {
-    zeichen: zahl3(r["zeichen"]),
+    zeichen: zahl4(r["zeichen"]),
     tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
-    documentFlatGuthaben: zahl3(r["documentFlatGuthaben"]),
-    paketZeichen: zahl3(r["paketZeichen"]) ?? zahl3(r["paket_zeichen"])
+    documentFlatGuthaben: zahl4(r["documentFlatGuthaben"]),
+    paketZeichen: zahl4(r["paketZeichen"]) ?? zahl4(r["paket_zeichen"])
   };
 }
 function parse(raw) {
@@ -2954,6 +2979,7 @@ function parse2(raw) {
       aktion: data.aktion.trim(),
       ...typeof data.caseId === "string" && data.caseId.trim() ? { caseId: data.caseId.trim() } : {},
       ...typeof data.label === "string" && data.label.trim() ? { label: data.label.trim() } : {},
+      ...data.docFlat === true ? { docFlat: true } : {},
       ...data.resume === true ? { resume: true } : {}
     };
   } catch {
@@ -2977,7 +3003,14 @@ function readPendingAktion() {
   return void 0;
 }
 function writePendingAktion(next) {
-  const pending = { ts: next.ts ?? Date.now(), aktion: next.aktion, ...next.caseId ? { caseId: next.caseId } : {}, ...next.label ? { label: next.label } : {}, ...{ resume: true }  };
+  const pending = {
+    ts: next.ts ?? Date.now(),
+    aktion: next.aktion,
+    ...next.caseId ? { caseId: next.caseId } : {},
+    ...next.label ? { label: next.label } : {},
+    ...next.docFlat ? { docFlat: true } : {},
+    ...next.resume ? { resume: true } : {}
+  };
   const raw = JSON.stringify(pending);
   for (const store of stores()) {
     try {
@@ -2991,7 +3024,7 @@ function markPendingAktionResume(aktion) {
   const current2 = readPendingAktion();
   const id = aktion || current2?.aktion;
   if (!id) return void 0;
-  return writePendingAktion({ ...current2, aktion: id});
+  return writePendingAktion({ ...current2, aktion: id, resume: true });
 }
 var createKaufDialogAdapter = (adapter) => adapter;
 var AdapterContext = createContext(null);
@@ -3042,6 +3075,65 @@ async function requestDocumentFlatStatus(request, orderId) {
 async function requestDocumentFlatActivation(request, orderId) {
   const raw = await request(`/faelle/${encodeURIComponent(orderId)}/document-flat`, { method: "POST" });
   return normalizeDocumentFlatActivation(raw);
+}
+
+// src/kaufdialog/flat-angebot.ts
+function optionEnthaeltDocumentFlat(option2) {
+  return option2.positionen.some((p) => p.produkt.key === "document-flat");
+}
+function documentFlatGuthabenGestiegen(vorher, nachher) {
+  if (typeof nachher?.documentFlatGuthaben !== "number") return false;
+  if (typeof vorher?.documentFlatGuthaben !== "number") return nachher.documentFlatGuthaben > 0;
+  return nachher.documentFlatGuthaben > vorher.documentFlatGuthaben;
+}
+function pruefeDocumentFlatAngebot(input) {
+  if (!input.verbuchungBooked) return null;
+  if (input.flatPopup !== true) return null;
+  const pending = input.pending;
+  if (!pending?.docFlat) return null;
+  const caseId = validCaseId(pending.caseId);
+  if (!caseId) return null;
+  const noticeTs = input.noticeTs;
+  if (noticeTs !== void 0) {
+    const offered = input.bereitsAngebotenTs ?? 0;
+    if (noticeTs <= offered) return null;
+  }
+  const guthaben = input.guthabenNachKauf;
+  if (!Number.isFinite(guthaben) || guthaben <= 0) return null;
+  if (typeof input.baseline?.documentFlatGuthaben === "number" && !documentFlatGuthabenGestiegen(input.baseline, { documentFlatGuthaben: guthaben })) {
+    return null;
+  }
+  const status = input.caseStatus;
+  if (!status) return null;
+  if (status.aktiv) return null;
+  if (!status.kann_aktivieren) return null;
+  return {
+    caseId,
+    guthaben,
+    noticeTs: noticeTs ?? pending.ts,
+    mehrereImGuthaben: guthaben > 1
+  };
+}
+function flatAngebotSessionKey(storageKey) {
+  return `${storageKey}:flat-angebot-ts`;
+}
+function readFlatAngebotHandledTs(storageKey) {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.sessionStorage.getItem(flatAngebotSessionKey(storageKey));
+    if (!raw) return 0;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+function persistFlatAngebotHandledTs(storageKey, ts) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(flatAngebotSessionKey(storageKey), String(ts));
+  } catch {
+  }
 }
 var insufficient = (error) => !!error && typeof error === "object" && "status" in error && error.status === 402 && "code" in error && error.code === DOC_FLAT_INSUFFICIENT_CODE;
 function PaketKaufDialog({ caseId, full_chars, available_chars, missing_chars, availableIncludesDocumentFlat = true, onRefresh, onClose, verbuchungPending, ...props }) {
@@ -3123,7 +3215,7 @@ function PaketKaufDialog({ caseId, full_chars, available_chars, missing_chars, a
       bedarf: full_chars,
       verfuegbar: available_chars,
       missingChars: missing_chars,
-      rueckkehr: (adapter.rueckkehrUrl ?? ((aktion) => rueckkehrUrl(void 0, aktion)))(props.mode || (typeof props.aktion === "string" ? props.aktion : props.aktion.name)),
+      rueckkehr: (adapter.rueckkehrUrl ?? ((aktion) => rueckkehrUrl(void 0, aktion, caseId)))(props.mode || (typeof props.aktion === "string" ? props.aktion : props.aktion.name)),
       availableIncludesDocumentFlat,
       aktuellerTarif: adapter.bestand.aktuellerTarif,
       docFlat,
@@ -3138,9 +3230,18 @@ function PaketKaufDialog({ caseId, full_chars, available_chars, missing_chars, a
       verbuchungPending,
       onPurchaseStarted: (url, option2) => {
         try {
+          const aktionId = readPendingAktion()?.aktion || (typeof props.mode === "string" ? props.mode : void 0);
+          if (aktionId) {
+            writePendingAktion({
+              ...readPendingAktion(),
+              aktion: aktionId,
+              ...caseId ? { caseId } : {},
+              ...optionEnthaeltDocumentFlat(option2) ? { docFlat: true } : {}
+            });
+          }
           adapter.onPurchaseStarted?.(url, option2);
           writeKaufStandSnapshot({
-            aktion: readPendingAktion()?.aktion || (typeof props.mode === "string" ? props.mode : void 0),
+            aktion: aktionId,
             stand: kaufStandAusBestand(adapter.bestand)
           });
           adapter.tracking?.("purchase_started", { caseId });
@@ -3174,6 +3275,48 @@ function showKaufVerbuchungAbgeschlossen() {
 function showKaufVerbuchungTimeoutHint() {
   toast.dismiss(KAUF_VERBUCHUNG_TOAST_ID);
   toast.message(KAUF_VERBUCHUNG_TIMEOUT_HINT, { id: KAUF_VERBUCHUNG_TOAST_ID, duration: Infinity });
+}
+async function evaluateDocumentFlatAngebot(opts) {
+  const pending = readPendingAktion();
+  const storageKey = keys().kaufStorage;
+  const bereitsAngebotenTs = readFlatAngebotHandledTs(storageKey);
+  let stand;
+  try {
+    stand = kaufStandAusRefresh(await opts.adapter.refreshSession());
+  } catch {
+    stand = kaufStandAusBestand(opts.adapter.bestand);
+  }
+  const guthaben = stand.documentFlatGuthaben ?? opts.adapter.bestand.documentFlatGuthaben ?? 0;
+  const caseId = validCaseId(pending?.caseId);
+  if (!caseId) return null;
+  let caseStatus;
+  try {
+    caseStatus = await requestDocumentFlatStatus(opts.adapter.request, caseId);
+  } catch {
+    return null;
+  }
+  if (caseStatus.aktiv) {
+    if (opts.showAlreadyActiveToast !== false) {
+      try {
+        toast.success("Document-Flat ist auf diesem Auftrag bereits aktiv");
+      } catch {
+      }
+    }
+    if (opts.noticeTs !== void 0) persistFlatAngebotHandledTs(storageKey, opts.noticeTs);
+    return null;
+  }
+  const angebot = pruefeDocumentFlatAngebot({
+    verbuchungBooked: true,
+    flatPopup: opts.adapter.flatPopup,
+    pending,
+    caseStatus,
+    guthabenNachKauf: guthaben,
+    baseline: opts.baseline,
+    noticeTs: opts.noticeTs,
+    bereitsAngebotenTs
+  });
+  if (angebot) persistFlatAngebotHandledTs(storageKey, angebot.noticeTs);
+  return angebot;
 }
 
 // src/kaufdialog/useKaufRueckkehr.ts
@@ -3216,6 +3359,7 @@ function useKaufRueckkehr(opts) {
   const pollRef = useRef(null);
   const [aktion, setAktion] = useState(() => readPendingAktion()?.aktion);
   const [verbuchung, setVerbuchung] = useState("idle");
+  const [flatAngebot, setFlatAngebot] = useState(null);
   useEffect(() => {
     return () => registerKaufVerbuchungQuoteResolved();
   }, []);
@@ -3232,21 +3376,31 @@ function useKaufRueckkehr(opts) {
       persistHandledNoticeTs(ts);
       pendingNoticeTs.current = void 0;
     };
-    const booked = (action) => {
+    const nachgebuchtFlatAngebot = (baseline, noticeTs) => {
+      const adapterNow = adapterRef.current;
+      if (!adapterNow?.flatPopup) return;
+      void evaluateDocumentFlatAngebot({ adapter: adapterNow, baseline, noticeTs }).then((angebot) => {
+        if (angebot) setFlatAngebot(angebot);
+      }).catch(() => {
+      });
+    };
+    const booked = (action, ctx) => {
       clearUrlResume();
       markNoticeHandled();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
       if (toastOn()) showKaufVerbuchungBooked();
+      if (ctx) nachgebuchtFlatAngebot(ctx.baseline, ctx.noticeTs ?? pendingNoticeTs.current);
     };
-    const bookedNeutral = (action) => {
+    const bookedNeutral = (action, ctx) => {
       clearUrlResume();
       markNoticeHandled();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
       if (toastOn()) showKaufVerbuchungAbgeschlossen();
+      if (ctx) nachgebuchtFlatAngebot(ctx.baseline, ctx.noticeTs ?? pendingNoticeTs.current);
     };
     const apply = (action, noticeTs) => {
       if (noticeTs !== void 0) {
@@ -3260,6 +3414,7 @@ function useKaufRueckkehr(opts) {
       const controller = new AbortController();
       pollRef.current = controller;
       const baseline = resolveKaufRueckkehrBaseline(baselineFromAdapter(adapterRef.current), action);
+      const bookedCtx = () => ({ baseline, noticeTs: pendingNoticeTs.current });
       setVerbuchung("pending");
       if (toastOn()) showKaufVerbuchungLoading();
       const refresh = () => adapterRef.current?.refreshSession();
@@ -3280,7 +3435,7 @@ function useKaufRueckkehr(opts) {
       if (!kaufStandGeladen(baseline)) {
         void (async () => {
           if (!adapterRef.current?.refreshSession) {
-            bookedNeutral(action);
+            bookedNeutral(action, bookedCtx());
             return;
           }
           const started = Date.now();
@@ -3291,7 +3446,7 @@ function useKaufRueckkehr(opts) {
             stand = await readStand();
           }
           if (controller.signal.aborted) return;
-          bookedNeutral(action);
+          bookedNeutral(action, bookedCtx());
         })();
         return;
       }
@@ -3302,11 +3457,11 @@ function useKaufRueckkehr(opts) {
       }).then(async (result) => {
         if (controller.signal.aborted) return;
         if (result === "booked") {
-          booked(action);
+          booked(action, bookedCtx());
           return;
         }
         if (result === "unknown") {
-          bookedNeutral(action);
+          bookedNeutral(action, bookedCtx());
           return;
         }
         setVerbuchung("timeout");
@@ -3317,13 +3472,13 @@ function useKaufRueckkehr(opts) {
           await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
           if (controller.signal.aborted) return;
           if (kaufStandGeaendert(baseline, await readStand())) {
-            booked(action);
+            booked(action, bookedCtx());
             return;
           }
         }
       }).catch(() => {
         if (controller.signal.aborted) return;
-        bookedNeutral(action);
+        bookedNeutral(action, bookedCtx());
       });
     };
     const url = new URL(window.location.href);
@@ -3371,7 +3526,158 @@ function useKaufRueckkehr(opts) {
       window.removeEventListener("focus", onFocus);
     };
   }, []);
-  return { aktion, verbuchung };
+  return { aktion, verbuchung, flatAngebot, dismissFlatAngebot: () => setFlatAngebot(null) };
+}
+function useDocumentFlatAngebotForCase(caseId) {
+  const adapter = useOptionalKaufDialogAdapter();
+  const [flatAngebot, setFlatAngebot] = useState(null);
+  useEffect(() => {
+    if (!caseId || !adapter?.flatPopup) return;
+    const pending = readPendingAktion();
+    if (!pending?.resume || !pending.docFlat) return;
+    const match = validCaseId(pending.caseId) === validCaseId(caseId);
+    if (!match) return;
+    const baseline = kaufStandAusBestand(adapter.bestand);
+    void evaluateDocumentFlatAngebot({
+      adapter,
+      baseline,
+      noticeTs: pending.ts
+    }).then((angebot) => {
+      if (angebot) setFlatAngebot(angebot);
+    }).catch(() => {
+    });
+  }, [adapter, caseId]);
+  return { flatAngebot, dismissFlatAngebot: () => setFlatAngebot(null) };
+}
+var zahl3 = (n) => Math.round(n).toLocaleString("de-DE");
+function insufficient402(error) {
+  return !!error && typeof error === "object" && "status" in error && error.status === 402 && "code" in error && error.code === DOC_FLAT_INSUFFICIENT_CODE;
+}
+function DocumentFlatAktivierenDialog({
+  open,
+  onOpenChange,
+  caseId,
+  mode,
+  guthaben = 0,
+  mehrereImGuthaben = false,
+  onActivate,
+  onAfterActivate,
+  onSpaeter
+}) {
+  const busyRef = useRef(false);
+  const [activating, setActivating] = useState(false);
+  const [error, setError] = useState("");
+  const nachKauf = mode === "nach-kauf";
+  const spaeter = () => {
+    onOpenChange(false);
+    onSpaeter?.();
+    toast.message("Du kannst sie sp\xE4ter im Auftrag aktivieren");
+  };
+  const activate = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setActivating(true);
+    setError("");
+    try {
+      const result = await onActivate();
+      const schonAktiv = result && typeof result === "object" && "schonAktiv" in result && result.schonAktiv === true;
+      onOpenChange(false);
+      if (schonAktiv) {
+        toast.success("Document-Flat ist auf diesem Auftrag bereits aktiv");
+      } else {
+        toast.success("Document-Flat wurde f\xFCr diesen Auftrag aktiviert");
+      }
+      void onAfterActivate?.();
+    } catch (err) {
+      if (insufficient402(err)) {
+        setError("Kein Document-Flat-Guthaben vorhanden. Die Flat bleibt unzugeordnet in deinem Guthaben, bis du sie im Auftrag aktivierst.");
+      } else {
+        setError(err instanceof Error && err.message ? err.message : "Document-Flat konnte nicht aktiviert werden. Bitte versuche es erneut.");
+      }
+    } finally {
+      busyRef.current = false;
+      setActivating(false);
+    }
+  };
+  return /* @__PURE__ */ jsx(Dialog, { open, onOpenChange: (next) => {
+    if (!activating) onOpenChange(next);
+  }, children: /* @__PURE__ */ jsxs(DialogContent, { className: "max-w-lg rounded-sm", "data-testid": "document-flat-aktivieren-dialog", children: [
+    /* @__PURE__ */ jsxs(DialogHeader, { children: [
+      /* @__PURE__ */ jsx(DialogTitle, { children: "Docu-Flat jetzt auf diesem Auftrag aktivieren?" }),
+      /* @__PURE__ */ jsx(DialogDescription, { asChild: true, children: /* @__PURE__ */ jsxs("div", { className: "grid gap-2 text-sm text-foreground", children: [
+        nachKauf && /* @__PURE__ */ jsx("p", { children: "Nach deinem Kauf kannst du eine Document-Flat aus deinem Guthaben diesem Auftrag zuweisen." }),
+        /* @__PURE__ */ jsxs("p", { children: [
+          "Gilt nur f\xFCr genau diesen Auftrag (",
+          caseId,
+          "). Es wird eine Document-Flat aus deinem Guthaben verbraucht \u2013 nichts wird gekauft und keine Aktion wird gestartet."
+        ] }),
+        guthaben > 0 && /* @__PURE__ */ jsxs("p", { className: "tabular-nums", children: [
+          "Verf\xFCgbares Guthaben: ",
+          zahl3(guthaben),
+          " Document-Flat",
+          guthaben === 1 ? "" : "s",
+          "."
+        ] }),
+        mehrereImGuthaben && nachKauf && /* @__PURE__ */ jsx("p", { className: "text-muted-foreground", children: "Es wird nur eine Flat aktiviert; das restliche Guthaben kannst du sp\xE4ter anderen Auftr\xE4gen zuweisen." })
+      ] }) })
+    ] }),
+    error && /* @__PURE__ */ jsx("p", { role: "alert", className: "rounded-sm border border-destructive bg-destructive/10 p-3 text-sm text-destructive", children: error }),
+    /* @__PURE__ */ jsxs(DialogFooter, { className: "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", children: [
+      /* @__PURE__ */ jsx(Button, { type: "button", variant: "outline", className: "rounded-sm", disabled: activating, onClick: spaeter, children: "Sp\xE4ter" }),
+      /* @__PURE__ */ jsxs(Button, { type: "button", className: "rounded-sm", disabled: activating, "aria-busy": activating, onClick: () => void activate(), children: [
+        activating && /* @__PURE__ */ jsx(Loader2, { className: "size-4 animate-spin", "aria-hidden": "true" }),
+        activating ? "Wird aktiviert \u2026" : "Jetzt aktivieren"
+      ] })
+    ] })
+  ] }) });
+}
+function caseIdFromUrl() {
+  if (typeof window === "undefined") return void 0;
+  try {
+    const params = new URL(window.location.href).searchParams;
+    return validCaseId(params.get("sgo_case")) ?? validCaseId(readPendingAktion()?.caseId);
+  } catch {
+    return validCaseId(readPendingAktion()?.caseId);
+  }
+}
+function aktionFromUrl() {
+  if (typeof window === "undefined") return void 0;
+  try {
+    const params = new URL(window.location.href).searchParams;
+    return params.get("sgo_aktion")?.trim() || readPendingAktion()?.aktion;
+  } catch {
+    return readPendingAktion()?.aktion;
+  }
+}
+function KaufRueckkehrPage({ auftragHref }) {
+  const [tabOffen, setTabOffen] = useState(false);
+  const [caseId, setCaseId] = useState();
+  const [zielHref, setZielHref] = useState();
+  useEffect(() => {
+    const aktion = aktionFromUrl();
+    const fall = caseIdFromUrl();
+    setCaseId(fall);
+    announceKaufRueckkehr(aktion);
+    const closed = closeCheckoutTab();
+    setTabOffen(!closed);
+    if (!closed && fall && auftragHref) {
+      try {
+        setZielHref(auftragHref(fall));
+      } catch {
+      }
+    }
+  }, [auftragHref]);
+  if (!tabOffen) {
+    return /* @__PURE__ */ jsx("p", { role: "status", className: "p-6 text-sm text-muted-foreground", children: "Du wirst zur\xFCck zur App geleitet \u2026" });
+  }
+  return /* @__PURE__ */ jsxs("div", { className: "flex min-h-[40vh] flex-col items-center justify-center gap-4 p-6 text-center", children: [
+    /* @__PURE__ */ jsx("p", { className: "text-sm text-foreground", children: "Der Kauf ist verbucht. Du kannst diesen Tab schlie\xDFen oder direkt zum Auftrag zur\xFCckkehren." }),
+    zielHref && caseId ? /* @__PURE__ */ jsx(Button, { asChild: true, className: "rounded-sm", children: /* @__PURE__ */ jsx("a", { href: zielHref, children: "Zur\xFCck zum Auftrag" }) }) : caseId ? /* @__PURE__ */ jsxs("p", { className: "text-xs text-muted-foreground", children: [
+      "Auftrag ",
+      caseId,
+      " \u2013 \xF6ffne die App im anderen Tab."
+    ] }) : null
+  ] });
 }
 
 // src/consent/origins.ts
@@ -3981,6 +4287,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, DocumentFlatAktivierenDialog, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KaufRueckkehrPage, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, evaluateDocumentFlatAngebot, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, optionEnthaeltDocumentFlat, organizerUploadUrl, parseFahrplan, privacySignal, pruefeDocumentFlatAngebot, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useDocumentFlatAngebotForCase, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, validCaseId, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

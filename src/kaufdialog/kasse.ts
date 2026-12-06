@@ -5,7 +5,13 @@ import { rueckkehrUrl } from "./rueckkehr";
 
 function sichereRueckkehr(rueckkehr?: string): string | undefined {
   try {
-    return rueckkehr ? rueckkehrUrl(rueckkehr, new URL(rueckkehr).searchParams.get("sgo_aktion") || undefined) : undefined;
+    if (!rueckkehr) return undefined;
+    const parsed = new URL(rueckkehr);
+    return rueckkehrUrl(
+      rueckkehr,
+      parsed.searchParams.get("sgo_aktion") || undefined,
+      parsed.searchParams.get("sgo_case") || undefined,
+    );
   } catch {
     return undefined;
   }

@@ -117,6 +117,13 @@ export {
   KAUF_MESSAGE_TYPE,
   KAUF_STORAGE_KEY,
   useKaufRueckkehr,
+  useDocumentFlatAngebotForCase,
+  DocumentFlatAktivierenDialog,
+  KaufRueckkehrPage,
+  validCaseId,
+  optionEnthaeltDocumentFlat,
+  pruefeDocumentFlatAngebot,
+  evaluateDocumentFlatAngebot,
   kassenUrl,
   mitSgoReturn,
   oeffneKasse,
@@ -129,6 +136,9 @@ export type {
   DocumentFlatStatus,
   DocumentFlatKonto,
   KaufDialogAdapter,
+  DocumentFlatAktivierenDialogProps,
+  KaufRueckkehrPageProps,
+  DocumentFlatAngebot,
 } from "./kaufdialog";
 
 export {

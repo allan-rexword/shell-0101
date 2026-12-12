@@ -625,7 +625,7 @@ var APP_KATALOG = [
   {
     id: "editor",
     group: "vorbereiten",
-    aliases: ["text-editor", "lektorat", "korrektur", "textbuddy_feinschliff"],
+    aliases: ["text-editor", "lektorat", "korrektur", "feinschliff"],
     label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "\xC9diteur Textbuddy" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
@@ -802,8 +802,13 @@ function menueAppGruppen(aktuelleApp, apps, sprache = "de") {
   if (rest.length) sections.push({ group: null, apps: rest });
   return sections;
 }
+function schrittOhnePraefix(id) {
+  const v = id?.trim() ?? "";
+  const i = v.indexOf("_");
+  return i > 0 && i < v.length - 1 ? v.slice(i + 1) : void 0;
+}
 function katalogAppIdFuerSchritt(id, app) {
-  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id;
+  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id ?? katalogEintrag(schrittOhnePraefix(id))?.id;
 }
 
 // src/hauptmenue/apps.ts
@@ -2184,7 +2189,7 @@ var ZEICHEN_PAKETE = [
   { zeichen: 3e6, preisEur: 80, wooId: 4292 }
 ];
 var TARIFE = [
-  { id: "gratis", name: "Gratis", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
+  { id: "gratis", name: "Kostenlos", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
   { id: "hobby", name: "Hobby", monatEur: 15, zeichen: 3e5, zeichenLabel: "300.000 Zeichen", buchsatzEur: 29, wooId: 6426 },
   { id: "author", name: "Author", monatEur: 30, zeichen: 1e6, zeichenLabel: "1 Mio. Zeichen", buchsatzEur: null, wooId: 7218 },
   { id: "unlimited", name: "Unlimited", monatEur: 75, zeichen: 1e7, zeichenLabel: "10 Mio. Zeichen", buchsatzEur: null, wooId: 7220 }
@@ -2455,7 +2460,7 @@ function aktivierungsKarte(bedarf, fehlbetrag) {
   };
 }
 function kaufKarten(bedarf) {
-  const kandidaten = kaufOptionen({ ...bedarf, aktuellerTarif: tarifIndex(bedarf.aktuellerTarif) >= 0 ? bedarf.aktuellerTarif : "Gratis" });
+  const kandidaten = kaufOptionen({ ...bedarf, aktuellerTarif: tarifIndex(bedarf.aktuellerTarif) >= 0 ? bedarf.aktuellerTarif : TARIFE[0].name });
   if (!kandidaten.length) return [];
   const tarifOptionen = kandidaten.filter((o) => o.positionen.some((p) => p.produkt.art === "tarif"));
   const einzel = kandidaten.filter((o) => !o.positionen.some((p) => p.produkt.art === "tarif"));

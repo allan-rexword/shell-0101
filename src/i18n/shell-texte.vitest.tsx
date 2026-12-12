@@ -23,7 +23,7 @@ for (const sprache of [undefined, "en", "fr"] as const) {
     const props = sprache ? { sprache } : {};
     const text = shellTexte(sprache);
     const host = document.createElement("div");
-    host.innerHTML = renderToStaticMarkup(<Hauptmenue {...props} brandName="Scribigo" wordmark="Organizer" auth="guest" kontext={{ auftrag: "12" }} />);
+    host.innerHTML = renderToStaticMarkup(<Hauptmenue {...props} brandName="Brand" wordmark="Organizer" auth="guest" kontext={{ auftrag: "12" }} />);
     expect(host.querySelector("[data-nav-desktop]")?.getAttribute("aria-label")).toBe(text.navMain);
     expect(host.querySelector("[data-nav-key=fahrplan]")?.textContent).toBe(text.fahrplan);
     expect(host.querySelector("[data-nav-key=anmelden]")?.textContent).toBe(text.anmelden);

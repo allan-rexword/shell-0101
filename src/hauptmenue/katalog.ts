@@ -79,7 +79,7 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
   {
     id: "editor",
     group: "vorbereiten",
-    aliases: ["text-editor", "lektorat", "korrektur", "textbuddy_feinschliff"],
+    aliases: ["text-editor", "lektorat", "korrektur", "feinschliff"],
     label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
@@ -271,6 +271,13 @@ export function menueAppGruppen(aktuelleApp: AppId, apps?: ShellApp[], sprache: 
   return sections;
 }
 
+/** Partner step ids may carry a product prefix (<produkt>_<schritt>); the part after the first "_" is tried last. */
+function schrittOhnePraefix(id: string | undefined | null): string | undefined {
+  const v = id?.trim() ?? "";
+  const i = v.indexOf("_");
+  return i > 0 && i < v.length - 1 ? v.slice(i + 1) : undefined;
+}
+
 export function katalogAppIdFuerSchritt(id: string | undefined | null, app?: string | null): AppId | undefined {
-  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id;
+  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id ?? katalogEintrag(schrittOhnePraefix(id))?.id;
 }

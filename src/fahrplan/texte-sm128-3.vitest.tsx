@@ -28,7 +28,7 @@ const stage = (withCode = true) => ({
       id: "text_ueberarbeiten", label: "Text überarbeiten", status: "offen", progress: { done: 0, total: 4 },
       steps: [
         { id: "stil_lektorat", label: "Stil-Lektorat", status: "offen", link: { type: "mode", mode: "comments" } },
-        { id: "textbuddy_feinschliff", label: "Prüfung und Feinschliff", status: "offen", link: { type: "textbuddy", app: "preview" } },
+        { id: "produkt_feinschliff", label: "Prüfung und Feinschliff", status: "offen", link: { type: "app", app: "preview" } },
         { id: "stilverbesserung", label: "Punktuelle Stilverbesserung", status: "offen" },
         { id: "korrektorat", label: "Finales Korrektorat", status: "offen" },
       ],

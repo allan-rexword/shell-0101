@@ -77,7 +77,7 @@ export type ShellApi = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export type ShellEndpoints = {
   session: string;
-  /** SM-138: POST {locale} saves the account language (scribigo-partner/v1/ui-locale). */
+  /** SM-138: POST {locale} saves the account language (host backend ui-locale route). */
   uiLocale: string;
   fahrplan: (id: string) => string;
 };

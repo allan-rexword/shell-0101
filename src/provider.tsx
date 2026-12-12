@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { SPRACH_EVENT } from "./i18n/sprachwahl";
 import { resolveShellConfig, sessionEndpointUrl, type ResolvedShellConfig, type ShellConfig } from "./config";
 import { setResolvedShellConfig } from "./runtime";
 import { hatAktivenTarif, hatKontoZahlen, readKontoStand, uiSprache, type KontoStand, type Tarif, type TankStatus } from "./hauptmenue/konto-stand";
@@ -37,6 +38,13 @@ function ShellSession({ children, auftrag }: { children: ReactNode; auftrag?: st
     enabled: typeof window !== "undefined",
     retry: false,
   });
+  const [sprachVersion, setSprachVersion] = useState(0);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onSprache = () => setSprachVersion((v) => v + 1);
+    window.addEventListener(SPRACH_EVENT, onSprache);
+    return () => window.removeEventListener(SPRACH_EVENT, onSprache);
+  }, []);
   const konto = readKontoStand(query.data ?? {});
   const tarif = konto.tarif ?? null;
   const tankStatus: TankStatus = query.isLoading
@@ -63,10 +71,11 @@ function ShellSession({ children, auftrag }: { children: ReactNode; auftrag?: st
       tarif,
       tankStatus,
       auth,
-      sprache: uiSprache(config.storageKeys.lang),
+      sprache: uiSprache(config.storageKeys.lang, query.data),
       refreshSession: query.refetch,
     }),
-    [auth, config, konto, query.data, query.refetch, tarif, tankStatus],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [auth, config, konto, query.data, query.refetch, tarif, tankStatus, sprachVersion],
   );
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
 }

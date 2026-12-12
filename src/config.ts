@@ -77,6 +77,8 @@ export type ShellApi = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 export type ShellEndpoints = {
   session: string;
+  /** SM-138: POST {locale} saves the account language (host backend ui-locale route). */
+  uiLocale: string;
   fahrplan: (id: string) => string;
 };
 
@@ -184,6 +186,7 @@ export const DEFAULT_STORAGE_KEYS: ShellStorageKeys = {
 
 export const DEFAULT_ENDPOINTS: ShellEndpoints = {
   session: "/session",
+  uiLocale: "/ui-locale",
   fahrplan: (id) => `/faelle/${encodeURIComponent(id)}/prozess`,
 };
 
@@ -266,6 +269,7 @@ export function resolveShellConfig(config: ShellConfig): ResolvedShellConfig {
     api: config.api,
     endpoints: {
       session: config.endpoints?.session ?? DEFAULT_ENDPOINTS.session,
+      uiLocale: config.endpoints?.uiLocale ?? DEFAULT_ENDPOINTS.uiLocale,
       fahrplan: config.endpoints?.fahrplan ?? DEFAULT_ENDPOINTS.fahrplan,
     },
     storageKeys: { ...DEFAULT_STORAGE_KEYS, ...config.storageKeys },

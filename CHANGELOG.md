@@ -1,3 +1,8 @@
+## 1.2.6-sm138.1
+
+- SM-138: Sprachwahl DE | EN | FR im Konto-Menü (SprachUmschalter). Schreibt Cookie sgo_lang (Domain aus consent.cookieDomain(s), sonst host-only), Event "sgo-sprache", speichert eingeloggt die Kontosprache (POST endpoints.uiLocale, Standard /ui-locale).
+- uiSprache: ?lang (Test) > ?sgo_lang (wird ins Cookie übernommen, aus der URL entfernt) > Cookie sgo_lang > gespeicherte Wahl > Kontosprache aus /session (ui_locale) > Browsersprache (erst nach /session) > de.
+
 # Changelog
 
 ## 1.2.6-sm128.4

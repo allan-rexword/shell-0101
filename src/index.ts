@@ -37,6 +37,7 @@ export {
   AppWechseln,
   AppGlyph,
   KontoDropdown,
+  SprachUmschalter,
   TarifTank,
   catalog,
   menueApps,
@@ -167,3 +168,18 @@ export {
   writeConsent,
 } from "./consent";
 export type { Consent, MatomoConfig } from "./consent";
+
+export {
+  SPRACH_COOKIE,
+  SPRACH_EVENT,
+  SPRACH_OPTIONEN,
+  alsSprache,
+  browserSprache,
+  kontoSpracheAusSession,
+  leseSprachCookie,
+  schreibeSprachCookie,
+  sprachCookieDomain,
+  sprachCookieString,
+  uebernimmSprachParam,
+  waehleSprache,
+} from "./i18n/sprachwahl";

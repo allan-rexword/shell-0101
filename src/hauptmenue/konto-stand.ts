@@ -1,3 +1,4 @@
+import { browserSprache, kontoSpracheAusSession, leseSprachCookie, uebernimmSprachParam } from "../i18n/sprachwahl";
 import { keys } from "../runtime";
 
 export type KontoSprache = "de" | "en" | "fr";
@@ -138,8 +139,11 @@ function validSprache(v: string): v is KontoSprache {
   return /^(de|en|fr)$/i.test(v);
 }
 
-/** UI language: `?lang=`, then stored explicit choice (`storageKeys.lang`), otherwise `"de"`. Never `navigator.languages`. */
-export function uiSprache(storageKey: string = keys().lang): KontoSprache {
+/**
+ * UI language (SM-138): `?lang=` (test override) → `?sgo_lang=` (adopted into cookie) → cookie `sgo_lang`
+ * → stored choice (`storageKeys.lang`) → account language from /session → browser language (only after /session) → `"de"`.
+ */
+export function uiSprache(storageKey: string = keys().lang, konto?: unknown): KontoSprache {
   if (typeof window === "undefined") return "de";
   try {
     const param = new URLSearchParams(window.location.search).get("lang") || "";
@@ -149,15 +153,19 @@ export function uiSprache(storageKey: string = keys().lang): KontoSprache {
       return lang;
     }
   } catch {
-    /* stored choice next */
+    /* next */
   }
+  const explizit = uebernimmSprachParam() ?? leseSprachCookie();
+  if (explizit) return explizit;
   try {
     const stored = window.localStorage.getItem(storageKey) || "";
     if (validSprache(stored)) return stored.toLowerCase() as KontoSprache;
   } catch {
-    /* default de */
+    /* next */
   }
-  return "de";
+  // Browser language only once /session has answered (first render stays "de", matching SSR).
+  if (konto === undefined || konto === null) return "de";
+  return kontoSpracheAusSession(konto) ?? browserSprache() ?? "de";
 }
 
 function pick(objs: Record<string, unknown>[], keys: string[]): unknown {

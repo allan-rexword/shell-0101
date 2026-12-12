@@ -91,6 +91,7 @@ var DEFAULT_STORAGE_KEYS = {
 };
 var DEFAULT_ENDPOINTS = {
   session: "/session",
+  uiLocale: "/ui-locale",
   fahrplan: (id) => `/faelle/${encodeURIComponent(id)}/prozess`
 };
 function sessionEndpointUrl(sessionPath, auftrag) {
@@ -163,6 +164,7 @@ function resolveShellConfig(config) {
     api: config.api,
     endpoints: {
       session: config.endpoints?.session ?? DEFAULT_ENDPOINTS.session,
+      uiLocale: config.endpoints?.uiLocale ?? DEFAULT_ENDPOINTS.uiLocale,
       fahrplan: config.endpoints?.fahrplan ?? DEFAULT_ENDPOINTS.fahrplan
     },
     storageKeys: { ...DEFAULT_STORAGE_KEYS, ...config.storageKeys },
@@ -216,8 +218,102 @@ function skipHosts() {
   return current?.consent.skipHosts;
 }
 
+// src/i18n/sprachwahl.ts
+var SPRACH_COOKIE = "sgo_lang";
+var SPRACH_EVENT = "sgo-sprache";
+var SPRACH_OPTIONEN = ["de", "en", "fr"];
+var LOCALE = { de: "de_DE", en: "en_GB", fr: "fr_FR" };
+function alsSprache(v) {
+  if (typeof v !== "string") return null;
+  const b = v.trim().toLowerCase().split(/[-_]/)[0] ?? "";
+  return SPRACH_OPTIONEN.includes(b) ? b : null;
+}
+function sprachCookieDomain(hostname, domains) {
+  const h = hostname.toLowerCase().replace(/\.$/, "");
+  let list = domains ?? [];
+  if (!domains) {
+    try {
+      list = [...cookieDomains(), cookieDomain() ?? ""];
+    } catch {
+      list = [];
+    }
+  }
+  for (const raw of list) {
+    const d = (raw || "").trim().toLowerCase().replace(/^\*?\./, "");
+    if (d && d.includes(".") && (h === d || h.endsWith("." + d))) return "." + d;
+  }
+  return "";
+}
+function sprachCookieString(lang, hostname, domains) {
+  const domain = sprachCookieDomain(hostname, domains);
+  return `${SPRACH_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure${domain ? `; Domain=${domain}` : ""}`;
+}
+function leseSprachCookie(cookie = typeof document === "undefined" ? "" : document.cookie) {
+  for (const part of cookie.split(";")) {
+    const [k2, ...v] = part.trim().split("=");
+    if (k2 === SPRACH_COOKIE) return alsSprache(decodeURIComponent(v.join("=")));
+  }
+  return null;
+}
+function schreibeSprachCookie(lang) {
+  if (typeof document === "undefined") return;
+  try {
+    document.cookie = sprachCookieString(lang, window.location.hostname);
+  } catch {
+  }
+}
+function uebernimmSprachParam() {
+  if (typeof window === "undefined") return null;
+  try {
+    const url = new URL(window.location.href);
+    const lang = alsSprache(url.searchParams.get(SPRACH_COOKIE));
+    if (!lang) return null;
+    schreibeSprachCookie(lang);
+    url.searchParams.delete(SPRACH_COOKIE);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    return lang;
+  } catch {
+    return null;
+  }
+}
+function browserSprache() {
+  if (typeof navigator === "undefined") return null;
+  const list = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language];
+  for (const l of list) {
+    const s = alsSprache(l);
+    if (s) return s;
+  }
+  return null;
+}
+function kontoSpracheAusSession(body) {
+  if (!body || typeof body !== "object") return null;
+  const d = body;
+  return alsSprache(d["ui_locale"]);
+}
+async function waehleSprache(lang, opts = {}) {
+  schreibeSprachCookie(lang);
+  if (typeof window !== "undefined") {
+    if (opts.storageKey) {
+      try {
+        window.localStorage.setItem(opts.storageKey, lang);
+      } catch {
+      }
+    }
+    try {
+      window.dispatchEvent(new CustomEvent(SPRACH_EVENT, { detail: lang }));
+    } catch {
+    }
+  }
+  if (opts.speichern) {
+    try {
+      await opts.speichern(LOCALE[lang]);
+    } catch {
+    }
+  }
+}
+
 // src/hauptmenue/konto-stand.ts
-var LOCALE = { de: "de-DE", en: "en-US", fr: "fr-FR" };
+var LOCALE2 = { de: "de-DE", en: "en-US", fr: "fr-FR" };
 var TEXT = {
   de: {
     tarifZeichen: "Tarif & Zeichen",
@@ -284,7 +380,7 @@ var HINT = {
 };
 var TARIF_QUELLEN = ["tarif", "plan", "kontingent"];
 function fmtZeichen(n, sprache = "de") {
-  return n.toLocaleString(LOCALE[sprache]);
+  return n.toLocaleString(LOCALE2[sprache]);
 }
 function zahl(v) {
   if (typeof v === "number" && Number.isFinite(v) && v >= 0) return v;
@@ -296,12 +392,12 @@ function text(v) {
 }
 function datum(iso, sprache) {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(LOCALE[sprache]);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(LOCALE2[sprache]);
 }
 function validSprache(v) {
   return /^(de|en|fr)$/i.test(v);
 }
-function uiSprache(storageKey = keys().lang) {
+function uiSprache(storageKey = keys().lang, konto) {
   if (typeof window === "undefined") return "de";
   try {
     const param = new URLSearchParams(window.location.search).get("lang") || "";
@@ -312,12 +408,15 @@ function uiSprache(storageKey = keys().lang) {
     }
   } catch {
   }
+  const explizit = uebernimmSprachParam() ?? leseSprachCookie();
+  if (explizit) return explizit;
   try {
     const stored = window.localStorage.getItem(storageKey) || "";
     if (validSprache(stored)) return stored.toLowerCase();
   } catch {
   }
-  return "de";
+  if (konto === void 0 || konto === null) return "de";
+  return kontoSpracheAusSession(konto) ?? browserSprache() ?? "de";
 }
 function pick(objs, keys2) {
   for (const o of objs) for (const k2 of keys2) if (o[k2] !== void 0 && o[k2] !== null) return o[k2];
@@ -526,6 +625,13 @@ function ShellSession({ children, auftrag }) {
     enabled: typeof window !== "undefined",
     retry: false
   });
+  const [sprachVersion, setSprachVersion] = useState(0);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onSprache = () => setSprachVersion((v) => v + 1);
+    window.addEventListener(SPRACH_EVENT, onSprache);
+    return () => window.removeEventListener(SPRACH_EVENT, onSprache);
+  }, []);
   const konto = readKontoStand(query.data ?? {});
   const tarif = konto.tarif ?? null;
   const tankStatus = query.isLoading ? "loading" : query.isError ? "error" : hatKontoZahlen(konto) ? hatAktivenTarif(konto) ? "werte" : "kein_tarif" : "kein_tarif";
@@ -538,10 +644,11 @@ function ShellSession({ children, auftrag }) {
       tarif,
       tankStatus,
       auth,
-      sprache: uiSprache(config.storageKeys.lang),
+      sprache: uiSprache(config.storageKeys.lang, query.data),
       refreshSession: query.refetch
     }),
-    [auth, config, konto, query.data, query.refetch, tarif, tankStatus]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [auth, config, konto, query.data, query.refetch, tarif, tankStatus, sprachVersion]
   );
   return /* @__PURE__ */ jsx(ShellContext.Provider, { value, children });
 }
@@ -1025,6 +1132,7 @@ var SHELL_TEXTE = {
     "kontodaten": "Kontodaten",
     "shop": "Shop",
     "ausloggen": "Ausloggen",
+    "sprache": "Sprache",
     "consentAria": "Einwilligung zur Nutzungsauswertung",
     "consentText": "Ohne Einwilligung messen wir die Nutzung anonym und cookielos. Mit deiner Zustimmung setzen wir Statistik-Cookies und k\xF6nnen die Nutzung personalisieren. Mehr unter {privacy}.",
     "privacy": "Datenschutz",
@@ -1063,6 +1171,7 @@ var SHELL_TEXTE = {
     "kontodaten": "Account details",
     "shop": "Shop",
     "ausloggen": "Log out",
+    "sprache": "Language",
     "consentAria": "Consent to usage analytics",
     "consentText": "Without your consent, we measure usage anonymously and without cookies. With your consent, we set statistics cookies and can personalise usage. More information: {privacy}.",
     "privacy": "Privacy policy",
@@ -1101,6 +1210,7 @@ var SHELL_TEXTE = {
     "kontodaten": "Donn\xE9es du compte",
     "shop": "Boutique",
     "ausloggen": "Se d\xE9connecter",
+    "sprache": "Langue",
     "consentAria": "Consentement \xE0 l'analyse d'utilisation",
     "consentText": "Sans ton consentement, nous mesurons l'utilisation de mani\xE8re anonyme et sans cookies. Avec ton accord, nous d\xE9posons des cookies statistiques et pouvons personnaliser l'utilisation. Plus d'informations : {privacy}.",
     "privacy": "Politique de confidentialit\xE9",
@@ -1415,6 +1525,40 @@ function TarifTank({
   ] }) });
 }
 var itemCls = "cursor-pointer rounded-sm px-3 py-2 text-sm font-semibold focus:bg-muted";
+function SprachUmschalter({ sprache = "de", onWahl }) {
+  const shell = useOptionalShell();
+  const texte = shellTexte(sprache);
+  const waehle = (lang) => {
+    if (onWahl) {
+      onWahl(lang);
+      return;
+    }
+    const cfg = shell?.config;
+    void waehleSprache(lang, {
+      storageKey: cfg?.storageKeys.lang,
+      speichern: cfg && shell?.auth === "user" ? (locale) => cfg.api(cfg.endpoints.uiLocale, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale }) }) : void 0
+    });
+  };
+  return /* @__PURE__ */ jsxs("div", { role: "group", "aria-label": texte.sprache, "data-testid": "sprach-umschalter", className: "flex items-center gap-1 border-t border-border px-3 py-2", children: [
+    /* @__PURE__ */ jsx("span", { className: "mr-1 text-xs text-muted-foreground", children: texte.sprache }),
+    SPRACH_OPTIONEN.map((lang) => /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        "data-sprache": lang,
+        "aria-pressed": lang === sprache,
+        onClick: (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          waehle(lang);
+        },
+        className: "rounded-sm px-2 py-1 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/40 " + (lang === sprache ? "bg-primary text-primary-foreground" : "text-foreground hover:text-primary"),
+        children: lang.toUpperCase()
+      },
+      lang
+    ))
+  ] });
+}
 function KontoDropdown({
   kontoHref,
   shopHref,
@@ -1439,6 +1583,7 @@ function KontoDropdown({
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: texte.tarifZeichen }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: texte.kontodaten }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: texte.shop }) }),
+      /* @__PURE__ */ jsx(SprachUmschalter, { sprache }),
       /* @__PURE__ */ jsx(
         DropdownMenuItem,
         {
@@ -1723,10 +1868,10 @@ var STATISCHE_HINWEISE = {
     fr: "Gratuit : ta couverture devient une image 3D du livre sous quatre angles."
   }
 };
-var LOCALE2 = { de: "de-DE", en: "en-GB", fr: "fr-FR" };
+var LOCALE3 = { de: "de-DE", en: "en-GB", fr: "fr-FR" };
 function zahl2(n, sprache) {
   try {
-    return n.toLocaleString(LOCALE2[sprache] ?? "de-DE");
+    return n.toLocaleString(LOCALE3[sprache] ?? "de-DE");
   } catch {
     return String(n);
   }
@@ -4229,6 +4374,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanEtappeName, fahrplanHinweis, fahrplanPfad, fahrplanSchrittName, fahrplanZielHref, fahrplanZielName, findApp, fmtZeichen, gutachtenZuKurzText, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, SPRACH_COOKIE, SPRACH_EVENT, SPRACH_OPTIONEN, STORAGE_KEY, ShellProvider, SprachUmschalter, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, alsSprache, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, browserSprache, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanEtappeName, fahrplanHinweis, fahrplanPfad, fahrplanSchrittName, fahrplanZielHref, fahrplanZielName, findApp, fmtZeichen, gutachtenZuKurzText, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoSpracheAusSession, kontoTankTooltip, kontoTankView, ladeConsent, leseSprachCookie, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, schreibeSprachCookie, sessionEndpointUrl, speichereConsent, sprachCookieDomain, sprachCookieString, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uebernimmSprachParam, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, waehleSprache, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

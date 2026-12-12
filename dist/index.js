@@ -614,8 +614,8 @@ var APP_KATALOG = [
   {
     id: "analyse",
     group: "vorbereiten",
-    aliases: ["gutachten", "xray", "x-ray", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
-    label: { de: "X-Ray Gutachten", en: "X-Ray review", fr: "Analyse X-Ray" },
+    aliases: ["gutachten", "xray", "x-ray", "xray_gutachten", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
+    label: { de: "Gutachten (X-Ray)", en: "Manuscript Assessment (X-Ray)", fr: "Expertise (X-Ray)" },
     claim: {
       de: "Potenzial und Zusammenh\xE4nge im Manuskript erkennen",
       en: "See potential and connections in the manuscript",
@@ -625,7 +625,7 @@ var APP_KATALOG = [
   {
     id: "editor",
     group: "vorbereiten",
-    aliases: ["text-editor", "lektorat", "korrektur"],
+    aliases: ["text-editor", "lektorat", "korrektur", "textbuddy_feinschliff"],
     label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "\xC9diteur Textbuddy" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
@@ -658,7 +658,7 @@ var APP_KATALOG = [
   {
     id: "cover",
     group: "selfpublishing",
-    aliases: ["umschlag", "umschlag-designer", "cover-designer"],
+    aliases: ["umschlag", "umschlag-designer", "cover-designer", "cover_designer"],
     label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture" },
     claim: {
       de: "Umschlag f\xFCr Druck und E-Book gestalten",
@@ -685,7 +685,7 @@ var APP_KATALOG = [
     claim: {
       de: "Dein eigenes H\xF6rbuch produzieren",
       en: "Produce your own audiobook",
-      fr: "Produire votre propre livre audio"
+      fr: "Produis ton propre livre audio"
     }
   },
   {
@@ -1004,6 +1004,127 @@ function AppGlyph({ app, className = "size-9" }) {
   );
 }
 
+// src/i18n/shell-texte.ts
+var SHELL_TEXTE = {
+  "de": {
+    "homeAria": "{brand} {wordmark} \u2013 zur Homepage",
+    "menu": "Men\xFC",
+    "navMain": "Hauptnavigation",
+    "navMobile": "Mobilnavigation",
+    "fahrplan": "Fahrplan",
+    "preise": "Preise",
+    "anmelden": "Anmelden",
+    "registrieren": "Registrieren",
+    "neuesManuskript": "Neues Manuskript",
+    "meinKonto": "Mein Konto",
+    "kontodaten": "Kontodaten",
+    "shop": "Shop",
+    "ausloggen": "Ausloggen",
+    "consentAria": "Einwilligung zur Nutzungsauswertung",
+    "consentText": "Ohne Einwilligung messen wir die Nutzung anonym und cookielos. Mit deiner Zustimmung setzen wir Statistik-Cookies und k\xF6nnen die Nutzung personalisieren. Mehr unter {privacy}.",
+    "privacy": "Datenschutz",
+    "ablehnen": "Ablehnen",
+    "akzeptieren": "Akzeptieren",
+    "appWechseln": "App wechseln",
+    "pdfExtrahieren": "PDF als Text extrahieren",
+    "dateiHochladen": "Datei hochladen",
+    "close": "Schlie\xDFen",
+    "fahrplanTitel": "Fahrplan",
+    "fahrplanLeer": "\xD6ffne ein Manuskript, um den Fahrplan zu sehen.",
+    "auftragNr": "Auftrag {id}",
+    "imOrganizer": "Im Organizer \xF6ffnen",
+    "ziel": "Ziel:",
+    "naechsterSchritt": "N\xE4chster Schritt:",
+    "aktuell": "aktuell",
+    "keinAuftrag": "Kein Auftrag ge\xF6ffnet.",
+    "braehtLaenger": "Der Fahrplan braucht gerade l\xE4nger.",
+    "erneutLaden": "Erneut laden",
+    "wirdGeladen": "Fahrplan wird geladen \u2026",
+    "nichtLesbar": "Der Fahrplan konnte nicht gelesen werden.",
+    "nichtErreichbar": "Der Fahrplan ist gerade nicht erreichbar.",
+    "etappe": "Etappe"
+  },
+  "en": {
+    "homeAria": "{brand} {wordmark} \u2013 go to homepage",
+    "menu": "Menu",
+    "navMain": "Main navigation",
+    "navMobile": "Mobile navigation",
+    "fahrplan": "Roadmap",
+    "preise": "Pricing",
+    "anmelden": "Log in",
+    "registrieren": "Sign up",
+    "neuesManuskript": "New manuscript",
+    "meinKonto": "My account",
+    "kontodaten": "Account details",
+    "shop": "Shop",
+    "ausloggen": "Log out",
+    "consentAria": "Consent to usage analytics",
+    "consentText": "Without your consent, we measure usage anonymously and without cookies. With your consent, we set statistics cookies and can personalise usage. More information: {privacy}.",
+    "privacy": "Privacy policy",
+    "ablehnen": "Decline",
+    "akzeptieren": "Accept",
+    "appWechseln": "Switch app",
+    "pdfExtrahieren": "Extract PDF as text",
+    "dateiHochladen": "Upload file",
+    "close": "Close",
+    "fahrplanTitel": "Roadmap",
+    "fahrplanLeer": "Open a manuscript to see the roadmap.",
+    "auftragNr": "Order {id}",
+    "imOrganizer": "Open in Organizer",
+    "ziel": "Goal:",
+    "naechsterSchritt": "Next step:",
+    "aktuell": "current",
+    "keinAuftrag": "No order open.",
+    "braehtLaenger": "The roadmap is taking longer than usual.",
+    "erneutLaden": "Reload",
+    "wirdGeladen": "Loading roadmap \u2026",
+    "nichtLesbar": "The roadmap could not be read.",
+    "nichtErreichbar": "The roadmap is currently unavailable.",
+    "etappe": "Stage"
+  },
+  "fr": {
+    "homeAria": "{brand} {wordmark} \u2013 vers la page d'accueil",
+    "menu": "Menu",
+    "navMain": "Navigation principale",
+    "navMobile": "Navigation mobile",
+    "fahrplan": "Feuille de route",
+    "preise": "Tarifs",
+    "anmelden": "Se connecter",
+    "registrieren": "S'inscrire",
+    "neuesManuskript": "Nouveau manuscrit",
+    "meinKonto": "Mon compte",
+    "kontodaten": "Donn\xE9es du compte",
+    "shop": "Boutique",
+    "ausloggen": "Se d\xE9connecter",
+    "consentAria": "Consentement \xE0 l'analyse d'utilisation",
+    "consentText": "Sans ton consentement, nous mesurons l'utilisation de mani\xE8re anonyme et sans cookies. Avec ton accord, nous d\xE9posons des cookies statistiques et pouvons personnaliser l'utilisation. Plus d'informations : {privacy}.",
+    "privacy": "Politique de confidentialit\xE9",
+    "ablehnen": "Refuser",
+    "akzeptieren": "Accepter",
+    "appWechseln": "Changer d'app",
+    "pdfExtrahieren": "Extraire le PDF en texte",
+    "dateiHochladen": "T\xE9l\xE9verser un fichier",
+    "close": "Fermer",
+    "fahrplanTitel": "Feuille de route",
+    "fahrplanLeer": "Ouvre un manuscrit pour voir la feuille de route.",
+    "auftragNr": "Commande {id}",
+    "imOrganizer": "Ouvrir dans l'Organizer",
+    "ziel": "Objectif :",
+    "naechsterSchritt": "Prochaine \xE9tape :",
+    "aktuell": "en cours",
+    "keinAuftrag": "Aucune commande ouverte.",
+    "braehtLaenger": "La feuille de route met plus de temps que pr\xE9vu.",
+    "erneutLaden": "Recharger",
+    "wirdGeladen": "Chargement de la feuille de route \u2026",
+    "nichtLesbar": "La feuille de route n'a pas pu \xEAtre lue.",
+    "nichtErreichbar": "La feuille de route est momentan\xE9ment inaccessible.",
+    "etappe": "\xC9tape"
+  }
+};
+function shellTexte(sprache = "de") {
+  return { ...SHELL_TEXTE[sprache], tarifZeichen: TEXT[sprache].tarifZeichen };
+}
+
 // src/hauptmenue/urls.ts
 function homepageUrl(cfg = {}) {
   if (cfg.homepage) return cfg.homepage;
@@ -1082,7 +1203,7 @@ function AppWechseln({
   const itemCls2 = "flex min-h-11 items-start gap-2.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { className, "data-app-wechseln": "", "data-nav-key": "apps", children: [
-      "App wechseln",
+      shellTexte(sprache).appWechseln,
       /* @__PURE__ */ jsx(ChevronDown, { className: "size-4 opacity-80", "aria-hidden": "true" })
     ] }),
     /* @__PURE__ */ jsx(
@@ -1196,16 +1317,19 @@ var sheetVariants = cva(
     }
   }
 );
-var SheetContent = React.forwardRef(({ side = "right", className, children, ...props }, ref) => /* @__PURE__ */ jsxs(SheetPortal, { children: [
-  /* @__PURE__ */ jsx(SheetOverlay, {}),
-  /* @__PURE__ */ jsxs(SheetPrimitive.Content, { ref, className: cn(sheetVariants({ side }), className), ...props, children: [
-    /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary", children: [
-      /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
-      /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
-    ] }),
-    children
-  ] })
-] }));
+var SheetContent = React.forwardRef(({ side = "right", className, children, closeLabel, ...props }, ref) => {
+  const shellLang = useOptionalShell()?.sprache ?? "de";
+  return /* @__PURE__ */ jsxs(SheetPortal, { children: [
+    /* @__PURE__ */ jsx(SheetOverlay, {}),
+    /* @__PURE__ */ jsxs(SheetPrimitive.Content, { ref, className: cn(sheetVariants({ side }), className), ...props, children: [
+      /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary", children: [
+        /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
+        /* @__PURE__ */ jsx("span", { className: "sr-only", children: closeLabel ?? shellTexte(shellLang).close })
+      ] }),
+      children
+    ] })
+  ] });
+});
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 var SheetHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-2 text-center sm:text-left", className), ...props });
 SheetHeader.displayName = "SheetHeader";
@@ -1296,19 +1420,20 @@ function KontoDropdown({
   onLogout,
   onKaufHref
 }) {
+  const texte = shellTexte(sprache);
   const kaufHref = shopHref || kontoHref;
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { "data-nav-key": "konto", className: "inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary", children: [
-      "Mein Konto",
+      texte.meinKonto,
       /* @__PURE__ */ jsx(ChevronDown, { className: "size-4 opacity-80", "aria-hidden": "true" })
     ] }),
     /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", className: "min-w-56 rounded-md border border-ink-border bg-card p-1 text-ink shadow-lg", children: [
       /* @__PURE__ */ jsx(TarifTank, { tarif, konto, kontoHref, shopHref, status, sprache, onKaufHref }),
       view.showKauf ? /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kaufHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, kaufHref, onKaufHref), children: kontoKaufLabel(sprache ?? "de") }) }) : null,
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: "Tarif & Zeichen" }) }),
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: "Kontodaten" }) }),
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: "Shop" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: texte.tarifZeichen }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: texte.kontodaten }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: texte.shop }) }),
       /* @__PURE__ */ jsx(
         DropdownMenuItem,
         {
@@ -1317,7 +1442,7 @@ function KontoDropdown({
             e.preventDefault();
             onLogout();
           },
-          children: "Ausloggen"
+          children: texte.ausloggen
         }
       )
     ] })
@@ -1351,6 +1476,7 @@ function Hauptmenue(props = {}) {
   const konto = props.konto ?? shell?.konto;
   const tankStatus = props.tankStatus ?? shell?.tankStatus ?? "loading";
   const sprache = props.sprache ?? shell?.sprache;
+  const texte = shellTexte(sprache);
   const onLogout = props.onLogout ?? cfg?.onLogout ?? (() => {
   });
   const onKaufHref = props.onKaufHref ?? cfg?.onKaufHref;
@@ -1365,7 +1491,7 @@ function Hauptmenue(props = {}) {
       {
         href: home,
         className: "sh-brand",
-        "aria-label": `${brandName} ${wordmark} \u2013 zur Homepage`.trim(),
+        "aria-label": texte.homeAria.replace("{brand}", brandName).replace("{wordmark}", wordmark).trim(),
         onClick: (e) => {
           if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
           if (openHomepage(home)) e.preventDefault();
@@ -1376,7 +1502,7 @@ function Hauptmenue(props = {}) {
         ]
       }
     ) : null,
-    /* @__PURE__ */ jsx("nav", { "aria-label": "Hauptnavigation", "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsx(
+    /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMain, "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsx(
       NavEintraege,
       {
         aktuelleApp,
@@ -1404,8 +1530,8 @@ function Hauptmenue(props = {}) {
       }
     ) }),
     /* @__PURE__ */ jsxs(Sheet, { children: [
-      /* @__PURE__ */ jsx(SheetTrigger, { className: "sh-nav-toggle", "aria-label": "Men\xFC", "data-nav-toggle": "", children: /* @__PURE__ */ jsx(Menu, { className: "size-5", "aria-hidden": "true" }) }),
-      /* @__PURE__ */ jsx(SheetContent, { side: "right", className: "flex flex-col gap-4 overflow-y-auto", children: /* @__PURE__ */ jsx("nav", { "aria-label": "Mobilnavigation", className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(
+      /* @__PURE__ */ jsx(SheetTrigger, { className: "sh-nav-toggle", "aria-label": texte.menu, "data-nav-toggle": "", children: /* @__PURE__ */ jsx(Menu, { className: "size-5", "aria-hidden": "true" }) }),
+      /* @__PURE__ */ jsx(SheetContent, { side: "right", closeLabel: texte.close, className: "flex flex-col gap-4 overflow-y-auto", children: /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMobile, className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(
         NavEintraege,
         {
           aktuelleApp,
@@ -1462,12 +1588,13 @@ function NavEintraege({
   if (auth === "loading") {
     return /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" });
   }
+  const texte = shellTexte(sprache);
   return navOrder(auth === "user").map((key) => {
     switch (key) {
       case "organizer":
         return aktuelleApp === "organizer" ? null : /* @__PURE__ */ jsx(Link, { href: organizerHref, app: "organizer", className: navCls2, "data-nav-key": "organizer", children: "Organizer" }, key);
       case "neu":
-        return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls, className: navCls2 }, key);
+        return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls, sprache, className: navCls2 }, key);
       case "apps":
         if (!appWechselnSichtbar) return null;
         return /* @__PURE__ */ jsx(
@@ -1484,7 +1611,7 @@ function NavEintraege({
         );
       case "fahrplan":
         if (!fahrplanSichtbar) return null;
-        return /* @__PURE__ */ jsx("button", { type: "button", className: navCls2, "data-nav-key": "fahrplan", title: "Fahrplan", onClick: () => onFahrplan(), children: "Fahrplan" }, key);
+        return /* @__PURE__ */ jsx("button", { type: "button", className: navCls2, "data-nav-key": "fahrplan", title: texte.fahrplan, onClick: () => onFahrplan(), children: texte.fahrplan }, key);
       case "konto":
         return /* @__PURE__ */ jsx(
           KontoDropdown,
@@ -1501,48 +1628,50 @@ function NavEintraege({
           key
         );
       case "preise":
-        return /* @__PURE__ */ jsx("a", { href: preiseHref, className: navCls2, "data-nav-key": "preise", "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, preiseHref, onKaufHref), children: "Preise" }, key);
+        return /* @__PURE__ */ jsx("a", { href: preiseHref, className: navCls2, "data-nav-key": "preise", "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, preiseHref, onKaufHref), children: texte.preise }, key);
       case "anmelden":
-        return /* @__PURE__ */ jsx("a", { href: loginHref, className: navCls2, "data-nav-key": "anmelden", children: "Anmelden" }, key);
+        return /* @__PURE__ */ jsx("a", { href: loginHref, className: navCls2, "data-nav-key": "anmelden", children: texte.anmelden }, key);
       case "registrieren":
-        return /* @__PURE__ */ jsx(Button, { asChild: true, className: "shrink-0 rounded-full px-5 py-2.5", children: /* @__PURE__ */ jsx("a", { href: loginHref, "data-nav-key": "registrieren", children: "Registrieren" }) }, key);
+        return /* @__PURE__ */ jsx(Button, { asChild: true, className: "shrink-0 rounded-full px-5 py-2.5", children: /* @__PURE__ */ jsx("a", { href: loginHref, "data-nav-key": "registrieren", children: texte.registrieren }) }, key);
     }
   });
 }
 function NeuesManuskriptKnopf({
   neu,
   urls,
-  className
+  className,
+  sprache
 }) {
+  const texte = shellTexte(sprache);
   const pdf = neu.onPdfUpload ? /* @__PURE__ */ jsx(
     DropdownMenuItem,
     {
       className: "cursor-pointer",
       onSelect: () => neu.onPdfUpload?.(),
       "data-neues-manuskript": "pdf",
-      children: "PDF als Text extrahieren"
+      children: texte.pdfExtrahieren
     }
   ) : null;
   if (neu.mode === "upload") {
     if (!pdf) {
-      return /* @__PURE__ */ jsx("button", { type: "button", className, onClick: neu.onClick, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: "Neues Manuskript" });
+      return /* @__PURE__ */ jsx("button", { type: "button", className, onClick: neu.onClick, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: texte.neuesManuskript });
     }
     return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
-      /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: "Neues Manuskript" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: texte.neuesManuskript }) }),
       /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", children: [
-        /* @__PURE__ */ jsx(DropdownMenuItem, { className: "cursor-pointer", onSelect: () => neu.onClick(), "data-neues-manuskript": "upload-file", children: "Datei hochladen" }),
+        /* @__PURE__ */ jsx(DropdownMenuItem, { className: "cursor-pointer", onSelect: () => neu.onClick(), "data-neues-manuskript": "upload-file", children: texte.dateiHochladen }),
         pdf
       ] })
     ] });
   }
   const href = organizerUploadUrl(neu.returnHref ?? "", urls);
   if (!pdf) {
-    return /* @__PURE__ */ jsx("a", { href, className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: "Neues Manuskript" });
+    return /* @__PURE__ */ jsx("a", { href, className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: texte.neuesManuskript });
   }
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
-    /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: "Neues Manuskript" }) }),
+    /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: texte.neuesManuskript }) }),
     /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", children: [
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, children: /* @__PURE__ */ jsx("a", { href, "data-neues-manuskript": "organizer-file", children: "Datei hochladen" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, children: /* @__PURE__ */ jsx("a", { href, "data-neues-manuskript": "organizer-file", children: texte.dateiHochladen }) }),
       pdf
     ] })
   ] });
@@ -1551,6 +1680,95 @@ function NeuesManuskriptKnopf({
 // src/fahrplan/api.ts
 function fahrplanPfad(orderId) {
   return `/faelle/${encodeURIComponent(orderId)}/prozess`;
+}
+
+// src/fahrplan/texte.ts
+var FAHRPLAN_SCHRITT_TEXTE = {
+  befunde: { de: "Befunde verbessern", en: "Fix findings", fr: "Am\xE9liorer les observations" },
+  stil_lektorat: { de: "Stil-Lektorat", en: "Style editing", fr: "R\xE9vision de style" },
+  stilverbesserung: { de: "Punktuelle Stilverbesserung", en: "Targeted style improvement", fr: "Am\xE9lioration ponctuelle du style" },
+  korrektorat: { de: "Finales Korrektorat", en: "Final proofreading", fr: "Correction finale" },
+  ziel_waehlen: { de: "Verlag oder Selbstverlag", en: "Publisher or self-publishing", fr: "Maison d\u2019\xE9dition ou auto\xE9dition" },
+  verlagsexpose: { de: "Verlagsexpos\xE9", en: "Synopsis for publishers", fr: "Synopsis pour les maisons d\u2019\xE9dition" },
+  leseprobe_export: { de: "Leseprobe exportieren", en: "Export sample chapter", fr: "Exporter un extrait" },
+  verlage_anschreiben: { de: "Agenturen und Verlage anschreiben", en: "Contact agencies and publishers", fr: "Contacter agences et maisons d\u2019\xE9dition" },
+  mockup3d: { de: "3D-Mockup (kostenlos)", en: "3D mockup (free)", fr: "Mockup 3D (gratuit)" },
+  einreichen_print: { de: "Zur Print-Ver\xF6ffentlichung einreichen", en: "Submit for print publication", fr: "Soumettre pour la publication imprim\xE9e" },
+  einreichen_hoerbuch: { de: "H\xF6rbuch einreichen", en: "Submit audiobook", fr: "Soumettre le livre audio" }
+};
+var FAHRPLAN_ETAPPE_TEXTE = {
+  text_ueberarbeiten: { de: "Text \xFCberarbeiten", en: "Revise text", fr: "Remanier le texte" },
+  ziel_waehlen: { de: "Ziel w\xE4hlen", en: "Select goal", fr: "Choisir un objectif" },
+  anderes: { de: "Buchdaten & Buchsatz", en: "Book details & typesetting", fr: "Donn\xE9es du livre et mise en pages" }
+};
+var FAHRPLAN_ZIEL_TEXTE = {
+  verlag: { de: "Verlag", en: "Publisher", fr: "Maison d\u2019\xE9dition" },
+  selbstverlag: { de: "Selbstverlag", en: "Self-publishing", fr: "Auto\xE9dition" },
+  anderes: { de: "Anderes Ziel", en: "Other goal", fr: "Autre objectif" }
+};
+var STATISCHE_HINWEISE = {
+  "Umschlag mit R\xFCcken passend zum Buchsatz gestalten.": {
+    de: "Umschlag mit R\xFCcken passend zum Buchsatz gestalten.",
+    en: "Design the cover with spine to match the typesetting.",
+    fr: "Con\xE7ois la couverture avec le dos, assortie \xE0 ta mise en pages."
+  },
+  "Kostenlos: Aus dem Umschlag entsteht ein 3D-Buchbild in vier Perspektiven.": {
+    de: "Kostenlos: Aus dem Umschlag entsteht ein 3D-Buchbild in vier Perspektiven.",
+    en: "Free: your cover becomes a 3D image of the book from four perspectives.",
+    fr: "Gratuit : ta couverture devient une image 3D du livre sous quatre angles."
+  }
+};
+var LOCALE2 = { de: "de-DE", en: "en-GB", fr: "fr-FR" };
+function zahl2(n, sprache) {
+  try {
+    return n.toLocaleString(LOCALE2[sprache] ?? "de-DE");
+  } catch {
+    return String(n);
+  }
+}
+function deZahl(raw) {
+  if (!raw) return 0;
+  const n = Number(raw.replace(/[.\s\u202f\u00a0]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
+function gutachtenZuKurzText(minWords, words, sprache = "de") {
+  const min = zahl2(minWords > 0 ? minWords : 2e3, sprache);
+  if (words > 0) {
+    const n = zahl2(words, sprache);
+    if (sprache === "en") return `We don\u2019t offer a Manuscript Assessment (X-Ray) for texts under ${min} words (this text: ${n} words).`;
+    if (sprache === "fr") return `Nous ne proposons pas d\u2019Expertise (X-Ray) pour les textes de moins de ${min} mots (ton texte : ${n} mots).`;
+    return `F\xFCr Texte unter ${min} W\xF6rtern bieten wir kein Gutachten (X-Ray) an (dieser Text: ${n} W\xF6rter).`;
+  }
+  if (sprache === "en") return `The manuscript is shorter than ${min} words. A Manuscript Assessment (X-Ray) can\u2019t be started yet.`;
+  if (sprache === "fr") return `Ton manuscrit compte moins de ${min} mots. L\u2019Expertise (X-Ray) ne peut pas encore \xEAtre lanc\xE9e.`;
+  return `Das Manuskript ist k\xFCrzer als ${min} W\xF6rter. Ein Gutachten (X-Ray) kann noch nicht gestartet werden.`;
+}
+var ZU_KURZ_RE = /^Für Texte unter ([\d.\s]+) Wörtern bieten wir kein .*?an(?: \(dieser Text: ([\d.\s]+) Wörter\))?\.?$/;
+var KUERZER_RE = /^Das Manuskript ist kürzer als ([\d.\s]+) Wörter\./;
+function fahrplanHinweis(step, sprache = "de") {
+  const params = step.hint_params ?? {};
+  if (step.hint_code === "gutachten_too_short") {
+    return gutachtenZuKurzText(Number(params["min_words"]) || 2e3, Number(params["words"]) || 0, sprache);
+  }
+  const raw = step.hint?.trim();
+  if (!raw) return void 0;
+  const statisch = STATISCHE_HINWEISE[raw];
+  if (statisch) return statisch[sprache] ?? raw;
+  const m = ZU_KURZ_RE.exec(raw);
+  if (m) return gutachtenZuKurzText(deZahl(m[1]), deZahl(m[2]), sprache);
+  const k2 = KUERZER_RE.exec(raw);
+  if (k2) return gutachtenZuKurzText(deZahl(k2[1]), 0, sprache);
+  return raw;
+}
+function fahrplanSchrittName(id, sprache = "de") {
+  return FAHRPLAN_SCHRITT_TEXTE[id]?.[sprache];
+}
+function fahrplanEtappeName(id, sprache = "de") {
+  return FAHRPLAN_ETAPPE_TEXTE[id]?.[sprache];
+}
+function fahrplanZielName(ziel, sprache = "de") {
+  if (!ziel) return void 0;
+  return FAHRPLAN_ZIEL_TEXTE[ziel]?.[sprache] ?? ziel;
 }
 
 // src/fahrplan/katalog.ts
@@ -1573,12 +1791,20 @@ function brandLabel(appId, apps) {
 function applySchritt(step, sprache, apps) {
   const appId = schrittAppId(step);
   const entry = appId ? katalogEintrag(appId) : void 0;
-  if (!entry) return step;
-  const hint = step.hint?.trim() ? step.hint : entry.claim[sprache];
+  const localHint = fahrplanHinweis(step, sprache);
+  if (!entry) {
+    const label = fahrplanSchrittName(step.id, sprache) ?? step.label;
+    const out = { ...step, label };
+    if (localHint) out.hint = localHint;
+    return out;
+  }
+  const hint = localHint ?? entry.claim[sprache];
   return { ...step, label: brandLabel(entry.id, apps) ?? entry.label[sprache], hint };
 }
 function applyEtappe(etappe2, sprache, apps) {
-  const group = katalogGruppe(etappeGruppeId(etappe2) ?? etappe2.id);
+  const direct = katalogGruppe(etappe2.id);
+  const group = direct ?? katalogGruppe(etappeGruppeId(etappe2) ?? etappe2.id);
+  const eigen = direct ? void 0 : fahrplanEtappeName(etappe2.id, sprache);
   const steps = etappe2.steps.map((step) => applySchritt(step, sprache, apps)).slice().sort((a, b) => {
     const ia = katalogIndex(schrittAppId(a) ?? a.id);
     const ib = katalogIndex(schrittAppId(b) ?? b.id);
@@ -1586,11 +1812,14 @@ function applyEtappe(etappe2, sprache, apps) {
   });
   return {
     ...etappe2,
-    label: group?.label[sprache] ?? etappe2.label,
+    label: eigen ?? group?.label[sprache] ?? etappe2.label,
     steps
   };
 }
+var ETAPPE_RANG = { text_ueberarbeiten: 0.1, ziel_waehlen: 0.2 };
 function gruppeRang(etappe2) {
+  const fest = ETAPPE_RANG[etappe2.id];
+  if (fest !== void 0) return fest;
   const id = etappeGruppeId(etappe2);
   const idx = APP_KATALOG_GRUPPEN.findIndex((g) => g.id === id);
   return idx === -1 ? APP_KATALOG_GRUPPEN.length + 1 : idx;
@@ -1627,6 +1856,10 @@ function schritt(raw) {
   if (etappe2) out.etappe = etappe2;
   if (cta) out.cta = cta;
   if (hint) out.hint = hint;
+  const hintCode = str(s["hint_code"]);
+  if (hintCode) out.hint_code = hintCode;
+  const hintParams = rec(s["hint_params"]);
+  if (hintCode && hintParams) out.hint_params = hintParams;
   if (linkRaw) out.link = linkRaw;
   return out;
 }
@@ -1667,33 +1900,25 @@ function parseFahrplan(raw, fallbackOrderId = "") {
   if (next_step) out.next_step = next_step;
   return out;
 }
-function statusLabel(status) {
-  switch (status) {
-    case "erledigt":
-      return "erledigt";
-    case "laeuft":
-      return "l\xE4uft";
-    case "uebersprungen":
-      return "\xFCbersprungen";
-    case "veraltet":
-      return "veraltet";
-    case "demnaechst":
-      return "demn\xE4chst";
-    case "nicht_verfuegbar":
-      return "nicht verf\xFCgbar";
-    case "optional":
-      return "optional";
-    default:
-      return "offen";
-  }
+var STATUS_TEXT = {
+  de: { erledigt: "erledigt", laeuft: "l\xE4uft", uebersprungen: "\xFCbersprungen", veraltet: "veraltet", demnaechst: "demn\xE4chst", nicht_verfuegbar: "nicht verf\xFCgbar", optional: "optional", offen: "offen" },
+  en: { erledigt: "done", laeuft: "in progress", uebersprungen: "skipped", veraltet: "outdated", demnaechst: "coming soon", nicht_verfuegbar: "not available", optional: "optional", offen: "open" },
+  fr: { erledigt: "termin\xE9", laeuft: "en cours", uebersprungen: "ignor\xE9", veraltet: "obsol\xE8te", demnaechst: "bient\xF4t", nicht_verfuegbar: "indisponible", optional: "facultatif", offen: "ouvert" }
+};
+function statusLabel(status, sprache = "de") {
+  const table = STATUS_TEXT[sprache] ?? STATUS_TEXT.de;
+  return table[status] ?? table["offen"] ?? "offen";
 }
 var FAHRPLAN_TIMEOUT_MS = 2e4;
 function useFahrplanLoad({
   open,
   orderId,
   fetchFahrplan,
-  timeoutMs = FAHRPLAN_TIMEOUT_MS
+  timeoutMs = FAHRPLAN_TIMEOUT_MS,
+  sprache = "de"
 }) {
+  const texteRef = useRef(shellTexte(sprache));
+  texteRef.current = shellTexte(sprache);
   const id = orderId?.trim() || "";
   const [doc, setDoc] = useState(null);
   const [error, setError] = useState(null);
@@ -1725,11 +1950,11 @@ function useFahrplanLoad({
       if (ac.signal.aborted) return;
       const parsed = parseFahrplan(raw, id);
       setDoc(parsed);
-      if (!parsed) setError("Der Fahrplan konnte nicht gelesen werden.");
+      if (!parsed) setError(texteRef.current.nichtLesbar);
     }).catch((e) => {
       if (ac.signal.aborted) return;
       setDoc(null);
-      setError(e instanceof Error ? e.message : "Der Fahrplan ist gerade nicht erreichbar.");
+      setError(e instanceof Error ? e.message : texteRef.current.nichtErreichbar);
     }).finally(() => {
       settled = true;
       globalThis.clearTimeout(wait);
@@ -1760,15 +1985,16 @@ function FahrplanPanel({
 }) {
   const shell = useOptionalShell();
   const lang = sprache ?? shell?.sprache ?? "de";
-  const loaded2 = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs });
+  const loaded2 = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs, sprache: lang });
+  const texte = shellTexte(lang);
   const { id, error, loading, slow, reload } = loaded2;
   const doc = loaded2.doc ? applyKatalogToFahrplan(loaded2.doc, lang, shell?.config.apps) : loaded2.doc;
   if (!open) return null;
   const jumpHref = organizerHref?.trim() || "";
-  return /* @__PURE__ */ jsx(Sheet, { open, onOpenChange, children: /* @__PURE__ */ jsxs(SheetContent, { side: "right", className: cn("flex w-full flex-col overflow-y-auto sm:max-w-md", className), "data-fahrplan-panel": "", children: [
+  return /* @__PURE__ */ jsx(Sheet, { open, onOpenChange, children: /* @__PURE__ */ jsxs(SheetContent, { side: "right", closeLabel: texte.close, className: cn("flex w-full flex-col overflow-y-auto sm:max-w-md", className), "data-fahrplan-panel": "", children: [
     /* @__PURE__ */ jsxs(SheetHeader, { children: [
-      /* @__PURE__ */ jsx(SheetTitle, { className: "font-display text-2xl", children: "Fahrplan" }),
-      /* @__PURE__ */ jsx(SheetDescription, { children: id ? doc?.title || `Auftrag ${id}` : "\xD6ffne ein Manuskript, um den Fahrplan zu sehen." })
+      /* @__PURE__ */ jsx(SheetTitle, { className: "font-display text-2xl", children: texte.fahrplanTitel }),
+      /* @__PURE__ */ jsx(SheetDescription, { children: id ? doc?.title || texte.auftragNr.replace("{id}", id) : texte.fahrplanLeer })
     ] }),
     /* @__PURE__ */ jsxs("div", { className: "mt-6 space-y-6", children: [
       id && jumpHref ? /* @__PURE__ */ jsx(
@@ -1779,20 +2005,23 @@ function FahrplanPanel({
           caseId: id,
           className: "inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground",
           "data-fahrplan-organizer": "",
-          children: "Im Organizer \xF6ffnen"
+          children: texte.imOrganizer
         }
       ) : null,
       doc?.ziel ? /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
-        "Ziel: ",
-        doc.ziel
+        texte.ziel,
+        " ",
+        fahrplanZielName(doc.ziel, lang)
       ] }) : null,
       doc?.next_step ? /* @__PURE__ */ jsxs("p", { className: "rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm", children: [
-        "N\xE4chster Schritt: ",
+        texte.naechsterSchritt,
+        " ",
         /* @__PURE__ */ jsx("span", { className: "font-semibold", children: doc.next_step.label }),
-        /* @__PURE__ */ jsx("span", { className: "ml-2 text-xs text-muted-foreground", children: statusLabel(doc.next_step.status) })
+        " ",
+        /* @__PURE__ */ jsx("span", { className: "ml-1 text-xs text-muted-foreground", children: statusLabel(doc.next_step.status, lang) })
       ] }) : null,
-      !id ? /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", children: "Kein Auftrag ge\xF6ffnet." }) : slow ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", "data-fahrplan-timeout": "", children: [
-        /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: "Der Fahrplan braucht gerade l\xE4nger." }),
+      !id ? /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", children: texte.keinAuftrag }) : slow ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", "data-fahrplan-timeout": "", children: [
+        /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: texte.braehtLaenger }),
         /* @__PURE__ */ jsx(
           "button",
           {
@@ -1800,27 +2029,31 @@ function FahrplanPanel({
             className: "inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 py-2.5 text-sm font-semibold",
             "data-fahrplan-reload": "",
             onClick: reload,
-            children: "Erneut laden"
+            children: texte.erneutLaden
           }
         )
-      ] }) : loading ? /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: "Fahrplan wird geladen \u2026" }) : error ? /* @__PURE__ */ jsx("p", { role: "alert", className: "text-sm text-muted-foreground", children: error }) : doc?.etappen.map((etappe2) => /* @__PURE__ */ jsx(EtappeBlock, { etappe: etappe2, current: doc.current_etappe === etappe2.id }, etappe2.id))
+      ] }) : loading ? /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: texte.wirdGeladen }) : error ? /* @__PURE__ */ jsx("p", { role: "alert", className: "text-sm text-muted-foreground", children: error }) : doc?.etappen.map((etappe2) => /* @__PURE__ */ jsx(EtappeBlock, { etappe: etappe2, current: doc.current_etappe === etappe2.id, sprache: lang }, etappe2.id))
     ] })
   ] }) });
 }
-function EtappeBlock({ etappe: etappe2, current: current2 }) {
+function EtappeBlock({ etappe: etappe2, current: current2, sprache }) {
+  const texte = shellTexte(sprache);
   return /* @__PURE__ */ jsxs("section", { className: cn("space-y-2 rounded-md border border-border p-3", current2 && "border-primary/50 bg-secondary/30"), children: [
     /* @__PURE__ */ jsxs("div", { className: "flex items-baseline justify-between gap-3 border-b border-border pb-1", children: [
       /* @__PURE__ */ jsxs("h3", { className: "text-sm font-semibold", children: [
         etappe2.label,
-        current2 ? /* @__PURE__ */ jsx("span", { className: "ml-2 text-xs font-normal text-primary", children: "aktuell" }) : null
+        current2 ? /* @__PURE__ */ jsxs(Fragment, { children: [
+          " ",
+          /* @__PURE__ */ jsx("span", { className: "ml-1 text-xs font-normal text-primary", children: texte.aktuell })
+        ] }) : null
       ] }),
       etappe2.progress ? /* @__PURE__ */ jsxs("span", { className: "text-xs text-muted-foreground", children: [
         etappe2.progress.done,
         "/",
         etappe2.progress.total
-      ] }) : /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(etappe2.status) })
+      ] }) : /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(etappe2.status, sprache) })
     ] }),
-    /* @__PURE__ */ jsx("ol", { className: "space-y-2", children: etappe2.steps.map((step) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Schrittzeile, { step }) }, step.id)) })
+    /* @__PURE__ */ jsx("ol", { className: "space-y-2", children: etappe2.steps.map((step) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Schrittzeile, { step, sprache }) }, step.id)) })
   ] });
 }
 function statusDot(status) {
@@ -1835,13 +2068,17 @@ function statusDot(status) {
       return "bg-muted-foreground/40";
   }
 }
-function Schrittzeile({ step }) {
+function Schrittzeile({ step, sprache }) {
   return /* @__PURE__ */ jsxs("div", { className: "flex gap-3 rounded-md border border-border/70 bg-card px-3 py-2 text-sm", "data-fahrplan-step": step.id, children: [
     /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: cn("mt-1.5 size-2 shrink-0 rounded-full", statusDot(step.status)) }),
     /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 flex-col gap-0.5", children: [
       /* @__PURE__ */ jsx("span", { className: "font-medium text-foreground", children: step.label }),
-      /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(step.status) }),
-      step.hint ? /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: step.hint }) : null
+      " ",
+      /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(step.status, sprache) }),
+      step.hint ? /* @__PURE__ */ jsxs(Fragment, { children: [
+        " ",
+        /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: step.hint })
+      ] }) : null
     ] })
   ] });
 }
@@ -1859,27 +2096,30 @@ var DialogOverlay = React.forwardRef(({ className, ...props }, ref) => /* @__PUR
   }
 ));
 DialogOverlay.displayName = SheetPrimitive.Overlay.displayName;
-var DialogContent = React.forwardRef(({ className, children, ...props }, ref) => /* @__PURE__ */ jsxs(DialogPortal, { children: [
-  /* @__PURE__ */ jsx(DialogOverlay, {}),
-  /* @__PURE__ */ jsxs(
-    SheetPrimitive.Content,
-    {
-      ref,
-      className: cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg",
-        className
-      ),
-      ...props,
-      children: [
-        children,
-        /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground", children: [
-          /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
-          /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
-        ] })
-      ]
-    }
-  )
-] }));
+var DialogContent = React.forwardRef(({ className, children, closeLabel, ...props }, ref) => {
+  const shellLang = useOptionalShell()?.sprache ?? "de";
+  return /* @__PURE__ */ jsxs(DialogPortal, { children: [
+    /* @__PURE__ */ jsx(DialogOverlay, {}),
+    /* @__PURE__ */ jsxs(
+      SheetPrimitive.Content,
+      {
+        ref,
+        className: cn(
+          "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg",
+          className
+        ),
+        ...props,
+        children: [
+          children,
+          /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground", children: [
+            /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsx("span", { className: "sr-only", children: closeLabel ?? shellTexte(shellLang).close })
+          ] })
+        ]
+      }
+    )
+  ] });
+});
 DialogContent.displayName = SheetPrimitive.Content.displayName;
 var DialogHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-1.5 text-center sm:text-left", className), ...props });
 DialogHeader.displayName = "DialogHeader";
@@ -2483,7 +2723,7 @@ function oeffneKasse(option2, shopOrigin, waehrung, onClose, onPurchaseStarted, 
   }
   return opened;
 }
-var zahl2 = (n) => Math.round(n).toLocaleString("de-DE");
+var zahl3 = (n) => Math.round(n).toLocaleString("de-DE");
 var geld = (n, waehrung) => n.toLocaleString("de-DE", { style: "currency", currency: waehrung, maximumFractionDigits: 2 });
 function Positionsliste({ option: option2, waehrung }) {
   return /* @__PURE__ */ jsxs("ul", { className: "grid gap-1.5 text-sm", children: [
@@ -2581,7 +2821,7 @@ function KaufDialog({
   const empfehlung = documentFlatLoading ? void 0 : empfohleneKarte(optionen, fehlbetrag);
   if (!documentFlatLoading && !empfehlung) return null;
   const ca = geschaetzt ? "ca. " : "";
-  const rechnung = daten.zeichen !== void 0 && daten.faktor !== void 0 && !geschaetzt ? `${daten.name}: ${zahl2(daten.zeichen)} Zeichen \xD7 ${daten.faktor} = ${zahl2(bedarf)} Zeichen` : `${daten.name}: ${ca}${zahl2(bedarf)} Zeichen${geschaetzt ? " (Sch\xE4tzung f\xFCr das ganze Manuskript)" : ""}`;
+  const rechnung = daten.zeichen !== void 0 && daten.faktor !== void 0 && !geschaetzt ? `${daten.name}: ${zahl3(daten.zeichen)} Zeichen \xD7 ${daten.faktor} = ${zahl3(bedarf)} Zeichen` : `${daten.name}: ${ca}${zahl3(bedarf)} Zeichen${geschaetzt ? " (Sch\xE4tzung f\xFCr das ganze Manuskript)" : ""}`;
   const activate = async (option2) => {
     if (activationRef.current || !onActivateDocumentFlat) return;
     activationRef.current = true;
@@ -2622,10 +2862,10 @@ function KaufDialog({
         /* @__PURE__ */ jsxs("span", { className: "tabular-nums", children: [
           "verbraucht ",
           ca,
-          zahl2(bedarf),
+          zahl3(bedarf),
           " Zeichen \xB7 verf\xFCgbar ",
-          zahl2(verfuegbarGesamt),
-          flatRest > 0 ? ` (davon Document-Flat ${zahl2(flatRest)})` : ""
+          zahl3(verfuegbarGesamt),
+          flatRest > 0 ? ` (davon Document-Flat ${zahl3(flatRest)})` : ""
         ] })
       ] })
     ] }),
@@ -2657,14 +2897,14 @@ function KaufDialog({
             /* @__PURE__ */ jsx("p", { className: "text-xs font-semibold text-muted-foreground", children: text2.ueberschrift }),
             /* @__PURE__ */ jsx("h3", { className: "text-lg font-semibold text-foreground", children: option2.titel }),
             /* @__PURE__ */ jsx("p", { className: "font-display text-4xl font-semibold tabular-nums text-foreground", children: geld(option2.gesamtPreis, waehrung) }),
-            /* @__PURE__ */ jsx("ul", { className: "grid gap-1 text-sm font-semibold text-foreground", children: zeichen2.map((z) => /* @__PURE__ */ jsx("li", { className: "[overflow-wrap:anywhere] tabular-nums", children: z.produkt === "document-flat" ? `deckt dieses Manuskript vollst\xE4ndig ab \xB7 ${zahl2(z.zeichen)} Zeichen` : z.art === "tarif" ? `+${zahl2(z.zeichen)} Zeichen/Monat` : `enth\xE4lt ${zahl2(z.zeichen)} Zeichen` }, z.produkt)) }),
+            /* @__PURE__ */ jsx("ul", { className: "grid gap-1 text-sm font-semibold text-foreground", children: zeichen2.map((z) => /* @__PURE__ */ jsx("li", { className: "[overflow-wrap:anywhere] tabular-nums", children: z.produkt === "document-flat" ? `deckt dieses Manuskript vollst\xE4ndig ab \xB7 ${zahl3(z.zeichen)} Zeichen` : z.art === "tarif" ? `+${zahl3(z.zeichen)} Zeichen/Monat` : `enth\xE4lt ${zahl3(z.zeichen)} Zeichen` }, z.produkt)) }),
             /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", children: text2.begruendung }),
             karte.art === "tarif" && /* @__PURE__ */ jsx("p", { className: "text-xs text-muted-foreground", children: "Tarifpreis monatlich, erg\xE4nzende Pakete einmalig. Ersetzt deinen bisherigen Tarif." })
           ] }),
           /* @__PURE__ */ jsx("div", { className: "mt-auto grid gap-4", children: option2.aktivieren ? /* @__PURE__ */ jsxs(Fragment, { children: [
             /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
               "verbraucht 1 von ",
-              zahl2(wirksameFlat.guthaben ?? 0),
+              zahl3(wirksameFlat.guthaben ?? 0),
               " Document-Flat-Guthaben"
             ] }),
             option2.positionen.length > 0 && /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
@@ -2775,13 +3015,13 @@ var KAUF_VERBUCHUNG_HINWEIS = "Kauf wird verbucht \u2026";
 function kaufStandAusRefresh(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const r = value;
-  const zahl3 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  const zahl4 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
   if (typeof r["zeichen"] === "number") {
     return {
-      zeichen: zahl3(r["zeichen"]),
+      zeichen: zahl4(r["zeichen"]),
       tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
-      documentFlatGuthaben: zahl3(r["documentFlatGuthaben"]),
-      paketZeichen: zahl3(r["paketZeichen"]) ?? zahl3(r["paket_zeichen"])
+      documentFlatGuthaben: zahl4(r["documentFlatGuthaben"]),
+      paketZeichen: zahl4(r["paketZeichen"]) ?? zahl4(r["paket_zeichen"])
     };
   }
   const stand = readKontoStand(value);
@@ -2855,12 +3095,12 @@ function localStore() {
 function asStand(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const r = value;
-  const zahl3 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  const zahl4 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
   return {
-    zeichen: zahl3(r["zeichen"]),
+    zeichen: zahl4(r["zeichen"]),
     tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
-    documentFlatGuthaben: zahl3(r["documentFlatGuthaben"]),
-    paketZeichen: zahl3(r["paketZeichen"]) ?? zahl3(r["paket_zeichen"])
+    documentFlatGuthaben: zahl4(r["documentFlatGuthaben"]),
+    paketZeichen: zahl4(r["paketZeichen"]) ?? zahl4(r["paket_zeichen"])
   };
 }
 function parse(raw) {
@@ -3886,8 +4126,11 @@ function ConsentBanner({
   trustedOrigins,
   privacyHref = "/datenschutz",
   PrivacyLink,
-  onPageHref
+  onPageHref,
+  sprache = "de"
 }) {
+  const texte = shellTexte(sprache);
+  const [beforePrivacy, afterPrivacy] = texte.consentText.split("{privacy}");
   const [show, setShow] = useState(false);
   const first = useRef(true);
   const decided = useRef(false);
@@ -3930,19 +4173,19 @@ function ConsentBanner({
     loadMatomo(matomo, userId, skipHosts2);
     window.setTimeout(() => setShow(false), CONSENT_DISMISS_HOLD_MS);
   };
-  const privacy = PrivacyLink ? /* @__PURE__ */ jsx(PrivacyLink, { href: privacyHref, children: "Datenschutz" }) : /* @__PURE__ */ jsx("a", { href: privacyHref, className: "text-primary-text underline underline-offset-2", children: "Datenschutz" });
+  const privacy = PrivacyLink ? /* @__PURE__ */ jsx(PrivacyLink, { href: privacyHref, children: texte.privacy }) : /* @__PURE__ */ jsx("a", { href: privacyHref, className: "text-primary-text underline underline-offset-2", children: texte.privacy });
   return /* @__PURE__ */ jsx(
     "div",
     {
       role: "dialog",
-      "aria-label": "Einwilligung zur Nutzungsauswertung",
+      "aria-label": texte.consentAria,
       className: CONSENT_BANNER_CLASS,
       onPointerDown: (event) => event.stopPropagation(),
       children: /* @__PURE__ */ jsxs("div", { className: "rounded-lg border border-border bg-card p-5 shadow-editorial", children: [
         /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
-          "Ohne Einwilligung messen wir die Nutzung anonym und cookielos. Mit deiner Zustimmung setzen wir Statistik-Cookies und k\xF6nnen die Nutzung personalisieren. Mehr unter ",
+          beforePrivacy,
           privacy,
-          "."
+          afterPrivacy
         ] }),
         /* @__PURE__ */ jsxs("div", { className: "mt-4 flex flex-wrap justify-end gap-2", children: [
           /* @__PURE__ */ jsx(
@@ -3956,7 +4199,7 @@ function ConsentBanner({
                 event.stopPropagation();
                 decide(false);
               },
-              children: "Ablehnen"
+              children: texte.ablehnen
             }
           ),
           /* @__PURE__ */ jsx(
@@ -3969,7 +4212,7 @@ function ConsentBanner({
                 event.stopPropagation();
                 decide(true);
               },
-              children: "Akzeptieren"
+              children: texte.akzeptieren
             }
           )
         ] })
@@ -3981,6 +4224,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanEtappeName, fahrplanHinweis, fahrplanPfad, fahrplanSchrittName, fahrplanZielHref, fahrplanZielName, findApp, fmtZeichen, gutachtenZuKurzText, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

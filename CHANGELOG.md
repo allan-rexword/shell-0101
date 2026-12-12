@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.6-sm128.3
+
+- SM-128: UI-Sprache DE/EN/FR im Paket (neuer Ordner `src/i18n`). App wechseln, Fahrplan (Schrittnamen, Gruppentitel, Hinweis «Für Texte unter 2.000 Wörtern…»), Konto-Menü und Consent-Banner sind übersetzt; Deutsch bleibt Standard.
+- Basis: upstream 1f87159 (1.2.6). dist/index.js SHA-256 e73f37ec33b325d0afae0c082f86620bbd15047f51b3e05470e364961ceefa02.
+- In Textbuddy, Organizer und Gutachten am 12.12.2026 als vendored Kopie (`file:./vendor/shell-0101`) veröffentlicht; dieser Stand ist der Rücklauf nach GitHub.
+
 ## 1.2.0
 
 - Konto-Menü: Punkt «Guthaben» entfällt. Die verfügbaren Zeichen stehen klein unter dem Tarif-Balken (auch ohne Abo, z. B. «Kein aktiver Tarif» plus «50.000 Zeichen»). Die große Zeile «… Zeichen verfügbar» als Titel entfällt.

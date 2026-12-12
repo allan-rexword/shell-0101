@@ -9,6 +9,7 @@ import type { AppId, AuftragKontext, LinkFn, ShellApp } from "../config";
 import { menueAppGruppen, type MenueAppGruppe } from "./katalog";
 import { AppGlyph } from "./glyphs";
 import type { KontoSprache } from "./konto-stand";
+import { shellTexte } from "../i18n/shell-texte";
 import { appDeepLink, type UrlConfig } from "./urls";
 
 const navCls =
@@ -38,7 +39,7 @@ export function AppWechseln({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={className} data-app-wechseln="" data-nav-key="apps">
-        App wechseln
+        {shellTexte(sprache).appWechseln}
         <ChevronDown className="size-4 opacity-80" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent

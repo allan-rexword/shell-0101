@@ -434,6 +434,9 @@ type FahrplanSchritt = {
     etappe?: string;
     cta?: string;
     hint?: string;
+    /** Language-neutral reason code for hint (e.g. gutachten_too_short); the shell words it per language. */
+    hint_code?: string;
+    hint_params?: Record<string, unknown>;
     optional?: boolean;
     coming_soon?: boolean;
     link?: FahrplanLink | null;
@@ -480,7 +483,18 @@ declare function FahrplanPanel({ open, onOpenChange, orderId, fetchFahrplan, lin
 declare function applyKatalogToFahrplan(doc: FahrplanDokument, sprache?: KontoSprache, apps?: readonly ShellApp[]): FahrplanDokument;
 
 declare function parseFahrplan(raw: unknown, fallbackOrderId?: string): FahrplanDokument | null;
-declare function statusLabel(status: FahrplanStatus): string;
+declare function statusLabel(status: FahrplanStatus, sprache?: "de" | "en" | "fr"): string;
+
+/** «Too short for a Gutachten (X-Ray)» in DE/EN/FR. FR uses tu. */
+declare function gutachtenZuKurzText(minWords: number, words: number, sprache?: KontoSprache): string;
+/**
+ * Localized step hint. Prefers the backend reason code (hint_code), then recognizes the known
+ * German backend sentences (older backends without hint_code), else returns the hint unchanged.
+ */
+declare function fahrplanHinweis(step: Pick<FahrplanSchritt, "hint" | "hint_code" | "hint_params">, sprache?: KontoSprache): string | undefined;
+declare function fahrplanSchrittName(id: string, sprache?: KontoSprache): string | undefined;
+declare function fahrplanEtappeName(id: string, sprache?: KontoSprache): string | undefined;
+declare function fahrplanZielName(ziel: string | null | undefined, sprache?: KontoSprache): string | undefined;
 
 /** Reine Document-Flat-Vertragstypen und toleranten Parser; keine React- oder API-Abhängigkeit. */
 type DocumentFlatStatus = {
@@ -761,7 +775,8 @@ declare function trackFunnelOnce(action: string, name?: string, value?: number):
 declare const CONSENT_DISMISS_HOLD_MS = 450;
 /** Above typical preview badges (`z-index: 1000000`). */
 declare const CONSENT_BANNER_CLASS = "no-print pointer-events-auto fixed inset-x-3 bottom-3 z-[1000001] md:inset-x-auto md:left-5 md:bottom-5 md:max-w-md";
-declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, privacyHref, PrivacyLink, onPageHref, }: TrackingOptions & {
+declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, privacyHref, PrivacyLink, onPageHref, sprache, }: TrackingOptions & {
+    sprache?: KontoSprache | undefined;
     privacyHref?: string;
     PrivacyLink?: (props: {
         href: string;
@@ -771,4 +786,4 @@ declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, priv
 }): react.JSX.Element | null;
 declare function trackProdukteOnce(pathname: string): void;
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, type AppId, AppWechseln, type AppWechselnVerfuegbar, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, type FahrplanVerfuegbar, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KatalogEintrag, type KatalogGruppe, type KatalogGruppeId, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type MenueAppGruppe, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, type AppId, AppWechseln, type AppWechselnVerfuegbar, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, type FahrplanVerfuegbar, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KatalogEintrag, type KatalogGruppe, type KatalogGruppeId, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type MenueAppGruppe, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, fahrplanEtappeName, fahrplanHinweis, fahrplanPfad, fahrplanSchrittName, fahrplanZielHref, fahrplanZielName, findApp, fmtZeichen, gutachtenZuKurzText, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, organizerUploadUrl, parseFahrplan, privacySignal, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, withConsentQuery, writeConsent };

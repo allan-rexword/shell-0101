@@ -1,3 +1,4 @@
+import { shellTexte } from "../i18n/shell-texte";
 import { type ReactNode } from "react";
 import { Menu } from "lucide-react";
 import { Button } from "../ui/button";
@@ -83,6 +84,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
   const konto = props.konto ?? shell?.konto;
   const tankStatus = props.tankStatus ?? shell?.tankStatus ?? "loading";
   const sprache = props.sprache ?? shell?.sprache;
+  const texte = shellTexte(sprache);
   const onLogout = props.onLogout ?? cfg?.onLogout ?? (() => {});
   const onKaufHref = props.onKaufHref ?? cfg?.onKaufHref;
   const includeBrand = props.includeBrand ?? true;
@@ -98,7 +100,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
         <a
           href={home}
           className="sh-brand"
-          aria-label={`${brandName} ${wordmark} – zur Homepage`.trim()}
+          aria-label={texte.homeAria.replace("{brand}", brandName).replace("{wordmark}", wordmark).trim()}
           onClick={(e) => {
             if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
             if (openHomepage(home)) e.preventDefault();
@@ -114,7 +116,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           {wordmark ? <span className="border-l border-ink-border pl-3 font-display text-sm text-ink-muted">{wordmark}</span> : null}
         </a>
       ) : null}
-      <nav aria-label="Hauptnavigation" data-nav-desktop="" className="sh-nav-desktop">
+      <nav aria-label={texte.navMain} data-nav-desktop="" className="sh-nav-desktop">
         <NavEintraege
           aktuelleApp={aktuelleApp}
           auth={auth}
@@ -141,11 +143,11 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
         />
       </nav>
       <Sheet>
-        <SheetTrigger className="sh-nav-toggle" aria-label="Menü" data-nav-toggle="">
+        <SheetTrigger className="sh-nav-toggle" aria-label={texte.menu} data-nav-toggle="">
           <Menu className="size-5" aria-hidden="true" />
         </SheetTrigger>
-        <SheetContent side="right" className="flex flex-col gap-4 overflow-y-auto">
-          <nav aria-label="Mobilnavigation" className="flex flex-col items-stretch gap-3 pt-8">
+        <SheetContent side="right" closeLabel={texte.close} className="flex flex-col gap-4 overflow-y-auto">
+          <nav aria-label={texte.navMobile} className="flex flex-col items-stretch gap-3 pt-8">
             <NavEintraege
               aktuelleApp={aktuelleApp}
               auth={auth}
@@ -227,6 +229,7 @@ function NavEintraege({
   if (auth === "loading") {
     return <div aria-hidden="true" className="h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" />;
   }
+  const texte = shellTexte(sprache);
   return navOrder(auth === "user").map((key) => {
     switch (key) {
       case "organizer":
@@ -236,7 +239,7 @@ function NavEintraege({
           </Link>
         );
       case "neu":
-        return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={urls} className={navCls} />;
+        return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={urls} sprache={sprache} className={navCls} />;
       case "apps":
         if (!appWechselnSichtbar) return null;
         return (
@@ -253,8 +256,8 @@ function NavEintraege({
       case "fahrplan":
         if (!fahrplanSichtbar) return null;
         return (
-          <button key={key} type="button" className={navCls} data-nav-key="fahrplan" title="Fahrplan" onClick={() => onFahrplan()}>
-            Fahrplan
+          <button key={key} type="button" className={navCls} data-nav-key="fahrplan" title={texte.fahrplan} onClick={() => onFahrplan()}>
+            {texte.fahrplan}
           </button>
         );
       case "konto":
@@ -274,20 +277,20 @@ function NavEintraege({
       case "preise":
         return (
           <a key={key} href={preiseHref} className={navCls} data-nav-key="preise" data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, preiseHref, onKaufHref)}>
-            Preise
+            {texte.preise}
           </a>
         );
       case "anmelden":
         return (
           <a key={key} href={loginHref} className={navCls} data-nav-key="anmelden">
-            Anmelden
+            {texte.anmelden}
           </a>
         );
       case "registrieren":
         return (
           <Button asChild key={key} className="shrink-0 rounded-full px-5 py-2.5">
             <a href={loginHref} data-nav-key="registrieren">
-              Registrieren
+              {texte.registrieren}
             </a>
           </Button>
         );
@@ -299,18 +302,21 @@ function NeuesManuskriptKnopf({
   neu,
   urls,
   className,
+  sprache,
 }: {
   neu: NeuesManuskript;
+  sprache?: KontoSprache | undefined;
   urls: UrlConfig;
   className: string;
 }) {
+  const texte = shellTexte(sprache);
   const pdf = neu.onPdfUpload ? (
     <DropdownMenuItem
       className="cursor-pointer"
       onSelect={() => neu.onPdfUpload?.()}
       data-neues-manuskript="pdf"
     >
-      PDF als Text extrahieren
+      {texte.pdfExtrahieren}
     </DropdownMenuItem>
   ) : null;
 
@@ -318,7 +324,7 @@ function NeuesManuskriptKnopf({
     if (!pdf) {
       return (
         <button type="button" className={className} onClick={neu.onClick} data-neues-manuskript="upload" data-nav-key="neu">
-          Neues Manuskript
+          {texte.neuesManuskript}
         </button>
       );
     }
@@ -326,12 +332,12 @@ function NeuesManuskriptKnopf({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" className={className} data-neues-manuskript="upload" data-nav-key="neu">
-            Neues Manuskript
+            {texte.neuesManuskript}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem className="cursor-pointer" onSelect={() => neu.onClick()} data-neues-manuskript="upload-file">
-            Datei hochladen
+            {texte.dateiHochladen}
           </DropdownMenuItem>
           {pdf}
         </DropdownMenuContent>
@@ -343,7 +349,7 @@ function NeuesManuskriptKnopf({
   if (!pdf) {
     return (
       <a href={href} className={className} data-neues-manuskript="organizer" data-nav-key="neu">
-        Neues Manuskript
+        {texte.neuesManuskript}
       </a>
     );
   }
@@ -351,13 +357,13 @@ function NeuesManuskriptKnopf({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className={className} data-neues-manuskript="organizer" data-nav-key="neu">
-          Neues Manuskript
+          {texte.neuesManuskript}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
           <a href={href} data-neues-manuskript="organizer-file">
-            Datei hochladen
+            {texte.dateiHochladen}
           </a>
         </DropdownMenuItem>
         {pdf}

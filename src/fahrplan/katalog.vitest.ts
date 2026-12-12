@@ -37,7 +37,7 @@ describe("fahrplan catalog overlay", () => {
     });
     const doc = applyKatalogToFahrplan(parsed!);
     expect(doc.etappen.map((e) => e.label)).toEqual(["Vorbereiten und verbessern", "Self-Publishing", "Verlag suchen"]);
-    expect(doc.etappen[0]?.steps.map((s) => s.label)).toEqual(["X-Ray Gutachten", "Textbuddy Editor", "Befunde"]);
+    expect(doc.etappen[0]?.steps.map((s) => s.label)).toEqual(["Gutachten (X-Ray)", "Textbuddy Editor", "Befunde verbessern"]);
     expect(doc.etappen[1]?.steps.map((s) => s.label)).toEqual(["Buchsatz", "Veröffentlichung"]);
     expect(doc.etappen[2]?.steps[0]?.label).toBe("Exposé & Verlag");
     expect(doc.etappen[1]?.steps.find((s) => s.id === "selfpublishing")?.hint).toBe("In Buchhandlungen und Online-Shops");

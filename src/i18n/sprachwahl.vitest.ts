@@ -26,18 +26,18 @@ describe("sprachwahl (SM-138)", () => {
     expect(leseSprachCookie("a=1; sgo_lang=fr; b=2")).toBe("fr");
     expect(leseSprachCookie("a=1")).toBeNull();
   });
-  test("session: scribigo_ui_locale before ui_locale", () => {
-    expect(kontoSpracheAusSession({ scribigo_ui_locale: "fr_FR", ui_locale: "en_GB" })).toBe("fr");
-    expect(kontoSpracheAusSession({ scribigo_ui_locale: "", ui_locale: "en_GB" })).toBe("en");
+  test("session: ui_locale", () => {
+    expect(kontoSpracheAusSession({ ui_locale: "en_GB" })).toBe("en");
+    expect(kontoSpracheAusSession({ ui_locale: "" })).toBeNull();
     expect(kontoSpracheAusSession({})).toBeNull();
   });
   test("precedence: ?sgo_lang > cookie > account > browser > de", () => {
     window.history.replaceState(null, "", "/x?sgo_lang=fr&a=1");
-    expect(uiSprache("k", { scribigo_ui_locale: "en_GB" })).toBe("fr");
+    expect(uiSprache("k", { ui_locale: "en_GB" })).toBe("fr");
     expect(window.location.search).toBe("?a=1");
     expect(leseSprachCookie()).toBe("fr");
-    expect(uiSprache("k", { scribigo_ui_locale: "en_GB" })).toBe("fr");
+    expect(uiSprache("k", { ui_locale: "en_GB" })).toBe("fr");
     document.cookie = "sgo_lang=; Max-Age=0; Path=/";
-    expect(uiSprache("k", { scribigo_ui_locale: "en_GB" })).toBe("en");
+    expect(uiSprache("k", { ui_locale: "en_GB" })).toBe("en");
   });
 });

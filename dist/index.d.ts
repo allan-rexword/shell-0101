@@ -812,7 +812,7 @@ declare function schreibeSprachCookie(lang: KontoSprache): void;
 /** ?sgo_lang=xx on any host: adopt it into the cookie and drop only that param from the address bar. */
 declare function uebernimmSprachParam(): KontoSprache | null;
 declare function browserSprache(): KontoSprache | null;
-/** Account language from a /session body: scribigo_ui_locale first, ui_locale only when that is empty. */
+/** Account language from a /session body: `ui_locale` (resolved account language from the host backend). */
 declare function kontoSpracheAusSession(body: unknown): KontoSprache | null;
 /**
  * Header switch: writes the cookie (and the host storage key), tells the host app via window event "sgo-sprache"

@@ -71,11 +71,11 @@ export function browserSprache(): KontoSprache | null {
   return null;
 }
 
-/** Account language from a /session body: scribigo_ui_locale first, ui_locale only when that is empty. */
+/** Account language from a /session body: `ui_locale` (resolved account language from the host backend). */
 export function kontoSpracheAusSession(body: unknown): KontoSprache | null {
   if (!body || typeof body !== "object") return null;
   const d = body as Record<string, unknown>;
-  return alsSprache(d["scribigo_ui_locale"]) ?? alsSprache(d["ui_locale"]);
+  return alsSprache(d["ui_locale"]);
 }
 
 /**

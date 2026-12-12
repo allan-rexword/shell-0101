@@ -288,7 +288,7 @@ function browserSprache() {
 function kontoSpracheAusSession(body) {
   if (!body || typeof body !== "object") return null;
   const d = body;
-  return alsSprache(d["scribigo_ui_locale"]) ?? alsSprache(d["ui_locale"]);
+  return alsSprache(d["ui_locale"]);
 }
 async function waehleSprache(lang, opts = {}) {
   schreibeSprachCookie(lang);

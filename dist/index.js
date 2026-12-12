@@ -13,88 +13,6 @@ import { toast } from 'sonner';
 
 // src/provider.tsx
 
-// src/i18n/sprachwahl.ts
-var SPRACH_COOKIE = "sgo_lang";
-var SPRACH_EVENT = "sgo-sprache";
-var SPRACH_OPTIONEN = ["de", "en", "fr"];
-var LOCALE = { de: "de_DE", en: "en_GB", fr: "fr_FR" };
-function alsSprache(v) {
-  if (typeof v !== "string") return null;
-  const b = v.trim().toLowerCase().split(/[-_]/)[0] ?? "";
-  return SPRACH_OPTIONEN.includes(b) ? b : null;
-}
-function sprachCookieDomain(hostname) {
-  const h = hostname.toLowerCase().replace(/\.$/, "");
-  return h === "scribigo.de" || h.endsWith(".scribigo.de") ? ".scribigo.de" : "";
-}
-function sprachCookieString(lang, hostname) {
-  const domain = sprachCookieDomain(hostname);
-  return `${SPRACH_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure${domain ? `; Domain=${domain}` : ""}`;
-}
-function leseSprachCookie(cookie = typeof document === "undefined" ? "" : document.cookie) {
-  for (const part of cookie.split(";")) {
-    const [k2, ...v] = part.trim().split("=");
-    if (k2 === SPRACH_COOKIE) return alsSprache(decodeURIComponent(v.join("=")));
-  }
-  return null;
-}
-function schreibeSprachCookie(lang) {
-  if (typeof document === "undefined") return;
-  try {
-    document.cookie = sprachCookieString(lang, window.location.hostname);
-  } catch {
-  }
-}
-function uebernimmSprachParam() {
-  if (typeof window === "undefined") return null;
-  try {
-    const url = new URL(window.location.href);
-    const lang = alsSprache(url.searchParams.get(SPRACH_COOKIE));
-    if (!lang) return null;
-    schreibeSprachCookie(lang);
-    url.searchParams.delete(SPRACH_COOKIE);
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    return lang;
-  } catch {
-    return null;
-  }
-}
-function browserSprache() {
-  if (typeof navigator === "undefined") return null;
-  const list = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language];
-  for (const l of list) {
-    const s = alsSprache(l);
-    if (s) return s;
-  }
-  return null;
-}
-function kontoSpracheAusSession(body) {
-  if (!body || typeof body !== "object") return null;
-  const d = body;
-  return alsSprache(d["scribigo_ui_locale"]) ?? alsSprache(d["ui_locale"]);
-}
-async function waehleSprache(lang, opts = {}) {
-  schreibeSprachCookie(lang);
-  if (typeof window !== "undefined") {
-    if (opts.storageKey) {
-      try {
-        window.localStorage.setItem(opts.storageKey, lang);
-      } catch {
-      }
-    }
-    try {
-      window.dispatchEvent(new CustomEvent(SPRACH_EVENT, { detail: lang }));
-    } catch {
-    }
-  }
-  if (opts.speichern) {
-    try {
-      await opts.speichern(LOCALE[lang]);
-    } catch {
-    }
-  }
-}
-
 // src/env.ts
 var DEFAULT_ENV_PARAM = "shell_env";
 function defaultPreviewHost(hostname) {
@@ -298,6 +216,100 @@ function cookieDomains() {
 }
 function skipHosts() {
   return current?.consent.skipHosts;
+}
+
+// src/i18n/sprachwahl.ts
+var SPRACH_COOKIE = "sgo_lang";
+var SPRACH_EVENT = "sgo-sprache";
+var SPRACH_OPTIONEN = ["de", "en", "fr"];
+var LOCALE = { de: "de_DE", en: "en_GB", fr: "fr_FR" };
+function alsSprache(v) {
+  if (typeof v !== "string") return null;
+  const b = v.trim().toLowerCase().split(/[-_]/)[0] ?? "";
+  return SPRACH_OPTIONEN.includes(b) ? b : null;
+}
+function sprachCookieDomain(hostname, domains) {
+  const h = hostname.toLowerCase().replace(/\.$/, "");
+  let list = domains ?? [];
+  if (!domains) {
+    try {
+      list = [...cookieDomains(), cookieDomain() ?? ""];
+    } catch {
+      list = [];
+    }
+  }
+  for (const raw of list) {
+    const d = (raw || "").trim().toLowerCase().replace(/^\*?\./, "");
+    if (d && d.includes(".") && (h === d || h.endsWith("." + d))) return "." + d;
+  }
+  return "";
+}
+function sprachCookieString(lang, hostname, domains) {
+  const domain = sprachCookieDomain(hostname, domains);
+  return `${SPRACH_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure${domain ? `; Domain=${domain}` : ""}`;
+}
+function leseSprachCookie(cookie = typeof document === "undefined" ? "" : document.cookie) {
+  for (const part of cookie.split(";")) {
+    const [k2, ...v] = part.trim().split("=");
+    if (k2 === SPRACH_COOKIE) return alsSprache(decodeURIComponent(v.join("=")));
+  }
+  return null;
+}
+function schreibeSprachCookie(lang) {
+  if (typeof document === "undefined") return;
+  try {
+    document.cookie = sprachCookieString(lang, window.location.hostname);
+  } catch {
+  }
+}
+function uebernimmSprachParam() {
+  if (typeof window === "undefined") return null;
+  try {
+    const url = new URL(window.location.href);
+    const lang = alsSprache(url.searchParams.get(SPRACH_COOKIE));
+    if (!lang) return null;
+    schreibeSprachCookie(lang);
+    url.searchParams.delete(SPRACH_COOKIE);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    return lang;
+  } catch {
+    return null;
+  }
+}
+function browserSprache() {
+  if (typeof navigator === "undefined") return null;
+  const list = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language];
+  for (const l of list) {
+    const s = alsSprache(l);
+    if (s) return s;
+  }
+  return null;
+}
+function kontoSpracheAusSession(body) {
+  if (!body || typeof body !== "object") return null;
+  const d = body;
+  return alsSprache(d["scribigo_ui_locale"]) ?? alsSprache(d["ui_locale"]);
+}
+async function waehleSprache(lang, opts = {}) {
+  schreibeSprachCookie(lang);
+  if (typeof window !== "undefined") {
+    if (opts.storageKey) {
+      try {
+        window.localStorage.setItem(opts.storageKey, lang);
+      } catch {
+      }
+    }
+    try {
+      window.dispatchEvent(new CustomEvent(SPRACH_EVENT, { detail: lang }));
+    } catch {
+    }
+  }
+  if (opts.speichern) {
+    try {
+      await opts.speichern(LOCALE[lang]);
+    } catch {
+    }
+  }
 }
 
 // src/hauptmenue/konto-stand.ts

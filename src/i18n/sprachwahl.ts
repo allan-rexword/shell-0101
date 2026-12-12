@@ -1,6 +1,7 @@
 import type { KontoSprache } from "../hauptmenue/konto-stand";
+import { cookieDomain, cookieDomains } from "../runtime";
 
-/** SM-138: one language choice across website, Organizer and all apps. */
+/** SM-138: one language choice across the website, the hub app and all apps (cookie shared on the host's cookie domain). */
 export const SPRACH_COOKIE = "sgo_lang";
 export const SPRACH_EVENT = "sgo-sprache";
 export const SPRACH_OPTIONEN: readonly KontoSprache[] = ["de", "en", "fr"];
@@ -12,14 +13,25 @@ export function alsSprache(v: unknown): KontoSprache | null {
   return (SPRACH_OPTIONEN as readonly string[]).includes(b) ? (b as KontoSprache) : null;
 }
 
-/** Cookie domain: .scribigo.de on scribigo.de hosts, otherwise host-only (previews, .com, .fr). */
-export function sprachCookieDomain(hostname: string): string {
+/**
+ * Cookie domain: the host's consent cookie domain(s) from ShellConfig (`consent.cookieDomain(s)`, e.g. ".example.com"
+ * or "*.example.com") when the current host belongs to it, otherwise host-only (previews, other domains).
+ */
+export function sprachCookieDomain(hostname: string, domains?: readonly string[]): string {
   const h = hostname.toLowerCase().replace(/\.$/, "");
-  return h === "scribigo.de" || h.endsWith(".scribigo.de") ? ".scribigo.de" : "";
+  let list: readonly string[] = domains ?? [];
+  if (!domains) {
+    try { list = [...cookieDomains(), cookieDomain() ?? ""]; } catch { list = []; }
+  }
+  for (const raw of list) {
+    const d = (raw || "").trim().toLowerCase().replace(/^\*?\./, "");
+    if (d && d.includes(".") && (h === d || h.endsWith("." + d))) return "." + d;
+  }
+  return "";
 }
 
-export function sprachCookieString(lang: KontoSprache, hostname: string): string {
-  const domain = sprachCookieDomain(hostname);
+export function sprachCookieString(lang: KontoSprache, hostname: string, domains?: readonly string[]): string {
+  const domain = sprachCookieDomain(hostname, domains);
   return `${SPRACH_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure${domain ? `; Domain=${domain}` : ""}`;
 }
 

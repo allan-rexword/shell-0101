@@ -13,13 +13,14 @@ describe("sprachwahl (SM-138)", () => {
     expect(alsSprache("en-GB")).toBe("en");
     expect(alsSprache("xx")).toBeNull();
   });
-  test("cookie domain only on scribigo.de hosts", () => {
-    expect(sprachCookieDomain("organizer.scribigo.de")).toBe(".scribigo.de");
-    expect(sprachCookieDomain("scribigo.de")).toBe(".scribigo.de");
-    expect(sprachCookieDomain("id-preview-1--x.lovable.app")).toBe("");
-    expect(sprachCookieDomain("app.scribigo.com")).toBe("");
-    expect(sprachCookieString("en", "expose.scribigo.de")).toContain("Domain=.scribigo.de");
-    expect(sprachCookieString("en", "localhost")).not.toContain("Domain=");
+  test("cookie domain from configured cookie domains, else host-only", () => {
+    const doms = ["*.example.de"];
+    expect(sprachCookieDomain("app.example.de", doms)).toBe(".example.de");
+    expect(sprachCookieDomain("example.de", [".example.de"])).toBe(".example.de");
+    expect(sprachCookieDomain("id-preview-1--x.lovable.app", doms)).toBe("");
+    expect(sprachCookieDomain("app.example.com", doms)).toBe("");
+    expect(sprachCookieString("en", "a.example.de", doms)).toContain("Domain=.example.de");
+    expect(sprachCookieString("en", "localhost", doms)).not.toContain("Domain=");
   });
   test("cookie parse", () => {
     expect(leseSprachCookie("a=1; sgo_lang=fr; b=2")).toBe("fr");

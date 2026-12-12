@@ -796,14 +796,17 @@ declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, priv
 }): react.JSX.Element | null;
 declare function trackProdukteOnce(pathname: string): void;
 
-/** SM-138: one language choice across website, Organizer and all apps. */
+/** SM-138: one language choice across the website, the hub app and all apps (cookie shared on the host's cookie domain). */
 declare const SPRACH_COOKIE = "sgo_lang";
 declare const SPRACH_EVENT = "sgo-sprache";
 declare const SPRACH_OPTIONEN: readonly KontoSprache[];
 declare function alsSprache(v: unknown): KontoSprache | null;
-/** Cookie domain: .scribigo.de on scribigo.de hosts, otherwise host-only (previews, .com, .fr). */
-declare function sprachCookieDomain(hostname: string): string;
-declare function sprachCookieString(lang: KontoSprache, hostname: string): string;
+/**
+ * Cookie domain: the host's consent cookie domain(s) from ShellConfig (`consent.cookieDomain(s)`, e.g. ".example.com"
+ * or "*.example.com") when the current host belongs to it, otherwise host-only (previews, other domains).
+ */
+declare function sprachCookieDomain(hostname: string, domains?: readonly string[]): string;
+declare function sprachCookieString(lang: KontoSprache, hostname: string, domains?: readonly string[]): string;
 declare function leseSprachCookie(cookie?: string): KontoSprache | null;
 declare function schreibeSprachCookie(lang: KontoSprache): void;
 /** ?sgo_lang=xx on any host: adopt it into the cookie and drop only that param from the address bar. */

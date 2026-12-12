@@ -74,3 +74,8 @@ button.sh-nav-toggle {
     opacity: 0;
   }
 }
+
+/* SM-139: the main menu has exactly the shell's own items (Organizer | Neues Manuskript | App wechseln | Fahrplan | Mein Konto). Host-injected nodes are hidden. */
+nav.sh-nav-desktop > :not([data-sh-own]) {
+  display: none !important;
+}

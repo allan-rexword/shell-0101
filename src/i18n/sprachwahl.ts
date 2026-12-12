@@ -4,8 +4,8 @@ import { cookieDomain, cookieDomains } from "../runtime";
 /** SM-138: one language choice across the website, the hub app and all apps (cookie shared on the host's cookie domain). */
 export const SPRACH_COOKIE = "sgo_lang";
 export const SPRACH_EVENT = "sgo-sprache";
-export const SPRACH_OPTIONEN: readonly KontoSprache[] = ["de", "en", "fr"];
-const LOCALE: Record<KontoSprache, string> = { de: "de_DE", en: "en_GB", fr: "fr_FR" };
+export const SPRACH_OPTIONEN: readonly KontoSprache[] = ["de", "en", "fr", "es", "it", "nl", "pt"];
+const LOCALE: Record<KontoSprache, string> = { de: "de_DE", en: "en_GB", fr: "fr_FR", es: "es_ES", it: "it_IT", nl: "nl_NL", pt: "pt_PT" };
 
 export function alsSprache(v: unknown): KontoSprache | null {
   if (typeof v !== "string") return null;

@@ -126,7 +126,7 @@ export function SprachUmschalter({ sprache = "de", onWahl }: { sprache?: KontoSp
     });
   };
   return (
-    <div role="group" aria-label={texte.sprache} data-testid="sprach-umschalter" className="flex items-center gap-1 border-t border-border px-3 py-2">
+    <div role="group" aria-label={texte.sprache} data-testid="sprach-umschalter" className="flex flex-wrap items-center gap-1 border-t border-border px-3 py-2">
       <span className="mr-1 text-xs text-muted-foreground">{texte.sprache}</span>
       {SPRACH_OPTIONEN.map((lang) => (
         <button

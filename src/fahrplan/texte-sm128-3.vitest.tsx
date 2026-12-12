@@ -114,10 +114,10 @@ describe("SM-128 r3 Fahrplan step names and hints", () => {
     const tables = [FAHRPLAN_SCHRITT_TEXTE, FAHRPLAN_ETAPPE_TEXTE, FAHRPLAN_ZIEL_TEXTE];
     const all = [];
     for (const t of tables) for (const v of Object.values(t)) {
-      expect(Object.keys(v).sort()).toEqual(["de", "en", "fr"]);
+      expect(Object.keys(v).sort()).toEqual(["de", "en", "es", "fr", "it", "nl", "pt"]);
       all.push(v);
     }
-    for (const l of ["de", "en", "fr"]) {
+    for (const l of ["de", "en", "fr", "es", "it", "nl", "pt"]) {
       all.push({ [l]: gutachtenZuKurzText(2000, 176, l) }, { [l]: gutachtenZuKurzText(2000, 0, l) });
     }
     for (const v of all) {
@@ -125,6 +125,11 @@ describe("SM-128 r3 Fahrplan step names and hints", () => {
         expect(s.replace(/\(X-Ray\)/g, "")).not.toMatch(/X-Ray/);
         if (l === "fr") expect(s).not.toMatch(/\b(vous|votre|vos)\b/i);
         if (l === "de") expect(s.toLowerCase()).not.toContain("gratis");
+        // EU wave 1: informal address, no "gratis"
+        if (["es", "it", "nl", "pt"].includes(l)) expect(s.toLowerCase()).not.toMatch(/\bgratis\b/);
+        if (l === "es") expect(s).not.toMatch(/\busted(es)?\b/i);
+        if (l === "nl") expect(s).not.toMatch(/\b(u|uw)\b/);
+        if (l === "pt") expect(s).not.toMatch(/\bvocê\b/i);
         if (l !== "de") expect(s).not.toMatch(/[äöüß]/);
       }
     }

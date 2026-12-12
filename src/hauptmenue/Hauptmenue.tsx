@@ -206,7 +206,7 @@ function NavEintraege({
   konto,
   tankStatus,
   sprache,
-  sprachwahl = false,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
   apps,

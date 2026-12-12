@@ -1566,7 +1566,7 @@ function KontoDropdown({
   konto,
   status,
   sprache,
-  sprachwahl = false,
+  sprachwahl = true,
   onLogout,
   onKaufHref
 }) {
@@ -1734,7 +1734,7 @@ function NavEintraege({
   konto,
   tankStatus,
   sprache,
-  sprachwahl = false,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
   apps

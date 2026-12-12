@@ -151,7 +151,7 @@ export function KontoDropdown({
   konto,
   status,
   sprache,
-  sprachwahl = false,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
 }: {
@@ -161,7 +161,7 @@ export function KontoDropdown({
   konto?: KontoStand | undefined;
   status: TankStatus;
   sprache?: KontoSprache | undefined;
-  /** SM-139: language switcher in the account menu. Off by default; only the hub app (Organizer) enables it. */
+  /** SM-139: language switcher (DE/EN/FR) as an entry in the Mein Konto dropdown, on by default in every app; never in the header bar. */
   sprachwahl?: boolean | undefined;
   onLogout: () => void;
   onKaufHref?: ((href: string) => boolean) | undefined;

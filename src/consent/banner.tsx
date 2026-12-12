@@ -1,3 +1,5 @@
+import { shellTexte } from "../i18n/shell-texte";
+import type { KontoSprache } from "../hauptmenue/konto-stand";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../ui/button";
 import {
@@ -31,11 +33,15 @@ export function ConsentBanner({
   privacyHref = "/datenschutz",
   PrivacyLink,
   onPageHref,
+  sprache = "de",
 }: TrackingOptions & {
+  sprache?: KontoSprache | undefined;
   privacyHref?: string;
   PrivacyLink?: (props: { href: string; children: ReactNode }) => ReactNode;
   onPageHref?: string;
 }) {
+  const texte = shellTexte(sprache);
+  const [beforePrivacy, afterPrivacy] = texte.consentText.split("{privacy}");
   const [show, setShow] = useState(false);
   const first = useRef(true);
   const decided = useRef(false);
@@ -84,23 +90,22 @@ export function ConsentBanner({
     window.setTimeout(() => setShow(false), CONSENT_DISMISS_HOLD_MS);
   };
   const privacy = PrivacyLink ? (
-    <PrivacyLink href={privacyHref}>Datenschutz</PrivacyLink>
+    <PrivacyLink href={privacyHref}>{texte.privacy}</PrivacyLink>
   ) : (
     <a href={privacyHref} className="text-primary-text underline underline-offset-2">
-      Datenschutz
+      {texte.privacy}
     </a>
   );
   return (
     <div
       role="dialog"
-      aria-label="Einwilligung zur Nutzungsauswertung"
+      aria-label={texte.consentAria}
       className={CONSENT_BANNER_CLASS}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <div className="rounded-lg border border-border bg-card p-5 shadow-editorial">
         <p className="text-sm text-muted-foreground">
-          Ohne Einwilligung messen wir die Nutzung anonym und cookielos. Mit deiner Zustimmung setzen wir Statistik-Cookies
-          und können die Nutzung personalisieren. Mehr unter {privacy}.
+          {beforePrivacy}{privacy}{afterPrivacy}
         </p>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <Button
@@ -113,7 +118,7 @@ export function ConsentBanner({
               decide(false);
             }}
           >
-            Ablehnen
+            {texte.ablehnen}
           </Button>
           <Button
             type="button"
@@ -124,7 +129,7 @@ export function ConsentBanner({
               decide(true);
             }}
           >
-            Akzeptieren
+            {texte.akzeptieren}
           </Button>
         </div>
       </div>

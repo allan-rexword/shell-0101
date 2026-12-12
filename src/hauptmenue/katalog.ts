@@ -68,8 +68,8 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
   {
     id: "analyse",
     group: "vorbereiten",
-    aliases: ["gutachten", "xray", "x-ray", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
-    label: { de: "X-Ray Gutachten", en: "X-Ray review", fr: "Analyse X-Ray" },
+    aliases: ["gutachten", "xray", "x-ray", "xray_gutachten", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
+    label: { de: "Gutachten (X-Ray)", en: "Manuscript Assessment (X-Ray)", fr: "Expertise (X-Ray)" },
     claim: {
       de: "Potenzial und Zusammenhänge im Manuskript erkennen",
       en: "See potential and connections in the manuscript",
@@ -79,7 +79,7 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
   {
     id: "editor",
     group: "vorbereiten",
-    aliases: ["text-editor", "lektorat", "korrektur"],
+    aliases: ["text-editor", "lektorat", "korrektur", "feinschliff"],
     label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
@@ -112,7 +112,7 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
   {
     id: "cover",
     group: "selfpublishing",
-    aliases: ["umschlag", "umschlag-designer", "cover-designer"],
+    aliases: ["umschlag", "umschlag-designer", "cover-designer", "cover_designer"],
     label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture" },
     claim: {
       de: "Umschlag für Druck und E-Book gestalten",
@@ -139,7 +139,7 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
     claim: {
       de: "Dein eigenes Hörbuch produzieren",
       en: "Produce your own audiobook",
-      fr: "Produire votre propre livre audio",
+      fr: "Produis ton propre livre audio",
     },
   },
   {
@@ -271,6 +271,13 @@ export function menueAppGruppen(aktuelleApp: AppId, apps?: ShellApp[], sprache: 
   return sections;
 }
 
+/** Partner step ids may carry a product prefix (<produkt>_<schritt>); the part after the first "_" is tried last. */
+function schrittOhnePraefix(id: string | undefined | null): string | undefined {
+  const v = id?.trim() ?? "";
+  const i = v.indexOf("_");
+  return i > 0 && i < v.length - 1 ? v.slice(i + 1) : undefined;
+}
+
 export function katalogAppIdFuerSchritt(id: string | undefined | null, app?: string | null): AppId | undefined {
-  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id;
+  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id ?? katalogEintrag(schrittOhnePraefix(id))?.id;
 }

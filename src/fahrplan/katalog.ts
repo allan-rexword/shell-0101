@@ -9,6 +9,7 @@ import {
   katalogIndex,
 } from "../hauptmenue/katalog";
 import type { FahrplanDokument, FahrplanEtappe, FahrplanSchritt } from "./types";
+import { fahrplanEtappeName, fahrplanHinweis, fahrplanSchrittName } from "./texte";
 
 function schrittAppId(step: FahrplanSchritt): string | undefined {
   const app = typeof step.link?.app === "string" ? step.link.app : undefined;
@@ -32,13 +33,21 @@ function brandLabel(appId: string, apps: readonly ShellApp[] | undefined): strin
 function applySchritt(step: FahrplanSchritt, sprache: KontoSprache, apps?: readonly ShellApp[]): FahrplanSchritt {
   const appId = schrittAppId(step);
   const entry = appId ? katalogEintrag(appId) : undefined;
-  if (!entry) return step;
-  const hint = step.hint?.trim() ? step.hint : entry.claim[sprache];
+  const localHint = fahrplanHinweis(step, sprache);
+  if (!entry) {
+    const label = fahrplanSchrittName(step.id, sprache) ?? step.label;
+    const out: FahrplanSchritt = { ...step, label };
+    if (localHint) out.hint = localHint;
+    return out;
+  }
+  const hint = localHint ?? entry.claim[sprache];
   return { ...step, label: brandLabel(entry.id, apps) ?? entry.label[sprache], hint };
 }
 
 function applyEtappe(etappe: FahrplanEtappe, sprache: KontoSprache, apps?: readonly ShellApp[]): FahrplanEtappe {
-  const group = katalogGruppe(etappeGruppeId(etappe) ?? etappe.id);
+  const direct = katalogGruppe(etappe.id);
+  const group = direct ?? katalogGruppe(etappeGruppeId(etappe) ?? etappe.id);
+  const eigen = direct ? undefined : fahrplanEtappeName(etappe.id, sprache);
   const steps = etappe.steps
     .map((step) => applySchritt(step, sprache, apps))
     .slice()
@@ -49,12 +58,17 @@ function applyEtappe(etappe: FahrplanEtappe, sprache: KontoSprache, apps?: reado
     });
   return {
     ...etappe,
-    label: group?.label[sprache] ?? etappe.label,
+    label: eigen ?? group?.label[sprache] ?? etappe.label,
     steps,
   };
 }
 
+/** Partner etappen between «vorbereiten» (0) and the publishing groups (1+), in backend order. */
+const ETAPPE_RANG: Record<string, number> = { text_ueberarbeiten: 0.1, ziel_waehlen: 0.2 };
+
 function gruppeRang(etappe: FahrplanEtappe): number {
+  const fest = ETAPPE_RANG[etappe.id];
+  if (fest !== undefined) return fest;
   const id = etappeGruppeId(etappe);
   const idx = APP_KATALOG_GRUPPEN.findIndex((g) => g.id === id);
   return idx === -1 ? APP_KATALOG_GRUPPEN.length + 1 : idx;

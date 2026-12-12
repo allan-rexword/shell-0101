@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { shellTexte } from "../i18n/shell-texte";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Hauptmenue } from "./Hauptmenue";
 import { kaufNavClick, TarifTank } from "./KontoMenu";
@@ -68,7 +69,7 @@ test("guest Preise and signed-in Shop/Tarif mark checkout entries", () => {
   const menu = readFileSync(resolve(dir, "KontoMenu.tsx"), "utf8");
   expect(menu).toContain('data-kauf-tab="tarif"');
   expect(menu).toContain('data-kauf-tab="shop"');
-  expect(menu).toContain("Kontodaten");
+  expect(menu).toContain("texte.kontodaten");
   expect(menu).toContain("kaufNavClick");
 });
 
@@ -93,7 +94,8 @@ test("onPdfUpload appears as PDF-as-text next to the upload action", () => {
   expect(ohne).toContain('data-neues-manuskript="upload"');
   expect(ohne).not.toContain("PDF als Text extrahieren");
   const src = readFileSync(resolve(dir, "Hauptmenue.tsx"), "utf8");
-  expect(src).toContain("PDF als Text extrahieren");
+  expect(src).toContain("texte.pdfExtrahieren");
+  expect(shellTexte("de").pdfExtrahieren).toBe("PDF als Text extrahieren");
   expect(src).toContain("data-neues-manuskript=\"pdf\"");
   expect(src).toContain("neu.onPdfUpload");
 });

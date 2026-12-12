@@ -46,7 +46,7 @@ export type KontoTankView = {
 
 const LOCALE: Record<KontoSprache, string> = { de: "de-DE", en: "en-US", fr: "fr-FR" };
 
-const TEXT = {
+export const TEXT = {
   de: {
     tarifZeichen: "Tarif & Zeichen",
     keinTarif: "Kein aktiver Tarif",

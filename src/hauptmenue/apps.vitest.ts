@@ -26,7 +26,7 @@ describe("hauptmenue catalog", () => {
     expect(gruppen.some((s) => s.group === null)).toBe(false);
     const vorbereiten = gruppen.find((s) => s.group?.id === "vorbereiten");
     expect(vorbereiten?.apps.map((a) => a.id)).toEqual(["analyse", "editor", "organizer"]);
-    expect(vorbereiten?.apps.map((a) => a.label)).toEqual(["X-Ray Gutachten", "Textbuddy Editor", "Organizer"]);
+    expect(vorbereiten?.apps.map((a) => a.label)).toEqual(["Gutachten (X-Ray)", "Textbuddy Editor", "Organizer"]);
   });
 
   it("orders switcher apps by catalog groups", () => {
@@ -48,7 +48,7 @@ describe("hauptmenue catalog", () => {
       "extras",
     ]);
     const vorbereiten = menueAppGruppen("organizer", FIXTURE_APPS)[0];
-    expect(vorbereiten?.apps.map((a) => a.label)).toEqual(["X-Ray Gutachten", "Textbuddy Editor"]);
+    expect(vorbereiten?.apps.map((a) => a.label)).toEqual(["Gutachten (X-Ray)", "Textbuddy Editor"]);
     expect(menueApps("organizer", FIXTURE_APPS).find((a) => a.id === "editor")?.id).toBe("editor");
     expect(menueApps("organizer", FIXTURE_APPS, "en").find((a) => a.id === "editor")?.label).toBe("Textbuddy Editor");
     expect(menueApps("organizer", FIXTURE_APPS, "fr").find((a) => a.id === "editor")?.label).toBe("Éditeur Textbuddy");

@@ -91,7 +91,19 @@ export {
   type MenueAppGruppe,
 } from "./hauptmenue";
 
-export { FahrplanPanel, FAHRPLAN_TIMEOUT_MS, applyKatalogToFahrplan, fahrplanPfad, parseFahrplan, statusLabel } from "./fahrplan";
+export {
+  FahrplanPanel,
+  FAHRPLAN_TIMEOUT_MS,
+  applyKatalogToFahrplan,
+  fahrplanEtappeName,
+  fahrplanHinweis,
+  fahrplanPfad,
+  fahrplanSchrittName,
+  fahrplanZielName,
+  gutachtenZuKurzText,
+  parseFahrplan,
+  statusLabel,
+} from "./fahrplan";
 export type { FahrplanDokument, FahrplanEtappe, FahrplanFetch, FahrplanLink, FahrplanSchritt, FahrplanStatus } from "./fahrplan";
 
 export {

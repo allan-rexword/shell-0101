@@ -1,3 +1,4 @@
+import { shellTexte } from "../i18n/shell-texte";
 import type { MouseEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import {
@@ -127,12 +128,13 @@ export function KontoDropdown({
   onLogout: () => void;
   onKaufHref?: ((href: string) => boolean) | undefined;
 }) {
+  const texte = shellTexte(sprache);
   const kaufHref = shopHref || kontoHref;
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger data-nav-key="konto" className="inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary">
-        Mein Konto
+        {texte.meinKonto}
         <ChevronDown className="size-4 opacity-80" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56 rounded-md border border-ink-border bg-card p-1 text-ink shadow-lg">
@@ -143,13 +145,13 @@ export function KontoDropdown({
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem asChild className={itemCls}>
-          <a href={kontoHref} data-kauf-tab="tarif" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>Tarif & Zeichen</a>
+          <a href={kontoHref} data-kauf-tab="tarif" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>{texte.tarifZeichen}</a>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={itemCls}>
-          <a href={kontoHref}>Kontodaten</a>
+          <a href={kontoHref}>{texte.kontodaten}</a>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={itemCls}>
-          <a href={shopHref} data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, shopHref, onKaufHref)}>Shop</a>
+          <a href={shopHref} data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, shopHref, onKaufHref)}>{texte.shop}</a>
         </DropdownMenuItem>
         <DropdownMenuItem
           className={itemCls}
@@ -158,7 +160,7 @@ export function KontoDropdown({
             onLogout();
           }}
         >
-          Ausloggen
+          {texte.ausloggen}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

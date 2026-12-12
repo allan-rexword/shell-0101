@@ -3,7 +3,7 @@ import type { ShellApp, ShellConfig } from "../config";
 export const FIXTURE_APPS: ShellApp[] = [
   {
     id: "analyse",
-    label: "X-Ray Gutachten",
+    label: "Gutachten (X-Ray)",
     claim: "Potenzial und Zusammenhänge im Manuskript erkennen",
     href: "https://app.example/intern",
     icon: "analyse",

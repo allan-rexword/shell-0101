@@ -372,13 +372,15 @@ declare function SprachUmschalter({ sprache, onWahl }: {
     sprache?: KontoSprache | undefined;
     onWahl?: ((lang: KontoSprache) => void) | undefined;
 }): react.JSX.Element;
-declare function KontoDropdown({ kontoHref, shopHref, tarif, konto, status, sprache, onLogout, onKaufHref, }: {
+declare function KontoDropdown({ kontoHref, shopHref, tarif, konto, status, sprache, sprachwahl, onLogout, onKaufHref, }: {
     kontoHref: string;
     shopHref: string;
     tarif: Tarif | null;
     konto?: KontoStand | undefined;
     status: TankStatus;
     sprache?: KontoSprache | undefined;
+    /** SM-139: language switcher (DE/EN/FR) as an entry in the Mein Konto dropdown, on by default in every app; never in the header bar. */
+    sprachwahl?: boolean | undefined;
     onLogout: () => void;
     onKaufHref?: ((href: string) => boolean) | undefined;
 }): react.JSX.Element;
@@ -417,6 +419,8 @@ type HauptmenueProps = {
     konto?: KontoStand | undefined;
     tankStatus?: TankStatus;
     sprache?: KontoSprache | undefined;
+    /** SM-139: show DE|EN|FR in the account menu (default off; Organizer sets true). */
+    sprachwahl?: boolean | undefined;
     onLogout?: () => void;
     className?: string | undefined;
     includeBrand?: boolean | undefined;

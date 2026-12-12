@@ -1566,6 +1566,7 @@ function KontoDropdown({
   konto,
   status,
   sprache,
+  sprachwahl = true,
   onLogout,
   onKaufHref
 }) {
@@ -1583,7 +1584,7 @@ function KontoDropdown({
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: texte.tarifZeichen }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: texte.kontodaten }) }),
       /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: texte.shop }) }),
-      /* @__PURE__ */ jsx(SprachUmschalter, { sprache }),
+      sprachwahl ? /* @__PURE__ */ jsx(SprachUmschalter, { sprache }) : null,
       /* @__PURE__ */ jsx(
         DropdownMenuItem,
         {
@@ -1652,7 +1653,7 @@ function Hauptmenue(props = {}) {
         ]
       }
     ) : null,
-    /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMain, "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsx(
+    /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMain, "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsx("div", { "data-sh-own": "", style: { display: "contents" }, children: /* @__PURE__ */ jsx(
       NavEintraege,
       {
         aktuelleApp,
@@ -1674,11 +1675,12 @@ function Hauptmenue(props = {}) {
         konto,
         tankStatus,
         sprache,
+        sprachwahl: props.sprachwahl,
         onLogout,
         onKaufHref,
         apps
       }
-    ) }),
+    ) }) }),
     /* @__PURE__ */ jsxs(Sheet, { children: [
       /* @__PURE__ */ jsx(SheetTrigger, { className: "sh-nav-toggle", "aria-label": texte.menu, "data-nav-toggle": "", children: /* @__PURE__ */ jsx(Menu, { className: "size-5", "aria-hidden": "true" }) }),
       /* @__PURE__ */ jsx(SheetContent, { side: "right", closeLabel: texte.close, className: "flex flex-col gap-4 overflow-y-auto", children: /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMobile, className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(
@@ -1703,6 +1705,7 @@ function Hauptmenue(props = {}) {
           konto,
           tankStatus,
           sprache,
+          sprachwahl: props.sprachwahl,
           onLogout,
           onKaufHref,
           apps
@@ -1731,6 +1734,7 @@ function NavEintraege({
   konto,
   tankStatus,
   sprache,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
   apps
@@ -1772,6 +1776,7 @@ function NavEintraege({
             konto,
             status: tankStatus,
             sprache,
+            sprachwahl,
             onLogout,
             onKaufHref
           },

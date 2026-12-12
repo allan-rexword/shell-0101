@@ -51,6 +51,8 @@ export type HauptmenueProps = {
   konto?: KontoStand | undefined;
   tankStatus?: TankStatus;
   sprache?: KontoSprache | undefined;
+  /** SM-139: show DE|EN|FR in the account menu (default off; Organizer sets true). */
+  sprachwahl?: boolean | undefined;
   onLogout?: () => void;
   className?: string | undefined;
   includeBrand?: boolean | undefined;
@@ -117,6 +119,8 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
         </a>
       ) : null}
       <nav aria-label={texte.navMain} data-nav-desktop="" className="sh-nav-desktop">
+        {/* SM-139: only the shell renders header items; anything a host portals into this nav is hidden (shell-chrome.css). */}
+        <div data-sh-own="" style={{ display: "contents" }}>
         <NavEintraege
           aktuelleApp={aktuelleApp}
           auth={auth}
@@ -137,10 +141,12 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           konto={konto}
           tankStatus={tankStatus}
           sprache={sprache}
+          sprachwahl={props.sprachwahl}
           onLogout={onLogout}
           onKaufHref={onKaufHref}
           apps={apps}
         />
+        </div>
       </nav>
       <Sheet>
         <SheetTrigger className="sh-nav-toggle" aria-label={texte.menu} data-nav-toggle="">
@@ -168,6 +174,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
               konto={konto}
               tankStatus={tankStatus}
               sprache={sprache}
+              sprachwahl={props.sprachwahl}
               onLogout={onLogout}
               onKaufHref={onKaufHref}
               apps={apps}
@@ -199,10 +206,12 @@ function NavEintraege({
   konto,
   tankStatus,
   sprache,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
   apps,
 }: {
+  sprachwahl?: boolean | undefined;
   aktuelleApp: AppId;
   auth: HauptmenueAuth;
   kontext: AuftragKontext;
@@ -270,6 +279,7 @@ function NavEintraege({
             konto={konto}
             status={tankStatus}
             sprache={sprache}
+            sprachwahl={sprachwahl}
             onLogout={onLogout}
             onKaufHref={onKaufHref}
           />

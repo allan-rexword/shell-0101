@@ -1,3 +1,7 @@
+## 1.2.6-sm139.1
+
+- SM-139: Hauptmenü wieder genau Organizer | Neues Manuskript | App wechseln | Fahrplan | Mein Konto (wie vor SM-128, nur übersetzt). Sprachwahl DE/EN/FR nur noch als Eintrag im Mein-Konto-Dropdown (sgo_lang / /sprache), in allen Apps; nie in der Header-Leiste. Vom Host in die Header-Navigation portierte Elemente (z. B. Angebots-Link, Sprachschalter) werden ausgeblendet. Cookie sgo_lang und uiSprache unverändert.
+
 ## 1.2.6-sm138.1
 
 - SM-138: Sprachwahl DE | EN | FR im Konto-Menü (SprachUmschalter). Schreibt Cookie sgo_lang (Domain aus consent.cookieDomain(s), sonst host-only), Event "sgo-sprache", speichert eingeloggt die Kontosprache (POST endpoints.uiLocale, Standard /ui-locale).

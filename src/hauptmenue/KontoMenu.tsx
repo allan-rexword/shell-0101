@@ -151,6 +151,7 @@ export function KontoDropdown({
   konto,
   status,
   sprache,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
 }: {
@@ -160,6 +161,8 @@ export function KontoDropdown({
   konto?: KontoStand | undefined;
   status: TankStatus;
   sprache?: KontoSprache | undefined;
+  /** SM-139: language switcher (DE/EN/FR) as an entry in the Mein Konto dropdown, on by default in every app; never in the header bar. */
+  sprachwahl?: boolean | undefined;
   onLogout: () => void;
   onKaufHref?: ((href: string) => boolean) | undefined;
 }) {
@@ -188,7 +191,7 @@ export function KontoDropdown({
         <DropdownMenuItem asChild className={itemCls}>
           <a href={shopHref} data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, shopHref, onKaufHref)}>{texte.shop}</a>
         </DropdownMenuItem>
-        <SprachUmschalter sprache={sprache} />
+        {sprachwahl ? <SprachUmschalter sprache={sprache} /> : null}
         <DropdownMenuItem
           className={itemCls}
           onSelect={(e) => {

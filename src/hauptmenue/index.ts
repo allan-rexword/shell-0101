@@ -18,6 +18,7 @@ export { AppGlyph } from "./glyphs";
 export { Hauptmenue, type HauptmenueAuth, type HauptmenueProps, type NeuesManuskript } from "./Hauptmenue";
 export {
   KontoDropdown,
+  SprachUmschalter,
   TarifTank,
   TANK_FEHLER_HINT,
   TANK_KEIN_TARIF_HINT,

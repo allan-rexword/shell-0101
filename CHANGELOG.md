@@ -1,3 +1,7 @@
+## 1.2.6-sm150.1
+
+- SM-150: Kauf-Links (mitSgoReturn, kassenUrl) tragen sgo_lang=<uiSprache>, damit Warenkorb und Kasse in der App-Sprache öffnen (WordPress setzt daraus das Cookie sgo_lang).
+
 ## 1.2.6-sm139.1
 
 - SM-139: Hauptmenü wieder genau Organizer | Neues Manuskript | App wechseln | Fahrplan | Mein Konto (wie vor SM-128, nur übersetzt). Sprachwahl DE/EN/FR nur noch als Eintrag im Mein-Konto-Dropdown (sgo_lang / /sprache), in allen Apps; nie in der Header-Leiste. Vom Host in die Header-Navigation portierte Elemente (z. B. Angebots-Link, Sprachschalter) werden ausgeblendet. Cookie sgo_lang und uiSprache unverändert.

@@ -54,6 +54,7 @@ export {
   menueAppGruppen,
   appDeepLink,
   fahrplanZielHref,
+  homepageMitSprache,
   homepageUrl,
   openHomepage,
   organizerUploadUrl,

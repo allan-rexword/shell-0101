@@ -43,4 +43,4 @@ export {
   type Tarif,
   type TankStatus,
 } from "./KontoMenu";
-export { appDeepLink, fahrplanZielHref, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";
+export { appDeepLink, fahrplanZielHref, homepageMitSprache, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";

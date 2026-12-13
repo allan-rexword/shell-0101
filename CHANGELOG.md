@@ -13,6 +13,10 @@
 
 # Changelog
 
+## 1.2.6-sm150.2
+
+- SM-151: Logo-Link zur Website (homepageUrl, openHomepage) trägt sgo_lang=<uiSprache> wie die Kauf-Links; neu exportiert: homepageMitSprache(href).
+
 ## 1.2.6-sm128.4
 
 - Kaufdialog: Tarif «Gratis» heißt jetzt «Kostenlos» (Anzeige; id bleibt gratis, alte Servernamen werden weiter erkannt). Fallback für unbekannte Tarifnamen nutzt den ersten Tarif.

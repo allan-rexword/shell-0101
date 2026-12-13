@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import { shopStageHostname } from "../runtime";
 import type { KaufOption, KaufProdukt } from "./berechnung";
 import { rueckkehrUrl } from "./rueckkehr";
+import { uiSprache } from "../hauptmenue/konto-stand";
 
 function sichereRueckkehr(rueckkehr?: string): string | undefined {
   try {
@@ -11,15 +12,17 @@ function sichereRueckkehr(rueckkehr?: string): string | undefined {
   }
 }
 
-/** Hängt sgo_return nur an HTTPS-Ziele; ungültige Rückkehr-Adressen bleiben weg. */
+/** Hängt sgo_return nur an HTTPS-Ziele; ungültige Rückkehr-Adressen bleiben weg. SM-150: sgo_lang=<uiSprache> geht immer mit, damit Warenkorb/Kasse in der App-Sprache öffnen. */
 export function mitSgoReturn(href: string, rueckkehr?: string): string {
   const sicher = sichereRueckkehr(rueckkehr);
-  if (!sicher) return href;
   try {
     const dest = new URL(href);
     if (dest.protocol !== "https:" || dest.username || dest.password) return href;
-    dest.searchParams.set("sgo_return", sicher);
-    dest.searchParams.set("return", sicher);
+    if (sicher) {
+      dest.searchParams.set("sgo_return", sicher);
+      dest.searchParams.set("return", sicher);
+    }
+    dest.searchParams.set("sgo_lang", uiSprache());
     return dest.href;
   } catch {
     return href;
@@ -38,7 +41,7 @@ export function kassenUrl(option: KaufOption, shopOrigin: string, waehrung = "EU
   }).join(",");
   const sicher = sichereRueckkehr(rueckkehr);
   const encoded = sicher ? encodeURIComponent(sicher) : "";
-  return `${origin.origin}/kasse/?sgo_cart=${cart}&currency=${encodeURIComponent(waehrung)}${encoded ? `&sgo_return=${encoded}&return=${encoded}` : ""}`;
+  return `${origin.origin}/kasse/?sgo_cart=${cart}&currency=${encodeURIComponent(waehrung)}${encoded ? `&sgo_return=${encoded}&return=${encoded}` : ""}&sgo_lang=${uiSprache()}`;
 }
 
 /** Dezenter Deep-Link auf die zentrale Produktübersicht; keine zweite Preisquelle. */

@@ -93,7 +93,7 @@ test("Kaufen öffnet exakte gewählte Position in frischem Tab und schließt ohn
   await act(async () => [...card.querySelectorAll("button")].find((b) => b.textContent.includes("Jetzt kaufen")).click());
   expect(open).toHaveBeenCalledWith("about:blank", "_blank");
   expect(open.mock.calls[0]).toHaveLength(2);
-  expect(tab.location.href).toBe("https://shop-stage.example/kasse/?sgo_cart=8011:1&currency=EUR");
+  expect(tab.location.href).toBe("https://shop-stage.example/kasse/?sgo_cart=8011:1&currency=EUR&sgo_lang=de");
   expect(close).toHaveBeenCalledTimes(1);
 });
 test("Kaufen öffnet zuerst about:blank, setzt Location, schließt dann den Dialog", async () => {

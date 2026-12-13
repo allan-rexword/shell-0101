@@ -3089,12 +3089,14 @@ function sichereRueckkehr(rueckkehr) {
 }
 function mitSgoReturn(href, rueckkehr) {
   const sicher = sichereRueckkehr(rueckkehr);
-  if (!sicher) return href;
   try {
     const dest = new URL(href);
     if (dest.protocol !== "https:" || dest.username || dest.password) return href;
-    dest.searchParams.set("sgo_return", sicher);
-    dest.searchParams.set("return", sicher);
+    if (sicher) {
+      dest.searchParams.set("sgo_return", sicher);
+      dest.searchParams.set("return", sicher);
+    }
+    dest.searchParams.set("sgo_lang", uiSprache());
     return dest.href;
   } catch {
     return href;
@@ -3111,7 +3113,7 @@ function kassenUrl(option2, shopOrigin, waehrung = "EUR", rueckkehr) {
   }).join(",");
   const sicher = sichereRueckkehr(rueckkehr);
   const encoded = sicher ? encodeURIComponent(sicher) : "";
-  return `${origin.origin}/kasse/?sgo_cart=${cart}&currency=${encodeURIComponent(waehrung)}${encoded ? `&sgo_return=${encoded}&return=${encoded}` : ""}`;
+  return `${origin.origin}/kasse/?sgo_cart=${cart}&currency=${encodeURIComponent(waehrung)}${encoded ? `&sgo_return=${encoded}&return=${encoded}` : ""}&sgo_lang=${uiSprache()}`;
 }
 function produktDetailsUrl(produkt, preiseUrl) {
   return `${preiseUrl}#${produkt.key}`;

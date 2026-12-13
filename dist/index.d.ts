@@ -610,7 +610,7 @@ type KaufDialogProps = {
 /** Reine Dialog-UI; Optimierung, Document-Flat-Eingaben und Kassen-URLs liegen in separaten Modulen. */
 declare function KaufDialog({ bedarf, geschaetzt, verfuegbar, aktion, waehrung, aktuellerTarif, docFlat, documentFlatProduktId, documentFlatAktiv, documentFlatGuthaben, documentFlatLoading, documentFlatError, onRetryDocumentFlat, onActivateDocumentFlat, shopOrigin, preiseUrl, onClose, returnFocus, onRefresh, availableIncludesDocumentFlat, missingChars, onPurchaseStarted, rueckkehr, verbuchungPending, }: KaufDialogProps): react.JSX.Element | null;
 
-/** Hängt sgo_return nur an HTTPS-Ziele; ungültige Rückkehr-Adressen bleiben weg. */
+/** Hängt sgo_return nur an HTTPS-Ziele; ungültige Rückkehr-Adressen bleiben weg. SM-150: sgo_lang=<uiSprache> geht immer mit, damit Warenkorb/Kasse in der App-Sprache öffnen. */
 declare function mitSgoReturn(href: string, rueckkehr?: string): string;
 /** Direkter Woo-Kassenhandoff: sgo_cart verlangt serverseitigen Warenkorbersatz; Shopausführung nicht garantiert. */
 declare function kassenUrl(option: KaufOption, shopOrigin: string, waehrung?: string, rueckkehr?: string): string;

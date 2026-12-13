@@ -221,8 +221,8 @@ function skipHosts() {
 // src/i18n/sprachwahl.ts
 var SPRACH_COOKIE = "sgo_lang";
 var SPRACH_EVENT = "sgo-sprache";
-var SPRACH_OPTIONEN = ["de", "en", "fr"];
-var LOCALE = { de: "de_DE", en: "en_GB", fr: "fr_FR" };
+var SPRACH_OPTIONEN = ["de", "en", "fr", "es", "it", "nl", "pt"];
+var LOCALE = { de: "de_DE", en: "en_GB", fr: "fr_FR", es: "es_ES", it: "it_IT", nl: "nl_NL", pt: "pt_PT" };
 function alsSprache(v) {
   if (typeof v !== "string") return null;
   const b = v.trim().toLowerCase().split(/[-_]/)[0] ?? "";
@@ -313,7 +313,7 @@ async function waehleSprache(lang, opts = {}) {
 }
 
 // src/hauptmenue/konto-stand.ts
-var LOCALE2 = { de: "de-DE", en: "en-US", fr: "fr-FR" };
+var LOCALE2 = { de: "de-DE", en: "en-US", fr: "fr-FR", es: "es-ES", it: "it-IT", nl: "nl-NL", pt: "pt-PT" };
 var TEXT = {
   de: {
     tarifZeichen: "Tarif & Zeichen",
@@ -368,6 +368,78 @@ var TEXT = {
     flatrate: "Forfait",
     guthabenNav: "Solde",
     guthabenStand: (n) => `${n} caract\xE8res`
+  },
+  es: {
+    tarifZeichen: "Plan y caracteres",
+    keinTarif: "Ning\xFAn plan activo",
+    verfuegbar: (n) => `${n} caracteres disponibles`,
+    paket: (n) => `${n} caracteres de paquete (no caducan nunca)`,
+    monat: (a, b) => `Correcci\xF3n b\xE1sica: ${a} de ${b} caracteres gratuitos este mes`,
+    nichtVerfuegbar: "Saldo de caracteres no disponible",
+    kaufen: "Comprar caracteres",
+    ausgeschoepft: "Cuota agotada",
+    uebrig: (a, b) => `${a} de ${b} caracteres restantes`,
+    bonus: (n) => ` (incl. ${n} caracteres bonus)`,
+    erneuert: (d) => `, se renueva el ${d}`,
+    balkenStand: (p) => `Saldo de caracteres ${p} por ciento`,
+    balkenMonat: (p) => `Cuota mensual ${p} por ciento`,
+    flatrate: "Tarifa plana",
+    guthabenNav: "Saldo",
+    guthabenStand: (n) => `${n} caracteres`
+  },
+  it: {
+    tarifZeichen: "Piano e caratteri",
+    keinTarif: "Nessun piano attivo",
+    verfuegbar: (n) => `${n} caratteri disponibili`,
+    paket: (n) => `${n} caratteri pacchetto (non scadono mai)`,
+    monat: (a, b) => `Correzione di base: ${a} su ${b} caratteri gratuiti questo mese`,
+    nichtVerfuegbar: "Saldo caratteri non disponibile",
+    kaufen: "Acquista caratteri",
+    ausgeschoepft: "Quota esaurita",
+    uebrig: (a, b) => `${a} su ${b} caratteri rimanenti`,
+    bonus: (n) => ` (incl. ${n} caratteri bonus)`,
+    erneuert: (d) => `, si rinnova il ${d}`,
+    balkenStand: (p) => `Saldo caratteri ${p} per cento`,
+    balkenMonat: (p) => `Quota mensile ${p} per cento`,
+    flatrate: "Tariffa flat",
+    guthabenNav: "Saldo",
+    guthabenStand: (n) => `${n} caratteri`
+  },
+  nl: {
+    tarifZeichen: "Abonnement en tekens",
+    keinTarif: "Geen actief abonnement",
+    verfuegbar: (n) => `${n} tekens beschikbaar`,
+    paket: (n) => `${n} pakkettekens (vervallen nooit)`,
+    monat: (a, b) => `Basiscorrectie: ${a} van ${b} tekens kosteloos deze maand`,
+    nichtVerfuegbar: "Tekensaldo niet beschikbaar",
+    kaufen: "Tekens kopen",
+    ausgeschoepft: "Quota verbruikt",
+    uebrig: (a, b) => `${a} van ${b} tekens over`,
+    bonus: (n) => ` (incl. ${n} bonustekens)`,
+    erneuert: (d) => `, wordt vernieuwd op ${d}`,
+    balkenStand: (p) => `Tekensaldo ${p} procent`,
+    balkenMonat: (p) => `Maandbudget ${p} procent`,
+    flatrate: "Vast tarief",
+    guthabenNav: "Saldo",
+    guthabenStand: (n) => `${n} tekens`
+  },
+  pt: {
+    tarifZeichen: "Plano e caracteres",
+    keinTarif: "Nenhum plano ativo",
+    verfuegbar: (n) => `${n} caracteres dispon\xEDveis`,
+    paket: (n) => `${n} caracteres de pacote (nunca expiram)`,
+    monat: (a, b) => `Corre\xE7\xE3o b\xE1sica: ${a} de ${b} caracteres gratuitos este m\xEAs`,
+    nichtVerfuegbar: "Saldo de caracteres n\xE3o dispon\xEDvel",
+    kaufen: "Comprar caracteres",
+    ausgeschoepft: "Quota esgotada",
+    uebrig: (a, b) => `${a} de ${b} caracteres restantes`,
+    bonus: (n) => ` (incl. ${n} caracteres de b\xF3nus)`,
+    erneuert: (d) => `, renova-se em ${d}`,
+    balkenStand: (p) => `Saldo de caracteres ${p} por cento`,
+    balkenMonat: (p) => `Quota mensal ${p} por cento`,
+    flatrate: "Tarifa plana",
+    guthabenNav: "Saldo",
+    guthabenStand: (n) => `${n} caracteres`
   }
 };
 var TANK_LEER_HINT = "Tarif und Zeichenstand sind noch nicht verf\xFCgbar.";
@@ -376,7 +448,11 @@ var TANK_FEHLER_HINT = "Tarif konnte nicht geladen werden.";
 var HINT = {
   de: { leer: TANK_LEER_HINT, fehler: TANK_FEHLER_HINT },
   en: { leer: "Plan and character balance are not available yet.", fehler: "The plan could not be loaded." },
-  fr: { leer: "Le tarif et le solde de caract\xE8res ne sont pas encore disponibles.", fehler: "Impossible de charger le tarif." }
+  fr: { leer: "Le tarif et le solde de caract\xE8res ne sont pas encore disponibles.", fehler: "Impossible de charger le tarif." },
+  es: { leer: "El plan y el saldo de caracteres a\xFAn no est\xE1n disponibles.", fehler: "No se pudo cargar el plan." },
+  it: { leer: "Il piano e il saldo caratteri non sono ancora disponibili.", fehler: "Impossibile caricare il piano." },
+  nl: { leer: "Abonnement en tekensaldo zijn nog niet beschikbaar.", fehler: "Het abonnement kon niet worden geladen." },
+  pt: { leer: "O plano e o saldo de caracteres ainda n\xE3o est\xE3o dispon\xEDveis.", fehler: "N\xE3o foi poss\xEDvel carregar o plano." }
 };
 var TARIF_QUELLEN = ["tarif", "plan", "kontingent"];
 function fmtZeichen(n, sprache = "de") {
@@ -395,7 +471,7 @@ function datum(iso, sprache) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(LOCALE2[sprache]);
 }
 function validSprache(v) {
-  return /^(de|en|fr)$/i.test(v);
+  return /^(de|en|fr|es|it|nl|pt)$/i.test(v);
 }
 function uiSprache(storageKey = keys().lang, konto) {
   if (typeof window === "undefined") return "de";
@@ -686,7 +762,11 @@ var APP_KATALOG_GRUPPEN = [
     label: {
       de: "Vorbereiten und verbessern",
       en: "Prepare and improve",
-      fr: "Pr\xE9parer et am\xE9liorer"
+      fr: "Pr\xE9parer et am\xE9liorer",
+      es: "Preparar y mejorar",
+      it: "Preparare e migliorare",
+      nl: "Voorbereiden en verbeteren",
+      pt: "Preparar e melhorar"
     }
   },
   {
@@ -695,7 +775,11 @@ var APP_KATALOG_GRUPPEN = [
     label: {
       de: "Self-Publishing",
       en: "Self-publishing",
-      fr: "Auto\xE9dition"
+      fr: "Auto\xE9dition",
+      es: "Autoedici\xF3n",
+      it: "Self-publishing",
+      nl: "Selfpublishing",
+      pt: "Autopublica\xE7\xE3o"
     }
   },
   {
@@ -704,7 +788,11 @@ var APP_KATALOG_GRUPPEN = [
     label: {
       de: "Verlag suchen",
       en: "Find a publisher",
-      fr: "Trouver un \xE9diteur"
+      fr: "Trouver un \xE9diteur",
+      es: "Buscar una editorial",
+      it: "Cercare un editore",
+      nl: "Uitgeverij zoeken",
+      pt: "Procurar uma editora"
     }
   },
   {
@@ -713,7 +801,11 @@ var APP_KATALOG_GRUPPEN = [
     label: {
       de: "Extras",
       en: "Extras",
-      fr: "Extras"
+      fr: "Extras",
+      es: "Extras",
+      it: "Extra",
+      nl: "Extra's",
+      pt: "Extras"
     }
   }
 ];
@@ -722,110 +814,150 @@ var APP_KATALOG = [
     id: "analyse",
     group: "vorbereiten",
     aliases: ["gutachten", "xray", "x-ray", "xray_gutachten", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
-    label: { de: "Gutachten (X-Ray)", en: "Manuscript Assessment (X-Ray)", fr: "Expertise (X-Ray)" },
+    label: { de: "Gutachten (X-Ray)", en: "Manuscript Assessment (X-Ray)", fr: "Expertise (X-Ray)", es: "Informe de manuscrito (X-Ray)", it: "Perizia (X-Ray)", nl: "Manuscriptbeoordeling (X-Ray)", pt: "Avalia\xE7\xE3o de manuscrito (X-Ray)" },
     claim: {
       de: "Potenzial und Zusammenh\xE4nge im Manuskript erkennen",
       en: "See potential and connections in the manuscript",
-      fr: "Rep\xE9rer le potentiel et les liens dans le manuscrit"
+      fr: "Rep\xE9rer le potentiel et les liens dans le manuscrit",
+      es: "Reconocer el potencial y las conexiones en el manuscrito",
+      it: "Riconoscere il potenziale e i collegamenti nel manoscritto",
+      nl: "Potentieel en verbanden in het manuscript herkennen",
+      pt: "Reconhecer o potencial e as rela\xE7\xF5es no manuscrito"
     }
   },
   {
     id: "editor",
     group: "vorbereiten",
     aliases: ["text-editor", "lektorat", "korrektur", "feinschliff"],
-    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "\xC9diteur Textbuddy" },
+    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "\xC9diteur Textbuddy", es: "Textbuddy Editor", it: "Textbuddy Editor", nl: "Textbuddy Editor", pt: "Textbuddy Editor" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
       en: "Read, edit, and improve the text automatically",
-      fr: "Lire, modifier et am\xE9liorer le texte automatiquement"
+      fr: "Lire, modifier et am\xE9liorer le texte automatiquement",
+      es: "Leer, editar y mejorar el texto autom\xE1ticamente",
+      it: "Leggere, modificare e migliorare il testo automaticamente",
+      nl: "Tekst lezen, bewerken en automatisch verbeteren",
+      pt: "Ler, editar e melhorar o texto automaticamente"
     }
   },
   {
     id: "organizer",
     group: "vorbereiten",
     aliases: ["story-studio"],
-    label: { de: "Organizer", en: "Organizer", fr: "Organizer" },
+    label: { de: "Organizer", en: "Organizer", fr: "Organizer", es: "Organizer", it: "Organizer", nl: "Organizer", pt: "Organizer" },
     claim: {
       de: "Alle Manuskripte und der \xDCberblick",
       en: "All manuscripts and your overview",
-      fr: "Tous les manuscrits et la vue d\u2019ensemble"
+      fr: "Tous les manuscrits et la vue d\u2019ensemble",
+      es: "Todos los manuscritos y tu visi\xF3n general",
+      it: "Tutti i manoscritti e la tua visione d\u2019insieme",
+      nl: "Alle manuscripten en je overzicht",
+      pt: "Todos os manuscritos e a tua vis\xE3o geral"
     }
   },
   {
     id: "layout",
     group: "selfpublishing",
     aliases: ["buchsatz", "satz", "typesetting"],
-    label: { de: "Buchsatz", en: "Typesetting", fr: "Mise en pages" },
+    label: { de: "Buchsatz", en: "Typesetting", fr: "Mise en pages", es: "Maquetaci\xF3n", it: "Impaginazione", nl: "Boekopmaak", pt: "Pagina\xE7\xE3o" },
     claim: {
       de: "Druckfertiges PDF und E-Book erzeugen",
       en: "Create a print-ready PDF and ebook",
-      fr: "Produire le PDF pr\xEAt \xE0 imprimer et l\u2019ebook"
+      fr: "Produire le PDF pr\xEAt \xE0 imprimer et l\u2019ebook",
+      es: "Crear un PDF listo para imprimir y un ebook",
+      it: "Creare PDF pronto per la stampa ed ebook",
+      nl: "Drukklare pdf en e-book maken",
+      pt: "Criar PDF pronto a imprimir e ebook"
     }
   },
   {
     id: "cover",
     group: "selfpublishing",
     aliases: ["umschlag", "umschlag-designer", "cover-designer", "cover_designer"],
-    label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture" },
+    label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture", es: "Dise\xF1ador de cubiertas", it: "Designer di copertine", nl: "Omslagontwerper", pt: "Designer de capas" },
     claim: {
       de: "Umschlag f\xFCr Druck und E-Book gestalten",
       en: "Design the cover for print and ebook",
-      fr: "Concevoir la couverture pour l\u2019imprim\xE9 et l\u2019ebook"
+      fr: "Concevoir la couverture pour l\u2019imprim\xE9 et l\u2019ebook",
+      es: "Dise\xF1ar la cubierta para impresi\xF3n y ebook",
+      it: "Progettare la copertina per stampa ed ebook",
+      nl: "Omslag voor druk en e-book ontwerpen",
+      pt: "Conceber a capa para impress\xE3o e ebook"
     }
   },
   {
     id: "mockups",
     group: "selfpublishing",
     aliases: ["mockup", "3d-mockup", "3d-mockups"],
-    label: { de: "3D-Mockups", en: "3D mockups", fr: "Mockups 3D" },
+    label: { de: "3D-Mockups", en: "3D mockups", fr: "Mockups 3D", es: "Mockups 3D", it: "Mockup 3D", nl: "3D-mock-ups", pt: "Mockups 3D" },
     claim: {
       de: "3D-Ansichten des Buchs generieren",
       en: "Generate 3D views of the book",
-      fr: "G\xE9n\xE9rer des vues 3D du livre"
+      fr: "G\xE9n\xE9rer des vues 3D du livre",
+      es: "Generar vistas 3D del libro",
+      it: "Generare viste 3D del libro",
+      nl: "3D-weergaven van het boek genereren",
+      pt: "Gerar vistas 3D do livro"
     }
   },
   {
     id: "audio",
     group: "selfpublishing",
     aliases: ["hoerbuch", "h\xF6rbuch", "audiobook"],
-    label: { de: "H\xF6rbuch", en: "Audiobook", fr: "Livre audio" },
+    label: { de: "H\xF6rbuch", en: "Audiobook", fr: "Livre audio", es: "Audiolibro", it: "Audiolibro", nl: "Luisterboek", pt: "Audiolivro" },
     claim: {
       de: "Dein eigenes H\xF6rbuch produzieren",
       en: "Produce your own audiobook",
-      fr: "Produis ton propre livre audio"
+      fr: "Produis ton propre livre audio",
+      es: "Produce tu propio audiolibro",
+      it: "Produci il tuo audiolibro",
+      nl: "Produceer je eigen luisterboek",
+      pt: "Produz o teu pr\xF3prio audiolivro"
     }
   },
   {
     id: "selfpublishing",
     group: "selfpublishing",
     aliases: ["veroeffentlichung", "ver\xF6ffentlichung", "pod", "selbst-veroeffentlichen", "self-publishing"],
-    label: { de: "Ver\xF6ffentlichung", en: "Publishing", fr: "Publication" },
+    label: { de: "Ver\xF6ffentlichung", en: "Publishing", fr: "Publication", es: "Publicaci\xF3n", it: "Pubblicazione", nl: "Publicatie", pt: "Publica\xE7\xE3o" },
     claim: {
       de: "In Buchhandlungen und Online-Shops",
       en: "In bookstores and online shops",
-      fr: "En librairie et dans les boutiques en ligne"
+      fr: "En librairie et dans les boutiques en ligne",
+      es: "En librer\xEDas y tiendas online",
+      it: "Nelle librerie e nei negozi online",
+      nl: "In boekhandels en online winkels",
+      pt: "Em livrarias e lojas online"
     }
   },
   {
     id: "expose",
     group: "verlag",
     aliases: ["expos\xE9", "verlag", "verlagssuche", "einreichung"],
-    label: { de: "Expos\xE9 & Verlag", en: "Proposal & publishers", fr: "Synopsis et \xE9diteurs" },
+    label: { de: "Expos\xE9 & Verlag", en: "Proposal & publishers", fr: "Synopsis et \xE9diteurs", es: "Propuesta y editoriales", it: "Proposta ed editori", nl: "Voorstel & uitgevers", pt: "Proposta e editoras" },
     claim: {
       de: "Verlagssuche und Einreichungspaket vorbereiten",
       en: "Prepare the publisher search and submission pack",
-      fr: "Pr\xE9parer la recherche d\u2019\xE9diteur et le dossier de soumission"
+      fr: "Pr\xE9parer la recherche d\u2019\xE9diteur et le dossier de soumission",
+      es: "Preparar la b\xFAsqueda de editorial y el paquete de env\xEDo",
+      it: "Preparare la ricerca dell\u2019editore e il pacchetto di presentazione",
+      nl: "Zoektocht naar een uitgever en inzendpakket voorbereiden",
+      pt: "Preparar a procura de editora e o dossier de submiss\xE3o"
     }
   },
   {
     id: "metadaten",
     group: "extras",
     aliases: ["buchdaten", "metadata", "meta"],
-    label: { de: "Metadaten", en: "Metadata", fr: "M\xE9tadonn\xE9es" },
+    label: { de: "Metadaten", en: "Metadata", fr: "M\xE9tadonn\xE9es", es: "Metadatos", it: "Metadati", nl: "Metadata", pt: "Metadados" },
     claim: {
       de: "Buchdaten und Ausgaben erfassen",
       en: "Capture book data and editions",
-      fr: "Saisir les donn\xE9es du livre et les \xE9ditions"
+      fr: "Saisir les donn\xE9es du livre et les \xE9ditions",
+      es: "Registrar los datos del libro y las ediciones",
+      it: "Registrare i dati del libro e le edizioni",
+      nl: "Boekgegevens en edities vastleggen",
+      pt: "Registar os dados do livro e as edi\xE7\xF5es"
     }
   }
 ];
@@ -1234,6 +1366,162 @@ var SHELL_TEXTE = {
     "nichtLesbar": "La feuille de route n'a pas pu \xEAtre lue.",
     "nichtErreichbar": "La feuille de route est momentan\xE9ment inaccessible.",
     "etappe": "\xC9tape"
+  },
+  "es": {
+    "homeAria": "{brand} {wordmark} \u2013 a la p\xE1gina de inicio",
+    "menu": "Men\xFA",
+    "navMain": "Navegaci\xF3n principal",
+    "navMobile": "Navegaci\xF3n m\xF3vil",
+    "fahrplan": "Hoja de ruta",
+    "preise": "Precios",
+    "anmelden": "Iniciar sesi\xF3n",
+    "registrieren": "Registrarse",
+    "neuesManuskript": "Nuevo manuscrito",
+    "meinKonto": "Mi cuenta",
+    "kontodaten": "Datos de la cuenta",
+    "shop": "Tienda",
+    "ausloggen": "Cerrar sesi\xF3n",
+    "sprache": "Idioma",
+    "consentAria": "Consentimiento para el an\xE1lisis de uso",
+    "consentText": "Sin tu consentimiento, medimos el uso de forma an\xF3nima y sin cookies. Con tu consentimiento, utilizamos cookies estad\xEDsticas y podemos personalizar el uso. M\xE1s informaci\xF3n: {privacy}.",
+    "privacy": "Pol\xEDtica de privacidad",
+    "ablehnen": "Rechazar",
+    "akzeptieren": "Aceptar",
+    "appWechseln": "Cambiar de app",
+    "pdfExtrahieren": "Extraer PDF como texto",
+    "dateiHochladen": "Subir archivo",
+    "close": "Cerrar",
+    "fahrplanTitel": "Hoja de ruta",
+    "fahrplanLeer": "Abre un manuscrito para ver la hoja de ruta.",
+    "auftragNr": "Pedido {id}",
+    "imOrganizer": "Abrir en Organizer",
+    "ziel": "Objetivo:",
+    "naechsterSchritt": "Siguiente paso:",
+    "aktuell": "actual",
+    "keinAuftrag": "No hay ning\xFAn pedido abierto.",
+    "braehtLaenger": "La hoja de ruta est\xE1 tardando m\xE1s de lo habitual.",
+    "erneutLaden": "Volver a cargar",
+    "wirdGeladen": "Cargando hoja de ruta \u2026",
+    "nichtLesbar": "No se pudo leer la hoja de ruta.",
+    "nichtErreichbar": "La hoja de ruta no est\xE1 disponible en este momento.",
+    "etappe": "Etapa"
+  },
+  "it": {
+    "homeAria": "{brand} {wordmark} \u2013 alla pagina iniziale",
+    "menu": "Menu",
+    "navMain": "Navigazione principale",
+    "navMobile": "Navigazione mobile",
+    "fahrplan": "Tabella di marcia",
+    "preise": "Prezzi",
+    "anmelden": "Accedi",
+    "registrieren": "Registrati",
+    "neuesManuskript": "Nuovo manoscritto",
+    "meinKonto": "Il mio account",
+    "kontodaten": "Dati dell'account",
+    "shop": "Negozio",
+    "ausloggen": "Disconnettiti",
+    "sprache": "Lingua",
+    "consentAria": "Consenso all'analisi dell'utilizzo",
+    "consentText": "Senza il tuo consenso, misuriamo l'utilizzo in modo anonimo e senza cookie. Con il tuo consenso, impostiamo cookie statistici e possiamo personalizzare l'utilizzo. Maggiori informazioni: {privacy}.",
+    "privacy": "Informativa sulla privacy",
+    "ablehnen": "Rifiuta",
+    "akzeptieren": "Accetta",
+    "appWechseln": "Cambia app",
+    "pdfExtrahieren": "Estrai PDF come testo",
+    "dateiHochladen": "Carica file",
+    "close": "Chiudi",
+    "fahrplanTitel": "Tabella di marcia",
+    "fahrplanLeer": "Apri un manoscritto per vedere la tabella di marcia.",
+    "auftragNr": "Ordine {id}",
+    "imOrganizer": "Apri in Organizer",
+    "ziel": "Obiettivo:",
+    "naechsterSchritt": "Passo successivo:",
+    "aktuell": "attuale",
+    "keinAuftrag": "Nessun ordine aperto.",
+    "braehtLaenger": "La tabella di marcia sta richiedendo pi\xF9 tempo del previsto.",
+    "erneutLaden": "Ricarica",
+    "wirdGeladen": "Caricamento tabella di marcia \u2026",
+    "nichtLesbar": "Impossibile leggere la tabella di marcia.",
+    "nichtErreichbar": "La tabella di marcia non \xE8 al momento disponibile.",
+    "etappe": "Tappa"
+  },
+  "nl": {
+    "homeAria": "{brand} {wordmark} \u2013 naar de startpagina",
+    "menu": "Menu",
+    "navMain": "Hoofdnavigatie",
+    "navMobile": "Mobiele navigatie",
+    "fahrplan": "Stappenplan",
+    "preise": "Prijzen",
+    "anmelden": "Inloggen",
+    "registrieren": "Registreren",
+    "neuesManuskript": "Nieuw manuscript",
+    "meinKonto": "Mijn account",
+    "kontodaten": "Accountgegevens",
+    "shop": "Shop",
+    "ausloggen": "Uitloggen",
+    "sprache": "Taal",
+    "consentAria": "Toestemming voor gebruiksstatistieken",
+    "consentText": "Zonder je toestemming meten we het gebruik anoniem en zonder cookies. Met je toestemming plaatsen we statistische cookies en kunnen we het gebruik personaliseren. Meer informatie: {privacy}.",
+    "privacy": "Privacybeleid",
+    "ablehnen": "Weigeren",
+    "akzeptieren": "Accepteren",
+    "appWechseln": "App wisselen",
+    "pdfExtrahieren": "Pdf als tekst extraheren",
+    "dateiHochladen": "Bestand uploaden",
+    "close": "Sluiten",
+    "fahrplanTitel": "Stappenplan",
+    "fahrplanLeer": "Open een manuscript om het stappenplan te zien.",
+    "auftragNr": "Opdracht {id}",
+    "imOrganizer": "Openen in Organizer",
+    "ziel": "Doel:",
+    "naechsterSchritt": "Volgende stap:",
+    "aktuell": "actueel",
+    "keinAuftrag": "Geen opdracht geopend.",
+    "braehtLaenger": "Het stappenplan heeft wat meer tijd nodig.",
+    "erneutLaden": "Opnieuw laden",
+    "wirdGeladen": "Stappenplan wordt geladen \u2026",
+    "nichtLesbar": "Het stappenplan kon niet worden gelezen.",
+    "nichtErreichbar": "Het stappenplan is momenteel niet bereikbaar.",
+    "etappe": "Etappe"
+  },
+  "pt": {
+    "homeAria": "{brand} {wordmark} \u2013 para a p\xE1gina inicial",
+    "menu": "Menu",
+    "navMain": "Navega\xE7\xE3o principal",
+    "navMobile": "Navega\xE7\xE3o m\xF3vel",
+    "fahrplan": "Roteiro",
+    "preise": "Pre\xE7os",
+    "anmelden": "Iniciar sess\xE3o",
+    "registrieren": "Registar",
+    "neuesManuskript": "Novo manuscrito",
+    "meinKonto": "A minha conta",
+    "kontodaten": "Dados da conta",
+    "shop": "Loja",
+    "ausloggen": "Terminar sess\xE3o",
+    "sprache": "Idioma",
+    "consentAria": "Consentimento para an\xE1lise de utiliza\xE7\xE3o",
+    "consentText": "Sem o teu consentimento, medimos a utiliza\xE7\xE3o de forma an\xF3nima e sem cookies. Com o teu consentimento, utilizamos cookies estat\xEDsticos e podemos personalizar a utiliza\xE7\xE3o. Mais informa\xE7\xF5es: {privacy}.",
+    "privacy": "Pol\xEDtica de privacidade",
+    "ablehnen": "Recusar",
+    "akzeptieren": "Aceitar",
+    "appWechseln": "Mudar de app",
+    "pdfExtrahieren": "Extrair PDF como texto",
+    "dateiHochladen": "Carregar ficheiro",
+    "close": "Fechar",
+    "fahrplanTitel": "Roteiro",
+    "fahrplanLeer": "Abre um manuscrito para veres o roteiro.",
+    "auftragNr": "Pedido {id}",
+    "imOrganizer": "Abrir no Organizer",
+    "ziel": "Objetivo:",
+    "naechsterSchritt": "Passo seguinte:",
+    "aktuell": "atual",
+    "keinAuftrag": "Nenhum pedido aberto.",
+    "braehtLaenger": "O roteiro est\xE1 a demorar mais do que o habitual.",
+    "erneutLaden": "Recarregar",
+    "wirdGeladen": "A carregar o roteiro \u2026",
+    "nichtLesbar": "N\xE3o foi poss\xEDvel ler o roteiro.",
+    "nichtErreichbar": "O roteiro est\xE1 atualmente indispon\xEDvel.",
+    "etappe": "Etapa"
   }
 };
 function shellTexte(sprache = "de") {
@@ -1539,7 +1827,7 @@ function SprachUmschalter({ sprache = "de", onWahl }) {
       speichern: cfg && shell?.auth === "user" ? (locale) => cfg.api(cfg.endpoints.uiLocale, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale }) }) : void 0
     });
   };
-  return /* @__PURE__ */ jsxs("div", { role: "group", "aria-label": texte.sprache, "data-testid": "sprach-umschalter", className: "flex items-center gap-1 border-t border-border px-3 py-2", children: [
+  return /* @__PURE__ */ jsxs("div", { role: "group", "aria-label": texte.sprache, "data-testid": "sprach-umschalter", className: "flex flex-wrap items-center gap-1 border-t border-border px-3 py-2", children: [
     /* @__PURE__ */ jsx("span", { className: "mr-1 text-xs text-muted-foreground", children: texte.sprache }),
     SPRACH_OPTIONEN.map((lang) => /* @__PURE__ */ jsx(
       "button",
@@ -1839,41 +2127,49 @@ function fahrplanPfad(orderId) {
 
 // src/fahrplan/texte.ts
 var FAHRPLAN_SCHRITT_TEXTE = {
-  befunde: { de: "Befunde verbessern", en: "Fix findings", fr: "Am\xE9liorer les observations" },
-  stil_lektorat: { de: "Stil-Lektorat", en: "Style editing", fr: "R\xE9vision de style" },
-  stilverbesserung: { de: "Punktuelle Stilverbesserung", en: "Targeted style improvement", fr: "Am\xE9lioration ponctuelle du style" },
-  korrektorat: { de: "Finales Korrektorat", en: "Final proofreading", fr: "Correction finale" },
-  ziel_waehlen: { de: "Verlag oder Selbstverlag", en: "Publisher or self-publishing", fr: "Maison d\u2019\xE9dition ou auto\xE9dition" },
-  verlagsexpose: { de: "Verlagsexpos\xE9", en: "Synopsis for publishers", fr: "Synopsis pour les maisons d\u2019\xE9dition" },
-  leseprobe_export: { de: "Leseprobe exportieren", en: "Export sample chapter", fr: "Exporter un extrait" },
-  verlage_anschreiben: { de: "Agenturen und Verlage anschreiben", en: "Contact agencies and publishers", fr: "Contacter agences et maisons d\u2019\xE9dition" },
-  mockup3d: { de: "3D-Mockup (kostenlos)", en: "3D mockup (free)", fr: "Mockup 3D (gratuit)" },
-  einreichen_print: { de: "Zur Print-Ver\xF6ffentlichung einreichen", en: "Submit for print publication", fr: "Soumettre pour la publication imprim\xE9e" },
-  einreichen_hoerbuch: { de: "H\xF6rbuch einreichen", en: "Submit audiobook", fr: "Soumettre le livre audio" }
+  befunde: { de: "Befunde verbessern", en: "Fix findings", fr: "Am\xE9liorer les observations", es: "Corregir hallazgos", it: "Migliorare i riscontri", nl: "Bevindingen verbeteren", pt: "Melhorar as observa\xE7\xF5es" },
+  stil_lektorat: { de: "Stil-Lektorat", en: "Style editing", fr: "R\xE9vision de style", es: "Correcci\xF3n de estilo", it: "Editing stilistico", nl: "Stijlredactie", pt: "Revis\xE3o de estilo" },
+  stilverbesserung: { de: "Punktuelle Stilverbesserung", en: "Targeted style improvement", fr: "Am\xE9lioration ponctuelle du style", es: "Mejora puntual del estilo", it: "Miglioramento mirato dello stile", nl: "Gerichte stijlverbetering", pt: "Melhoria pontual do estilo" },
+  korrektorat: { de: "Finales Korrektorat", en: "Final proofreading", fr: "Correction finale", es: "Correcci\xF3n final", it: "Correzione finale", nl: "Eindcorrectie", pt: "Corre\xE7\xE3o final" },
+  ziel_waehlen: { de: "Verlag oder Selbstverlag", en: "Publisher or self-publishing", fr: "Maison d\u2019\xE9dition ou auto\xE9dition", es: "Editorial o autoedici\xF3n", it: "Casa editrice o autopubblicazione", nl: "Uitgeverij of selfpublishing", pt: "Editora ou autopublica\xE7\xE3o" },
+  verlagsexpose: { de: "Verlagsexpos\xE9", en: "Synopsis for publishers", fr: "Synopsis pour les maisons d\u2019\xE9dition", es: "Sinopsis para editoriales", it: "Sinossi per le case editrici", nl: "Synopsis voor uitgeverijen", pt: "Sinopse para editoras" },
+  leseprobe_export: { de: "Leseprobe exportieren", en: "Export sample chapter", fr: "Exporter un extrait", es: "Exportar fragmento de muestra", it: "Esportare un estratto", nl: "Leesfragment exporteren", pt: "Exportar excerto" },
+  verlage_anschreiben: { de: "Agenturen und Verlage anschreiben", en: "Contact agencies and publishers", fr: "Contacter agences et maisons d\u2019\xE9dition", es: "Contactar con agencias y editoriales", it: "Contattare agenzie e case editrici", nl: "Contact opnemen met agentschappen en uitgeverijen", pt: "Contactar ag\xEAncias e editoras" },
+  mockup3d: { de: "3D-Mockup (kostenlos)", en: "3D mockup (free)", fr: "Mockup 3D (gratuit)", es: "Mockup 3D (gratuito)", it: "Mockup 3D (gratuito)", nl: "3D-mockup (kosteloos)", pt: "Mockup 3D (gratuito)" },
+  einreichen_print: { de: "Zur Print-Ver\xF6ffentlichung einreichen", en: "Submit for print publication", fr: "Soumettre pour la publication imprim\xE9e", es: "Enviar para publicaci\xF3n impresa", it: "Inviare per la pubblicazione cartacea", nl: "Indienen voor printpublicatie", pt: "Submeter para publica\xE7\xE3o impressa" },
+  einreichen_hoerbuch: { de: "H\xF6rbuch einreichen", en: "Submit audiobook", fr: "Soumettre le livre audio", es: "Enviar audiolibro", it: "Inviare audiolibro", nl: "Audioboek indienen", pt: "Submeter audiolivro" }
 };
 var FAHRPLAN_ETAPPE_TEXTE = {
-  text_ueberarbeiten: { de: "Text \xFCberarbeiten", en: "Revise text", fr: "Remanier le texte" },
-  ziel_waehlen: { de: "Ziel w\xE4hlen", en: "Select goal", fr: "Choisir un objectif" },
-  anderes: { de: "Buchdaten & Buchsatz", en: "Book details & typesetting", fr: "Donn\xE9es du livre et mise en pages" }
+  text_ueberarbeiten: { de: "Text \xFCberarbeiten", en: "Revise text", fr: "Remanier le texte", es: "Revisar texto", it: "Rivedere il testo", nl: "Tekst herzien", pt: "Rever texto" },
+  ziel_waehlen: { de: "Ziel w\xE4hlen", en: "Select goal", fr: "Choisir un objectif", es: "Elegir objetivo", it: "Scegliere un obiettivo", nl: "Doel kiezen", pt: "Escolher objetivo" },
+  anderes: { de: "Buchdaten & Buchsatz", en: "Book details & typesetting", fr: "Donn\xE9es du livre et mise en pages", es: "Datos del libro y maquetaci\xF3n", it: "Dati del libro e impaginazione", nl: "Boekgegevens & opmaak", pt: "Dados do livro e pagina\xE7\xE3o" }
 };
 var FAHRPLAN_ZIEL_TEXTE = {
-  verlag: { de: "Verlag", en: "Publisher", fr: "Maison d\u2019\xE9dition" },
-  selbstverlag: { de: "Selbstverlag", en: "Self-publishing", fr: "Auto\xE9dition" },
-  anderes: { de: "Anderes Ziel", en: "Other goal", fr: "Autre objectif" }
+  verlag: { de: "Verlag", en: "Publisher", fr: "Maison d\u2019\xE9dition", es: "Editorial", it: "Casa editrice", nl: "Uitgeverij", pt: "Editora" },
+  selbstverlag: { de: "Selbstverlag", en: "Self-publishing", fr: "Auto\xE9dition", es: "Autoedici\xF3n", it: "Autopubblicazione", nl: "Selfpublishing", pt: "Autopublica\xE7\xE3o" },
+  anderes: { de: "Anderes Ziel", en: "Other goal", fr: "Autre objectif", es: "Otro objetivo", it: "Altro obiettivo", nl: "Ander doel", pt: "Outro objetivo" }
 };
 var STATISCHE_HINWEISE = {
   "Umschlag mit R\xFCcken passend zum Buchsatz gestalten.": {
     de: "Umschlag mit R\xFCcken passend zum Buchsatz gestalten.",
     en: "Design the cover with spine to match the typesetting.",
-    fr: "Con\xE7ois la couverture avec le dos, assortie \xE0 ta mise en pages."
+    fr: "Con\xE7ois la couverture avec le dos, assortie \xE0 ta mise en pages.",
+    es: "Dise\xF1a la cubierta con lomo a juego con la maquetaci\xF3n.",
+    it: "Progetta la copertina con dorso adatta all\u2019impaginazione.",
+    nl: "Ontwerp het omslag met rug passend bij de opmaak.",
+    pt: "Desenha a capa com lombada a condizer com a pagina\xE7\xE3o."
   },
   "Kostenlos: Aus dem Umschlag entsteht ein 3D-Buchbild in vier Perspektiven.": {
     de: "Kostenlos: Aus dem Umschlag entsteht ein 3D-Buchbild in vier Perspektiven.",
     en: "Free: your cover becomes a 3D image of the book from four perspectives.",
-    fr: "Gratuit : ta couverture devient une image 3D du livre sous quatre angles."
+    fr: "Gratuit : ta couverture devient une image 3D du livre sous quatre angles.",
+    es: "Gratuito: tu cubierta se convierte en una imagen 3D del libro desde cuatro perspectivas.",
+    it: "Gratuito: la tua copertina diventa un\u2019immagine 3D del libro da quattro prospettive.",
+    nl: "Kosteloos: je omslag wordt een 3D-boekafbeelding vanuit vier perspectieven.",
+    pt: "Gratuito: a tua capa transforma-se numa imagem 3D do livro a partir de quatro perspetivas."
   }
 };
-var LOCALE3 = { de: "de-DE", en: "en-GB", fr: "fr-FR" };
+var LOCALE3 = { de: "de-DE", en: "en-GB", fr: "fr-FR", es: "es-ES", it: "it-IT", nl: "nl-NL", pt: "pt-PT" };
 function zahl2(n, sprache) {
   try {
     return n.toLocaleString(LOCALE3[sprache] ?? "de-DE");
@@ -1892,10 +2188,18 @@ function gutachtenZuKurzText(minWords, words, sprache = "de") {
     const n = zahl2(words, sprache);
     if (sprache === "en") return `We don\u2019t offer a Manuscript Assessment (X-Ray) for texts under ${min} words (this text: ${n} words).`;
     if (sprache === "fr") return `Nous ne proposons pas d\u2019Expertise (X-Ray) pour les textes de moins de ${min} mots (ton texte : ${n} mots).`;
+    if (sprache === "es") return `No ofrecemos un Informe de manuscrito (X-Ray) para textos de menos de ${min} palabras (tu texto: ${n} palabras).`;
+    if (sprache === "it") return `Non offriamo una Perizia (X-Ray) per testi con meno di ${min} parole (il tuo testo: ${n} parole).`;
+    if (sprache === "nl") return `Voor teksten van minder dan ${min} woorden bieden we geen Manuscriptbeoordeling (X-Ray) aan (je tekst: ${n} woorden).`;
+    if (sprache === "pt") return `N\xE3o disponibilizamos uma Avalia\xE7\xE3o de manuscrito (X-Ray) para textos com menos de ${min} palavras (o teu texto: ${n} palavras).`;
     return `F\xFCr Texte unter ${min} W\xF6rtern bieten wir kein Gutachten (X-Ray) an (dieser Text: ${n} W\xF6rter).`;
   }
   if (sprache === "en") return `The manuscript is shorter than ${min} words. A Manuscript Assessment (X-Ray) can\u2019t be started yet.`;
   if (sprache === "fr") return `Ton manuscrit compte moins de ${min} mots. L\u2019Expertise (X-Ray) ne peut pas encore \xEAtre lanc\xE9e.`;
+  if (sprache === "es") return `Tu manuscrito tiene menos de ${min} palabras. A\xFAn no se puede iniciar un Informe de manuscrito (X-Ray).`;
+  if (sprache === "it") return `Il tuo manoscritto ha meno di ${min} parole. Non \xE8 ancora possibile avviare una Perizia (X-Ray).`;
+  if (sprache === "nl") return `Je manuscript telt minder dan ${min} woorden. Een Manuscriptbeoordeling (X-Ray) kan nog niet worden gestart.`;
+  if (sprache === "pt") return `O teu manuscrito tem menos de ${min} palavras. Ainda n\xE3o \xE9 poss\xEDvel iniciar uma Avalia\xE7\xE3o de manuscrito (X-Ray).`;
   return `Das Manuskript ist k\xFCrzer als ${min} W\xF6rter. Ein Gutachten (X-Ray) kann noch nicht gestartet werden.`;
 }
 var ZU_KURZ_RE = /^Für Texte unter ([\d.\s]+) Wörtern bieten wir kein .*?an(?: \(dieser Text: ([\d.\s]+) Wörter\))?\.?$/;
@@ -2058,7 +2362,11 @@ function parseFahrplan(raw, fallbackOrderId = "") {
 var STATUS_TEXT = {
   de: { erledigt: "erledigt", laeuft: "l\xE4uft", uebersprungen: "\xFCbersprungen", veraltet: "veraltet", demnaechst: "demn\xE4chst", nicht_verfuegbar: "nicht verf\xFCgbar", optional: "optional", offen: "offen" },
   en: { erledigt: "done", laeuft: "in progress", uebersprungen: "skipped", veraltet: "outdated", demnaechst: "coming soon", nicht_verfuegbar: "not available", optional: "optional", offen: "open" },
-  fr: { erledigt: "termin\xE9", laeuft: "en cours", uebersprungen: "ignor\xE9", veraltet: "obsol\xE8te", demnaechst: "bient\xF4t", nicht_verfuegbar: "indisponible", optional: "facultatif", offen: "ouvert" }
+  fr: { erledigt: "termin\xE9", laeuft: "en cours", uebersprungen: "ignor\xE9", veraltet: "obsol\xE8te", demnaechst: "bient\xF4t", nicht_verfuegbar: "indisponible", optional: "facultatif", offen: "ouvert" },
+  es: { erledigt: "completado", laeuft: "en curso", uebersprungen: "omitido", veraltet: "obsoleto", demnaechst: "pr\xF3ximamente", nicht_verfuegbar: "no disponible", optional: "opcional", offen: "abierto" },
+  it: { erledigt: "completato", laeuft: "in corso", uebersprungen: "saltato", veraltet: "obsoleto", demnaechst: "prossimamente", nicht_verfuegbar: "non disponibile", optional: "facoltativo", offen: "aperto" },
+  nl: { erledigt: "voltooid", laeuft: "bezig", uebersprungen: "overgeslagen", veraltet: "verouderd", demnaechst: "binnenkort", nicht_verfuegbar: "niet beschikbaar", optional: "optioneel", offen: "open" },
+  pt: { erledigt: "conclu\xEDdo", laeuft: "em curso", uebersprungen: "ignorado", veraltet: "obsoleto", demnaechst: "em breve", nicht_verfuegbar: "indispon\xEDvel", optional: "opcional", offen: "aberto" }
 };
 function statusLabel(status, sprache = "de") {
   const table = STATUS_TEXT[sprache] ?? STATUS_TEXT.de;

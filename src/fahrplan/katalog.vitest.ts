@@ -45,7 +45,7 @@ describe("fahrplan catalog overlay", () => {
 
   it("ships EN/FR labels for every catalog app", () => {
     const editor = APP_KATALOG.find((e) => e.id === "editor");
-    expect(editor?.label).toEqual({ de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy", es: "Editor Textbuddy", it: "Editor Textbuddy", nl: "Textbuddy Editor", pt: "Editor Textbuddy" });
+    expect(editor?.label).toEqual({ de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy", es: "Textbuddy Editor", it: "Textbuddy Editor", nl: "Textbuddy Editor", pt: "Textbuddy Editor" });
     expect(editor?.claim.de).toBe("Text lesen, bearbeiten und automatisch verbessern");
     const pub = APP_KATALOG.find((e) => e.id === "selfpublishing");
     expect(pub?.label.de).toBe("Veröffentlichung");

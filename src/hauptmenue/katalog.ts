@@ -100,7 +100,7 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
     id: "editor",
     group: "vorbereiten",
     aliases: ["text-editor", "lektorat", "korrektur", "feinschliff"],
-    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy", es: "Editor Textbuddy", it: "Editor Textbuddy", nl: "Textbuddy Editor", pt: "Editor Textbuddy" },
+    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy", es: "Textbuddy Editor", it: "Textbuddy Editor", nl: "Textbuddy Editor", pt: "Textbuddy Editor" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
       en: "Read, edit, and improve the text automatically",

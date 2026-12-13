@@ -185,7 +185,7 @@ declare function sessionEndpointUrl(sessionPath: string, auftrag?: string | null
 declare function resolveApps(apps: readonly ShellApp[] | undefined, env: ShellEnv): ResolvedShellApp[];
 declare function resolveShellConfig(config: ShellConfig): ResolvedShellConfig;
 
-type KontoSprache = "de" | "en" | "fr";
+type KontoSprache = "de" | "en" | "fr" | "es" | "it" | "nl" | "pt";
 type Tarif = {
     name?: string;
     gesamt?: number;
@@ -497,7 +497,7 @@ declare function FahrplanPanel({ open, onOpenChange, orderId, fetchFahrplan, lin
 declare function applyKatalogToFahrplan(doc: FahrplanDokument, sprache?: KontoSprache, apps?: readonly ShellApp[]): FahrplanDokument;
 
 declare function parseFahrplan(raw: unknown, fallbackOrderId?: string): FahrplanDokument | null;
-declare function statusLabel(status: FahrplanStatus, sprache?: "de" | "en" | "fr"): string;
+declare function statusLabel(status: FahrplanStatus, sprache?: "de" | "en" | "fr" | "es" | "it" | "nl" | "pt"): string;
 
 /** «Too short for a Gutachten (X-Ray)» in DE/EN/FR. FR uses tu. */
 declare function gutachtenZuKurzText(minWords: number, words: number, sprache?: KontoSprache): string;

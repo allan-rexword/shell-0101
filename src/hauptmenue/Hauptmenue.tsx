@@ -93,7 +93,13 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
   const apps = props.apps ?? cfg?.apps;
   const neuesManuskript = props.neuesManuskript ?? { mode: "organizer" as const, returnHref: "" };
 
-  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage });
+  // SM-152: href carries the current UI language too (middle-click / new tab), not only the window.open path.
+  const spracheHome = typeof sprache === "string" ? sprache : undefined;
+  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
+  const frischHome = (el: HTMLAnchorElement) => {
+    const aktuell = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
+    if (aktuell && el.getAttribute("href") !== aktuell) el.setAttribute("href", aktuell);
+  };
   const organizerHref = appDeepLink("organizer", kontext, { ...urls, apps });
 
   return (
@@ -102,6 +108,9 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
         <a
           href={home}
           className="sh-brand"
+          onMouseDown={(e) => frischHome(e.currentTarget)}
+          onFocus={(e) => frischHome(e.currentTarget)}
+          onContextMenu={(e) => frischHome(e.currentTarget)}
           aria-label={texte.homeAria.replace("{brand}", brandName).replace("{wordmark}", wordmark).trim()}
           onClick={(e) => {
             if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

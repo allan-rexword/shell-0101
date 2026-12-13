@@ -332,8 +332,8 @@ type UrlConfig = {
     uploadHref?: string | undefined;
 };
 /** SM-151: Logo-Link zur Website trägt sgo_lang=<uiSprache> (wie die Kauf-Links aus SM-150), nur an HTTPS-Ziele. */
-declare function homepageMitSprache(href: string): string;
-declare function homepageUrl(cfg?: UrlConfig): string;
+declare function homepageMitSprache(href: string, lang?: string | null): string;
+declare function homepageUrl(cfg?: UrlConfig, lang?: string | null): string;
 declare function openHomepage(href: string): Window | null;
 declare function appDeepLink(app: AppId | ShellApp, ctx?: AuftragKontext, cfg?: UrlConfig): string;
 /** Fahrplan-Ziel: `app` über denselben Katalog wie App-Wechsel, sonst `href`. */

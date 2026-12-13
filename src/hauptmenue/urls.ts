@@ -11,21 +11,21 @@ export type UrlConfig = {
 };
 
 /** SM-151: Logo-Link zur Website trägt sgo_lang=<uiSprache> (wie die Kauf-Links aus SM-150), nur an HTTPS-Ziele. */
-export function homepageMitSprache(href: string): string {
+export function homepageMitSprache(href: string, lang?: string | null): string {
   if (!href) return href;
   try {
     const dest = new URL(href);
     if (dest.protocol !== "https:" || dest.username || dest.password) return href;
-    dest.searchParams.set("sgo_lang", uiSprache());
+    dest.searchParams.set("sgo_lang", lang && /^[a-z]{2}$/i.test(lang) ? lang.toLowerCase() : uiSprache());
     return dest.href;
   } catch {
     return href;
   }
 }
 
-export function homepageUrl(cfg: UrlConfig = {}): string {
-  if (cfg.homepage) return homepageMitSprache(cfg.homepage);
-  return homepageMitSprache(getResolvedShellConfig()?.urls.homepage ?? "");
+export function homepageUrl(cfg: UrlConfig = {}, lang?: string | null): string {
+  if (cfg.homepage) return homepageMitSprache(cfg.homepage, lang);
+  return homepageMitSprache(getResolvedShellConfig()?.urls.homepage ?? "", lang);
 }
 
 export function homepageTabName(): string {

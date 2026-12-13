@@ -1529,20 +1529,20 @@ function shellTexte(sprache = "de") {
 }
 
 // src/hauptmenue/urls.ts
-function homepageMitSprache(href) {
+function homepageMitSprache(href, lang) {
   if (!href) return href;
   try {
     const dest = new URL(href);
     if (dest.protocol !== "https:" || dest.username || dest.password) return href;
-    dest.searchParams.set("sgo_lang", uiSprache());
+    dest.searchParams.set("sgo_lang", lang && /^[a-z]{2}$/i.test(lang) ? lang.toLowerCase() : uiSprache());
     return dest.href;
   } catch {
     return href;
   }
 }
-function homepageUrl(cfg = {}) {
-  if (cfg.homepage) return homepageMitSprache(cfg.homepage);
-  return homepageMitSprache(getResolvedShellConfig()?.urls.homepage ?? "");
+function homepageUrl(cfg = {}, lang) {
+  if (cfg.homepage) return homepageMitSprache(cfg.homepage, lang);
+  return homepageMitSprache(getResolvedShellConfig()?.urls.homepage ?? "", lang);
 }
 function homepageTabName() {
   return getResolvedShellConfig()?.urls.homepageTab ?? "shell-homepage";
@@ -1933,7 +1933,12 @@ function Hauptmenue(props = {}) {
   const includeBrand = props.includeBrand ?? true;
   const apps = props.apps ?? cfg?.apps;
   const neuesManuskript = props.neuesManuskript ?? { mode: "organizer", returnHref: "" };
-  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage });
+  const spracheHome = typeof sprache === "string" ? sprache : void 0;
+  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
+  const frischHome = (el) => {
+    const aktuell = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
+    if (aktuell && el.getAttribute("href") !== aktuell) el.setAttribute("href", aktuell);
+  };
   const organizerHref = appDeepLink("organizer", kontext, { ...urls, apps });
   return /* @__PURE__ */ jsxs("div", { className: cn("sh-header", props.className), "data-shell-header": "", children: [
     includeBrand ? /* @__PURE__ */ jsxs(
@@ -1941,6 +1946,9 @@ function Hauptmenue(props = {}) {
       {
         href: home,
         className: "sh-brand",
+        onMouseDown: (e) => frischHome(e.currentTarget),
+        onFocus: (e) => frischHome(e.currentTarget),
+        onContextMenu: (e) => frischHome(e.currentTarget),
         "aria-label": texte.homeAria.replace("{brand}", brandName).replace("{wordmark}", wordmark).trim(),
         onClick: (e) => {
           if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

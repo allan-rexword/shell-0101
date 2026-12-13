@@ -1,3 +1,6 @@
+## 1.2.7-sm152
+- SM-152: Logo-Link href traegt die aktuelle UI-Sprache (Mittelklick/neuer Tab), nicht nur window.open.
+
 ## 1.2.6-sm150.1
 
 - SM-150: Kauf-Links (mitSgoReturn, kassenUrl) tragen sgo_lang=<uiSprache>, damit Warenkorb und Kasse in der App-Sprache öffnen (WordPress setzt daraus das Cookie sgo_lang).

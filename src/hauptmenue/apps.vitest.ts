@@ -99,7 +99,7 @@ describe("hauptmenue catalog", () => {
 
   it("uses homepage and upload URLs from config", () => {
     setResolvedShellConfig(resolveShellConfig(testShellConfig()));
-    expect(homepageUrl()).toMatch(/^https://www.example/?(?sgo_lang=[a-z]{2})?$/);
+    expect(homepageUrl()).toMatch(/^https:\/\/www\.example\/?(\?sgo_lang=[a-z]{2})?$/);
     expect(organizerUploadUrl("https://app.example/intern?fall=1", { apps: FIXTURE_APPS })).toContain("upload=1");
     expect(organizerUploadUrl("https://app.example/intern?fall=1", { apps: FIXTURE_APPS })).toContain("rueckkehr=");
   });

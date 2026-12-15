@@ -91,6 +91,7 @@ var DEFAULT_STORAGE_KEYS = {
 };
 var DEFAULT_ENDPOINTS = {
   session: "/session",
+  uiLocale: "/ui-locale",
   fahrplan: (id) => `/faelle/${encodeURIComponent(id)}/prozess`
 };
 function sessionEndpointUrl(sessionPath, auftrag) {
@@ -163,6 +164,7 @@ function resolveShellConfig(config) {
     api: config.api,
     endpoints: {
       session: config.endpoints?.session ?? DEFAULT_ENDPOINTS.session,
+      uiLocale: config.endpoints?.uiLocale ?? DEFAULT_ENDPOINTS.uiLocale,
       fahrplan: config.endpoints?.fahrplan ?? DEFAULT_ENDPOINTS.fahrplan
     },
     storageKeys: { ...DEFAULT_STORAGE_KEYS, ...config.storageKeys },
@@ -216,8 +218,102 @@ function skipHosts() {
   return current?.consent.skipHosts;
 }
 
+// src/i18n/sprachwahl.ts
+var SPRACH_COOKIE = "sgo_lang";
+var SPRACH_EVENT = "sgo-sprache";
+var SPRACH_OPTIONEN = ["de", "en", "fr", "es", "it", "nl", "pt"];
+var LOCALE = { de: "de_DE", en: "en_GB", fr: "fr_FR", es: "es_ES", it: "it_IT", nl: "nl_NL", pt: "pt_PT" };
+function alsSprache(v) {
+  if (typeof v !== "string") return null;
+  const b = v.trim().toLowerCase().split(/[-_]/)[0] ?? "";
+  return SPRACH_OPTIONEN.includes(b) ? b : null;
+}
+function sprachCookieDomain(hostname, domains) {
+  const h = hostname.toLowerCase().replace(/\.$/, "");
+  let list = domains ?? [];
+  if (!domains) {
+    try {
+      list = [...cookieDomains(), cookieDomain() ?? ""];
+    } catch {
+      list = [];
+    }
+  }
+  for (const raw of list) {
+    const d = (raw || "").trim().toLowerCase().replace(/^\*?\./, "");
+    if (d && d.includes(".") && (h === d || h.endsWith("." + d))) return "." + d;
+  }
+  return "";
+}
+function sprachCookieString(lang, hostname, domains) {
+  const domain = sprachCookieDomain(hostname, domains);
+  return `${SPRACH_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure${domain ? `; Domain=${domain}` : ""}`;
+}
+function leseSprachCookie(cookie = typeof document === "undefined" ? "" : document.cookie) {
+  for (const part of cookie.split(";")) {
+    const [k2, ...v] = part.trim().split("=");
+    if (k2 === SPRACH_COOKIE) return alsSprache(decodeURIComponent(v.join("=")));
+  }
+  return null;
+}
+function schreibeSprachCookie(lang) {
+  if (typeof document === "undefined") return;
+  try {
+    document.cookie = sprachCookieString(lang, window.location.hostname);
+  } catch {
+  }
+}
+function uebernimmSprachParam() {
+  if (typeof window === "undefined") return null;
+  try {
+    const url = new URL(window.location.href);
+    const lang = alsSprache(url.searchParams.get(SPRACH_COOKIE));
+    if (!lang) return null;
+    schreibeSprachCookie(lang);
+    url.searchParams.delete(SPRACH_COOKIE);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    return lang;
+  } catch {
+    return null;
+  }
+}
+function browserSprache() {
+  if (typeof navigator === "undefined") return null;
+  const list = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language];
+  for (const l of list) {
+    const s = alsSprache(l);
+    if (s) return s;
+  }
+  return null;
+}
+function kontoSpracheAusSession(body) {
+  if (!body || typeof body !== "object") return null;
+  const d = body;
+  return alsSprache(d["ui_locale"]);
+}
+async function waehleSprache(lang, opts = {}) {
+  schreibeSprachCookie(lang);
+  if (typeof window !== "undefined") {
+    if (opts.storageKey) {
+      try {
+        window.localStorage.setItem(opts.storageKey, lang);
+      } catch {
+      }
+    }
+    try {
+      window.dispatchEvent(new CustomEvent(SPRACH_EVENT, { detail: lang }));
+    } catch {
+    }
+  }
+  if (opts.speichern) {
+    try {
+      await opts.speichern(LOCALE[lang]);
+    } catch {
+    }
+  }
+}
+
 // src/hauptmenue/konto-stand.ts
-var LOCALE = { de: "de-DE", en: "en-US", fr: "fr-FR" };
+var LOCALE2 = { de: "de-DE", en: "en-US", fr: "fr-FR", es: "es-ES", it: "it-IT", nl: "nl-NL", pt: "pt-PT" };
 var TEXT = {
   de: {
     tarifZeichen: "Tarif & Zeichen",
@@ -272,6 +368,78 @@ var TEXT = {
     flatrate: "Forfait",
     guthabenNav: "Solde",
     guthabenStand: (n) => `${n} caract\xE8res`
+  },
+  es: {
+    tarifZeichen: "Plan y caracteres",
+    keinTarif: "Ning\xFAn plan activo",
+    verfuegbar: (n) => `${n} caracteres disponibles`,
+    paket: (n) => `${n} caracteres de paquete (no caducan nunca)`,
+    monat: (a, b) => `Correcci\xF3n b\xE1sica: ${a} de ${b} caracteres gratuitos este mes`,
+    nichtVerfuegbar: "Saldo de caracteres no disponible",
+    kaufen: "Comprar caracteres",
+    ausgeschoepft: "Cuota agotada",
+    uebrig: (a, b) => `${a} de ${b} caracteres restantes`,
+    bonus: (n) => ` (incl. ${n} caracteres bonus)`,
+    erneuert: (d) => `, se renueva el ${d}`,
+    balkenStand: (p) => `Saldo de caracteres ${p} por ciento`,
+    balkenMonat: (p) => `Cuota mensual ${p} por ciento`,
+    flatrate: "Tarifa plana",
+    guthabenNav: "Saldo",
+    guthabenStand: (n) => `${n} caracteres`
+  },
+  it: {
+    tarifZeichen: "Piano e caratteri",
+    keinTarif: "Nessun piano attivo",
+    verfuegbar: (n) => `${n} caratteri disponibili`,
+    paket: (n) => `${n} caratteri pacchetto (non scadono mai)`,
+    monat: (a, b) => `Correzione di base: ${a} su ${b} caratteri gratuiti questo mese`,
+    nichtVerfuegbar: "Saldo caratteri non disponibile",
+    kaufen: "Acquista caratteri",
+    ausgeschoepft: "Quota esaurita",
+    uebrig: (a, b) => `${a} su ${b} caratteri rimanenti`,
+    bonus: (n) => ` (incl. ${n} caratteri bonus)`,
+    erneuert: (d) => `, si rinnova il ${d}`,
+    balkenStand: (p) => `Saldo caratteri ${p} per cento`,
+    balkenMonat: (p) => `Quota mensile ${p} per cento`,
+    flatrate: "Tariffa flat",
+    guthabenNav: "Saldo",
+    guthabenStand: (n) => `${n} caratteri`
+  },
+  nl: {
+    tarifZeichen: "Abonnement en tekens",
+    keinTarif: "Geen actief abonnement",
+    verfuegbar: (n) => `${n} tekens beschikbaar`,
+    paket: (n) => `${n} pakkettekens (vervallen nooit)`,
+    monat: (a, b) => `Basiscorrectie: ${a} van ${b} tekens kosteloos deze maand`,
+    nichtVerfuegbar: "Tekensaldo niet beschikbaar",
+    kaufen: "Tekens kopen",
+    ausgeschoepft: "Quota verbruikt",
+    uebrig: (a, b) => `${a} van ${b} tekens over`,
+    bonus: (n) => ` (incl. ${n} bonustekens)`,
+    erneuert: (d) => `, wordt vernieuwd op ${d}`,
+    balkenStand: (p) => `Tekensaldo ${p} procent`,
+    balkenMonat: (p) => `Maandbudget ${p} procent`,
+    flatrate: "Vast tarief",
+    guthabenNav: "Saldo",
+    guthabenStand: (n) => `${n} tekens`
+  },
+  pt: {
+    tarifZeichen: "Plano e caracteres",
+    keinTarif: "Nenhum plano ativo",
+    verfuegbar: (n) => `${n} caracteres dispon\xEDveis`,
+    paket: (n) => `${n} caracteres de pacote (nunca expiram)`,
+    monat: (a, b) => `Corre\xE7\xE3o b\xE1sica: ${a} de ${b} caracteres gratuitos este m\xEAs`,
+    nichtVerfuegbar: "Saldo de caracteres n\xE3o dispon\xEDvel",
+    kaufen: "Comprar caracteres",
+    ausgeschoepft: "Quota esgotada",
+    uebrig: (a, b) => `${a} de ${b} caracteres restantes`,
+    bonus: (n) => ` (incl. ${n} caracteres de b\xF3nus)`,
+    erneuert: (d) => `, renova-se em ${d}`,
+    balkenStand: (p) => `Saldo de caracteres ${p} por cento`,
+    balkenMonat: (p) => `Quota mensal ${p} por cento`,
+    flatrate: "Tarifa plana",
+    guthabenNav: "Saldo",
+    guthabenStand: (n) => `${n} caracteres`
   }
 };
 var TANK_LEER_HINT = "Tarif und Zeichenstand sind noch nicht verf\xFCgbar.";
@@ -280,11 +448,15 @@ var TANK_FEHLER_HINT = "Tarif konnte nicht geladen werden.";
 var HINT = {
   de: { leer: TANK_LEER_HINT, fehler: TANK_FEHLER_HINT },
   en: { leer: "Plan and character balance are not available yet.", fehler: "The plan could not be loaded." },
-  fr: { leer: "Le tarif et le solde de caract\xE8res ne sont pas encore disponibles.", fehler: "Impossible de charger le tarif." }
+  fr: { leer: "Le tarif et le solde de caract\xE8res ne sont pas encore disponibles.", fehler: "Impossible de charger le tarif." },
+  es: { leer: "El plan y el saldo de caracteres a\xFAn no est\xE1n disponibles.", fehler: "No se pudo cargar el plan." },
+  it: { leer: "Il piano e il saldo caratteri non sono ancora disponibili.", fehler: "Impossibile caricare il piano." },
+  nl: { leer: "Abonnement en tekensaldo zijn nog niet beschikbaar.", fehler: "Het abonnement kon niet worden geladen." },
+  pt: { leer: "O plano e o saldo de caracteres ainda n\xE3o est\xE3o dispon\xEDveis.", fehler: "N\xE3o foi poss\xEDvel carregar o plano." }
 };
 var TARIF_QUELLEN = ["tarif", "plan", "kontingent"];
 function fmtZeichen(n, sprache = "de") {
-  return n.toLocaleString(LOCALE[sprache]);
+  return n.toLocaleString(LOCALE2[sprache]);
 }
 function zahl(v) {
   if (typeof v === "number" && Number.isFinite(v) && v >= 0) return v;
@@ -296,12 +468,12 @@ function text(v) {
 }
 function datum(iso, sprache) {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(LOCALE[sprache]);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(LOCALE2[sprache]);
 }
 function validSprache(v) {
-  return /^(de|en|fr)$/i.test(v);
+  return /^(de|en|fr|es|it|nl|pt)$/i.test(v);
 }
-function uiSprache(storageKey = keys().lang) {
+function uiSprache(storageKey = keys().lang, konto) {
   if (typeof window === "undefined") return "de";
   try {
     const param = new URLSearchParams(window.location.search).get("lang") || "";
@@ -312,12 +484,15 @@ function uiSprache(storageKey = keys().lang) {
     }
   } catch {
   }
+  const explizit = uebernimmSprachParam() ?? leseSprachCookie();
+  if (explizit) return explizit;
   try {
     const stored = window.localStorage.getItem(storageKey) || "";
     if (validSprache(stored)) return stored.toLowerCase();
   } catch {
   }
-  return "de";
+  if (konto === void 0 || konto === null) return "de";
+  return kontoSpracheAusSession(konto) ?? browserSprache() ?? "de";
 }
 function pick(objs, keys2) {
   for (const o of objs) for (const k2 of keys2) if (o[k2] !== void 0 && o[k2] !== null) return o[k2];
@@ -526,6 +701,13 @@ function ShellSession({ children, auftrag }) {
     enabled: typeof window !== "undefined",
     retry: false
   });
+  const [sprachVersion, setSprachVersion] = useState(0);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onSprache = () => setSprachVersion((v) => v + 1);
+    window.addEventListener(SPRACH_EVENT, onSprache);
+    return () => window.removeEventListener(SPRACH_EVENT, onSprache);
+  }, []);
   const konto = readKontoStand(query.data ?? {});
   const tarif = konto.tarif ?? null;
   const tankStatus = query.isLoading ? "loading" : query.isError ? "error" : hatKontoZahlen(konto) ? hatAktivenTarif(konto) ? "werte" : "kein_tarif" : "kein_tarif";
@@ -538,10 +720,11 @@ function ShellSession({ children, auftrag }) {
       tarif,
       tankStatus,
       auth,
-      sprache: uiSprache(config.storageKeys.lang),
+      sprache: uiSprache(config.storageKeys.lang, query.data),
       refreshSession: query.refetch
     }),
-    [auth, config, konto, query.data, query.refetch, tarif, tankStatus]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [auth, config, konto, query.data, query.refetch, tarif, tankStatus, sprachVersion]
   );
   return /* @__PURE__ */ jsx(ShellContext.Provider, { value, children });
 }
@@ -579,7 +762,11 @@ var APP_KATALOG_GRUPPEN = [
     label: {
       de: "Vorbereiten und verbessern",
       en: "Prepare and improve",
-      fr: "Pr\xE9parer et am\xE9liorer"
+      fr: "Pr\xE9parer et am\xE9liorer",
+      es: "Preparar y mejorar",
+      it: "Preparare e migliorare",
+      nl: "Voorbereiden en verbeteren",
+      pt: "Preparar e melhorar"
     }
   },
   {
@@ -588,7 +775,11 @@ var APP_KATALOG_GRUPPEN = [
     label: {
       de: "Self-Publishing",
       en: "Self-publishing",
-      fr: "Auto\xE9dition"
+      fr: "Auto\xE9dition",
+      es: "Autoedici\xF3n",
+      it: "Self-publishing",
+      nl: "Selfpublishing",
+      pt: "Autopublica\xE7\xE3o"
     }
   },
   {
@@ -597,7 +788,11 @@ var APP_KATALOG_GRUPPEN = [
     label: {
       de: "Verlag suchen",
       en: "Find a publisher",
-      fr: "Trouver un \xE9diteur"
+      fr: "Trouver un \xE9diteur",
+      es: "Buscar una editorial",
+      it: "Cercare un editore",
+      nl: "Uitgeverij zoeken",
+      pt: "Procurar uma editora"
     }
   },
   {
@@ -606,7 +801,11 @@ var APP_KATALOG_GRUPPEN = [
     label: {
       de: "Extras",
       en: "Extras",
-      fr: "Extras"
+      fr: "Extras",
+      es: "Extras",
+      it: "Extra",
+      nl: "Extra's",
+      pt: "Extras"
     }
   }
 ];
@@ -614,111 +813,151 @@ var APP_KATALOG = [
   {
     id: "analyse",
     group: "vorbereiten",
-    aliases: ["gutachten", "xray", "x-ray", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
-    label: { de: "X-Ray Gutachten", en: "X-Ray review", fr: "Analyse X-Ray" },
+    aliases: ["gutachten", "xray", "x-ray", "xray_gutachten", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
+    label: { de: "Gutachten (X-Ray)", en: "Manuscript Assessment (X-Ray)", fr: "Expertise (X-Ray)", es: "Informe de manuscrito (X-Ray)", it: "Perizia (X-Ray)", nl: "Manuscriptbeoordeling (X-Ray)", pt: "Avalia\xE7\xE3o de manuscrito (X-Ray)" },
     claim: {
       de: "Potenzial und Zusammenh\xE4nge im Manuskript erkennen",
       en: "See potential and connections in the manuscript",
-      fr: "Rep\xE9rer le potentiel et les liens dans le manuscrit"
+      fr: "Rep\xE9rer le potentiel et les liens dans le manuscrit",
+      es: "Reconocer el potencial y las conexiones en el manuscrito",
+      it: "Riconoscere il potenziale e i collegamenti nel manoscritto",
+      nl: "Potentieel en verbanden in het manuscript herkennen",
+      pt: "Reconhecer o potencial e as rela\xE7\xF5es no manuscrito"
     }
   },
   {
     id: "editor",
     group: "vorbereiten",
-    aliases: ["text-editor", "lektorat", "korrektur"],
-    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "\xC9diteur Textbuddy" },
+    aliases: ["text-editor", "lektorat", "korrektur", "feinschliff"],
+    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "\xC9diteur Textbuddy", es: "Textbuddy Editor", it: "Textbuddy Editor", nl: "Textbuddy Editor", pt: "Textbuddy Editor" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
       en: "Read, edit, and improve the text automatically",
-      fr: "Lire, modifier et am\xE9liorer le texte automatiquement"
+      fr: "Lire, modifier et am\xE9liorer le texte automatiquement",
+      es: "Leer, editar y mejorar el texto autom\xE1ticamente",
+      it: "Leggere, modificare e migliorare il testo automaticamente",
+      nl: "Tekst lezen, bewerken en automatisch verbeteren",
+      pt: "Ler, editar e melhorar o texto automaticamente"
     }
   },
   {
     id: "organizer",
     group: "vorbereiten",
     aliases: ["story-studio"],
-    label: { de: "Organizer", en: "Organizer", fr: "Organizer" },
+    label: { de: "Organizer", en: "Organizer", fr: "Organizer", es: "Organizer", it: "Organizer", nl: "Organizer", pt: "Organizer" },
     claim: {
       de: "Alle Manuskripte und der \xDCberblick",
       en: "All manuscripts and your overview",
-      fr: "Tous les manuscrits et la vue d\u2019ensemble"
+      fr: "Tous les manuscrits et la vue d\u2019ensemble",
+      es: "Todos los manuscritos y tu visi\xF3n general",
+      it: "Tutti i manoscritti e la tua visione d\u2019insieme",
+      nl: "Alle manuscripten en je overzicht",
+      pt: "Todos os manuscritos e a tua vis\xE3o geral"
     }
   },
   {
     id: "layout",
     group: "selfpublishing",
     aliases: ["buchsatz", "satz", "typesetting"],
-    label: { de: "Buchsatz", en: "Typesetting", fr: "Mise en pages" },
+    label: { de: "Buchsatz", en: "Typesetting", fr: "Mise en pages", es: "Maquetaci\xF3n", it: "Impaginazione", nl: "Boekopmaak", pt: "Pagina\xE7\xE3o" },
     claim: {
       de: "Druckfertiges PDF und E-Book erzeugen",
       en: "Create a print-ready PDF and ebook",
-      fr: "Produire le PDF pr\xEAt \xE0 imprimer et l\u2019ebook"
+      fr: "Produire le PDF pr\xEAt \xE0 imprimer et l\u2019ebook",
+      es: "Crear un PDF listo para imprimir y un ebook",
+      it: "Creare PDF pronto per la stampa ed ebook",
+      nl: "Drukklare pdf en e-book maken",
+      pt: "Criar PDF pronto a imprimir e ebook"
     }
   },
   {
     id: "cover",
     group: "selfpublishing",
-    aliases: ["umschlag", "umschlag-designer", "cover-designer"],
-    label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture" },
+    aliases: ["umschlag", "umschlag-designer", "cover-designer", "cover_designer"],
+    label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture", es: "Dise\xF1ador de cubiertas", it: "Designer di copertine", nl: "Omslagontwerper", pt: "Designer de capas" },
     claim: {
       de: "Umschlag f\xFCr Druck und E-Book gestalten",
       en: "Design the cover for print and ebook",
-      fr: "Concevoir la couverture pour l\u2019imprim\xE9 et l\u2019ebook"
+      fr: "Concevoir la couverture pour l\u2019imprim\xE9 et l\u2019ebook",
+      es: "Dise\xF1ar la cubierta para impresi\xF3n y ebook",
+      it: "Progettare la copertina per stampa ed ebook",
+      nl: "Omslag voor druk en e-book ontwerpen",
+      pt: "Conceber a capa para impress\xE3o e ebook"
     }
   },
   {
     id: "mockups",
     group: "selfpublishing",
     aliases: ["mockup", "3d-mockup", "3d-mockups"],
-    label: { de: "3D-Mockups", en: "3D mockups", fr: "Mockups 3D" },
+    label: { de: "3D-Mockups", en: "3D mockups", fr: "Mockups 3D", es: "Mockups 3D", it: "Mockup 3D", nl: "3D-mock-ups", pt: "Mockups 3D" },
     claim: {
       de: "3D-Ansichten des Buchs generieren",
       en: "Generate 3D views of the book",
-      fr: "G\xE9n\xE9rer des vues 3D du livre"
+      fr: "G\xE9n\xE9rer des vues 3D du livre",
+      es: "Generar vistas 3D del libro",
+      it: "Generare viste 3D del libro",
+      nl: "3D-weergaven van het boek genereren",
+      pt: "Gerar vistas 3D do livro"
     }
   },
   {
     id: "audio",
     group: "selfpublishing",
     aliases: ["hoerbuch", "h\xF6rbuch", "audiobook"],
-    label: { de: "H\xF6rbuch", en: "Audiobook", fr: "Livre audio" },
+    label: { de: "H\xF6rbuch", en: "Audiobook", fr: "Livre audio", es: "Audiolibro", it: "Audiolibro", nl: "Luisterboek", pt: "Audiolivro" },
     claim: {
       de: "Dein eigenes H\xF6rbuch produzieren",
       en: "Produce your own audiobook",
-      fr: "Produire votre propre livre audio"
+      fr: "Produis ton propre livre audio",
+      es: "Produce tu propio audiolibro",
+      it: "Produci il tuo audiolibro",
+      nl: "Produceer je eigen luisterboek",
+      pt: "Produz o teu pr\xF3prio audiolivro"
     }
   },
   {
     id: "selfpublishing",
     group: "selfpublishing",
     aliases: ["veroeffentlichung", "ver\xF6ffentlichung", "pod", "selbst-veroeffentlichen", "self-publishing"],
-    label: { de: "Ver\xF6ffentlichung", en: "Publishing", fr: "Publication" },
+    label: { de: "Ver\xF6ffentlichung", en: "Publishing", fr: "Publication", es: "Publicaci\xF3n", it: "Pubblicazione", nl: "Publicatie", pt: "Publica\xE7\xE3o" },
     claim: {
       de: "In Buchhandlungen und Online-Shops",
       en: "In bookstores and online shops",
-      fr: "En librairie et dans les boutiques en ligne"
+      fr: "En librairie et dans les boutiques en ligne",
+      es: "En librer\xEDas y tiendas online",
+      it: "Nelle librerie e nei negozi online",
+      nl: "In boekhandels en online winkels",
+      pt: "Em livrarias e lojas online"
     }
   },
   {
     id: "expose",
     group: "verlag",
     aliases: ["expos\xE9", "verlag", "verlagssuche", "einreichung"],
-    label: { de: "Expos\xE9 & Verlag", en: "Proposal & publishers", fr: "Synopsis et \xE9diteurs" },
+    label: { de: "Expos\xE9 & Verlag", en: "Proposal & publishers", fr: "Synopsis et \xE9diteurs", es: "Propuesta y editoriales", it: "Proposta ed editori", nl: "Voorstel & uitgevers", pt: "Proposta e editoras" },
     claim: {
       de: "Verlagssuche und Einreichungspaket vorbereiten",
       en: "Prepare the publisher search and submission pack",
-      fr: "Pr\xE9parer la recherche d\u2019\xE9diteur et le dossier de soumission"
+      fr: "Pr\xE9parer la recherche d\u2019\xE9diteur et le dossier de soumission",
+      es: "Preparar la b\xFAsqueda de editorial y el paquete de env\xEDo",
+      it: "Preparare la ricerca dell\u2019editore e il pacchetto di presentazione",
+      nl: "Zoektocht naar een uitgever en inzendpakket voorbereiden",
+      pt: "Preparar a procura de editora e o dossier de submiss\xE3o"
     }
   },
   {
     id: "metadaten",
     group: "extras",
     aliases: ["buchdaten", "metadata", "meta"],
-    label: { de: "Metadaten", en: "Metadata", fr: "M\xE9tadonn\xE9es" },
+    label: { de: "Metadaten", en: "Metadata", fr: "M\xE9tadonn\xE9es", es: "Metadatos", it: "Metadati", nl: "Metadata", pt: "Metadados" },
     claim: {
       de: "Buchdaten und Ausgaben erfassen",
       en: "Capture book data and editions",
-      fr: "Saisir les donn\xE9es du livre et les \xE9ditions"
+      fr: "Saisir les donn\xE9es du livre et les \xE9ditions",
+      es: "Registrar los datos del libro y las ediciones",
+      it: "Registrare i dati del libro e le edizioni",
+      nl: "Boekgegevens en edities vastleggen",
+      pt: "Registar os dados do livro e as edi\xE7\xF5es"
     }
   }
 ];
@@ -802,8 +1041,13 @@ function menueAppGruppen(aktuelleApp, apps, sprache = "de") {
   if (rest.length) sections.push({ group: null, apps: rest });
   return sections;
 }
+function schrittOhnePraefix(id) {
+  const v = id?.trim() ?? "";
+  const i = v.indexOf("_");
+  return i > 0 && i < v.length - 1 ? v.slice(i + 1) : void 0;
+}
 function katalogAppIdFuerSchritt(id, app) {
-  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id;
+  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id ?? katalogEintrag(schrittOhnePraefix(id))?.id;
 }
 
 // src/hauptmenue/apps.ts
@@ -1004,10 +1248,301 @@ function AppGlyph({ app, className = "size-9" }) {
   );
 }
 
+// src/i18n/shell-texte.ts
+var SHELL_TEXTE = {
+  "de": {
+    "homeAria": "{brand} {wordmark} \u2013 zur Homepage",
+    "menu": "Men\xFC",
+    "navMain": "Hauptnavigation",
+    "navMobile": "Mobilnavigation",
+    "fahrplan": "Fahrplan",
+    "preise": "Preise",
+    "anmelden": "Anmelden",
+    "registrieren": "Registrieren",
+    "neuesManuskript": "Neues Manuskript",
+    "meinKonto": "Mein Konto",
+    "kontodaten": "Kontodaten",
+    "shop": "Shop",
+    "ausloggen": "Ausloggen",
+    "sprache": "Sprache",
+    "consentAria": "Einwilligung zur Nutzungsauswertung",
+    "consentText": "Ohne Einwilligung messen wir die Nutzung anonym und cookielos. Mit deiner Zustimmung setzen wir Statistik-Cookies und k\xF6nnen die Nutzung personalisieren. Mehr unter {privacy}.",
+    "privacy": "Datenschutz",
+    "ablehnen": "Ablehnen",
+    "akzeptieren": "Akzeptieren",
+    "appWechseln": "App wechseln",
+    "pdfExtrahieren": "PDF als Text extrahieren",
+    "dateiHochladen": "Datei hochladen",
+    "close": "Schlie\xDFen",
+    "fahrplanTitel": "Fahrplan",
+    "fahrplanLeer": "\xD6ffne ein Manuskript, um den Fahrplan zu sehen.",
+    "auftragNr": "Auftrag {id}",
+    "imOrganizer": "Im Organizer \xF6ffnen",
+    "ziel": "Ziel:",
+    "naechsterSchritt": "N\xE4chster Schritt:",
+    "aktuell": "aktuell",
+    "keinAuftrag": "Kein Auftrag ge\xF6ffnet.",
+    "braehtLaenger": "Der Fahrplan braucht gerade l\xE4nger.",
+    "erneutLaden": "Erneut laden",
+    "wirdGeladen": "Fahrplan wird geladen \u2026",
+    "nichtLesbar": "Der Fahrplan konnte nicht gelesen werden.",
+    "nichtErreichbar": "Der Fahrplan ist gerade nicht erreichbar.",
+    "etappe": "Etappe"
+  },
+  "en": {
+    "homeAria": "{brand} {wordmark} \u2013 go to homepage",
+    "menu": "Menu",
+    "navMain": "Main navigation",
+    "navMobile": "Mobile navigation",
+    "fahrplan": "Roadmap",
+    "preise": "Pricing",
+    "anmelden": "Log in",
+    "registrieren": "Sign up",
+    "neuesManuskript": "New manuscript",
+    "meinKonto": "My account",
+    "kontodaten": "Account details",
+    "shop": "Shop",
+    "ausloggen": "Log out",
+    "sprache": "Language",
+    "consentAria": "Consent to usage analytics",
+    "consentText": "Without your consent, we measure usage anonymously and without cookies. With your consent, we set statistics cookies and can personalise usage. More information: {privacy}.",
+    "privacy": "Privacy policy",
+    "ablehnen": "Decline",
+    "akzeptieren": "Accept",
+    "appWechseln": "Switch app",
+    "pdfExtrahieren": "Extract PDF as text",
+    "dateiHochladen": "Upload file",
+    "close": "Close",
+    "fahrplanTitel": "Roadmap",
+    "fahrplanLeer": "Open a manuscript to see the roadmap.",
+    "auftragNr": "Order {id}",
+    "imOrganizer": "Open in Organizer",
+    "ziel": "Goal:",
+    "naechsterSchritt": "Next step:",
+    "aktuell": "current",
+    "keinAuftrag": "No order open.",
+    "braehtLaenger": "The roadmap is taking longer than usual.",
+    "erneutLaden": "Reload",
+    "wirdGeladen": "Loading roadmap \u2026",
+    "nichtLesbar": "The roadmap could not be read.",
+    "nichtErreichbar": "The roadmap is currently unavailable.",
+    "etappe": "Stage"
+  },
+  "fr": {
+    "homeAria": "{brand} {wordmark} \u2013 vers la page d'accueil",
+    "menu": "Menu",
+    "navMain": "Navigation principale",
+    "navMobile": "Navigation mobile",
+    "fahrplan": "Feuille de route",
+    "preise": "Tarifs",
+    "anmelden": "Se connecter",
+    "registrieren": "S'inscrire",
+    "neuesManuskript": "Nouveau manuscrit",
+    "meinKonto": "Mon compte",
+    "kontodaten": "Donn\xE9es du compte",
+    "shop": "Boutique",
+    "ausloggen": "Se d\xE9connecter",
+    "sprache": "Langue",
+    "consentAria": "Consentement \xE0 l'analyse d'utilisation",
+    "consentText": "Sans ton consentement, nous mesurons l'utilisation de mani\xE8re anonyme et sans cookies. Avec ton accord, nous d\xE9posons des cookies statistiques et pouvons personnaliser l'utilisation. Plus d'informations : {privacy}.",
+    "privacy": "Politique de confidentialit\xE9",
+    "ablehnen": "Refuser",
+    "akzeptieren": "Accepter",
+    "appWechseln": "Changer d'app",
+    "pdfExtrahieren": "Extraire le PDF en texte",
+    "dateiHochladen": "T\xE9l\xE9verser un fichier",
+    "close": "Fermer",
+    "fahrplanTitel": "Feuille de route",
+    "fahrplanLeer": "Ouvre un manuscrit pour voir la feuille de route.",
+    "auftragNr": "Commande {id}",
+    "imOrganizer": "Ouvrir dans l'Organizer",
+    "ziel": "Objectif :",
+    "naechsterSchritt": "Prochaine \xE9tape :",
+    "aktuell": "en cours",
+    "keinAuftrag": "Aucune commande ouverte.",
+    "braehtLaenger": "La feuille de route met plus de temps que pr\xE9vu.",
+    "erneutLaden": "Recharger",
+    "wirdGeladen": "Chargement de la feuille de route \u2026",
+    "nichtLesbar": "La feuille de route n'a pas pu \xEAtre lue.",
+    "nichtErreichbar": "La feuille de route est momentan\xE9ment inaccessible.",
+    "etappe": "\xC9tape"
+  },
+  "es": {
+    "homeAria": "{brand} {wordmark} \u2013 a la p\xE1gina de inicio",
+    "menu": "Men\xFA",
+    "navMain": "Navegaci\xF3n principal",
+    "navMobile": "Navegaci\xF3n m\xF3vil",
+    "fahrplan": "Hoja de ruta",
+    "preise": "Precios",
+    "anmelden": "Iniciar sesi\xF3n",
+    "registrieren": "Registrarse",
+    "neuesManuskript": "Nuevo manuscrito",
+    "meinKonto": "Mi cuenta",
+    "kontodaten": "Datos de la cuenta",
+    "shop": "Tienda",
+    "ausloggen": "Cerrar sesi\xF3n",
+    "sprache": "Idioma",
+    "consentAria": "Consentimiento para el an\xE1lisis de uso",
+    "consentText": "Sin tu consentimiento, medimos el uso de forma an\xF3nima y sin cookies. Con tu consentimiento, utilizamos cookies estad\xEDsticas y podemos personalizar el uso. M\xE1s informaci\xF3n: {privacy}.",
+    "privacy": "Pol\xEDtica de privacidad",
+    "ablehnen": "Rechazar",
+    "akzeptieren": "Aceptar",
+    "appWechseln": "Cambiar de app",
+    "pdfExtrahieren": "Extraer PDF como texto",
+    "dateiHochladen": "Subir archivo",
+    "close": "Cerrar",
+    "fahrplanTitel": "Hoja de ruta",
+    "fahrplanLeer": "Abre un manuscrito para ver la hoja de ruta.",
+    "auftragNr": "Pedido {id}",
+    "imOrganizer": "Abrir en Organizer",
+    "ziel": "Objetivo:",
+    "naechsterSchritt": "Siguiente paso:",
+    "aktuell": "actual",
+    "keinAuftrag": "No hay ning\xFAn pedido abierto.",
+    "braehtLaenger": "La hoja de ruta est\xE1 tardando m\xE1s de lo habitual.",
+    "erneutLaden": "Volver a cargar",
+    "wirdGeladen": "Cargando hoja de ruta \u2026",
+    "nichtLesbar": "No se pudo leer la hoja de ruta.",
+    "nichtErreichbar": "La hoja de ruta no est\xE1 disponible en este momento.",
+    "etappe": "Etapa"
+  },
+  "it": {
+    "homeAria": "{brand} {wordmark} \u2013 alla pagina iniziale",
+    "menu": "Menu",
+    "navMain": "Navigazione principale",
+    "navMobile": "Navigazione mobile",
+    "fahrplan": "Tabella di marcia",
+    "preise": "Prezzi",
+    "anmelden": "Accedi",
+    "registrieren": "Registrati",
+    "neuesManuskript": "Nuovo manoscritto",
+    "meinKonto": "Il mio account",
+    "kontodaten": "Dati dell'account",
+    "shop": "Negozio",
+    "ausloggen": "Disconnettiti",
+    "sprache": "Lingua",
+    "consentAria": "Consenso all'analisi dell'utilizzo",
+    "consentText": "Senza il tuo consenso, misuriamo l'utilizzo in modo anonimo e senza cookie. Con il tuo consenso, impostiamo cookie statistici e possiamo personalizzare l'utilizzo. Maggiori informazioni: {privacy}.",
+    "privacy": "Informativa sulla privacy",
+    "ablehnen": "Rifiuta",
+    "akzeptieren": "Accetta",
+    "appWechseln": "Cambia app",
+    "pdfExtrahieren": "Estrai PDF come testo",
+    "dateiHochladen": "Carica file",
+    "close": "Chiudi",
+    "fahrplanTitel": "Tabella di marcia",
+    "fahrplanLeer": "Apri un manoscritto per vedere la tabella di marcia.",
+    "auftragNr": "Ordine {id}",
+    "imOrganizer": "Apri in Organizer",
+    "ziel": "Obiettivo:",
+    "naechsterSchritt": "Passo successivo:",
+    "aktuell": "attuale",
+    "keinAuftrag": "Nessun ordine aperto.",
+    "braehtLaenger": "La tabella di marcia sta richiedendo pi\xF9 tempo del previsto.",
+    "erneutLaden": "Ricarica",
+    "wirdGeladen": "Caricamento tabella di marcia \u2026",
+    "nichtLesbar": "Impossibile leggere la tabella di marcia.",
+    "nichtErreichbar": "La tabella di marcia non \xE8 al momento disponibile.",
+    "etappe": "Tappa"
+  },
+  "nl": {
+    "homeAria": "{brand} {wordmark} \u2013 naar de startpagina",
+    "menu": "Menu",
+    "navMain": "Hoofdnavigatie",
+    "navMobile": "Mobiele navigatie",
+    "fahrplan": "Stappenplan",
+    "preise": "Prijzen",
+    "anmelden": "Inloggen",
+    "registrieren": "Registreren",
+    "neuesManuskript": "Nieuw manuscript",
+    "meinKonto": "Mijn account",
+    "kontodaten": "Accountgegevens",
+    "shop": "Shop",
+    "ausloggen": "Uitloggen",
+    "sprache": "Taal",
+    "consentAria": "Toestemming voor gebruiksstatistieken",
+    "consentText": "Zonder je toestemming meten we het gebruik anoniem en zonder cookies. Met je toestemming plaatsen we statistische cookies en kunnen we het gebruik personaliseren. Meer informatie: {privacy}.",
+    "privacy": "Privacybeleid",
+    "ablehnen": "Weigeren",
+    "akzeptieren": "Accepteren",
+    "appWechseln": "App wisselen",
+    "pdfExtrahieren": "Pdf als tekst extraheren",
+    "dateiHochladen": "Bestand uploaden",
+    "close": "Sluiten",
+    "fahrplanTitel": "Stappenplan",
+    "fahrplanLeer": "Open een manuscript om het stappenplan te zien.",
+    "auftragNr": "Opdracht {id}",
+    "imOrganizer": "Openen in Organizer",
+    "ziel": "Doel:",
+    "naechsterSchritt": "Volgende stap:",
+    "aktuell": "actueel",
+    "keinAuftrag": "Geen opdracht geopend.",
+    "braehtLaenger": "Het stappenplan heeft wat meer tijd nodig.",
+    "erneutLaden": "Opnieuw laden",
+    "wirdGeladen": "Stappenplan wordt geladen \u2026",
+    "nichtLesbar": "Het stappenplan kon niet worden gelezen.",
+    "nichtErreichbar": "Het stappenplan is momenteel niet bereikbaar.",
+    "etappe": "Etappe"
+  },
+  "pt": {
+    "homeAria": "{brand} {wordmark} \u2013 para a p\xE1gina inicial",
+    "menu": "Menu",
+    "navMain": "Navega\xE7\xE3o principal",
+    "navMobile": "Navega\xE7\xE3o m\xF3vel",
+    "fahrplan": "Roteiro",
+    "preise": "Pre\xE7os",
+    "anmelden": "Iniciar sess\xE3o",
+    "registrieren": "Registar",
+    "neuesManuskript": "Novo manuscrito",
+    "meinKonto": "A minha conta",
+    "kontodaten": "Dados da conta",
+    "shop": "Loja",
+    "ausloggen": "Terminar sess\xE3o",
+    "sprache": "Idioma",
+    "consentAria": "Consentimento para an\xE1lise de utiliza\xE7\xE3o",
+    "consentText": "Sem o teu consentimento, medimos a utiliza\xE7\xE3o de forma an\xF3nima e sem cookies. Com o teu consentimento, utilizamos cookies estat\xEDsticos e podemos personalizar a utiliza\xE7\xE3o. Mais informa\xE7\xF5es: {privacy}.",
+    "privacy": "Pol\xEDtica de privacidade",
+    "ablehnen": "Recusar",
+    "akzeptieren": "Aceitar",
+    "appWechseln": "Mudar de app",
+    "pdfExtrahieren": "Extrair PDF como texto",
+    "dateiHochladen": "Carregar ficheiro",
+    "close": "Fechar",
+    "fahrplanTitel": "Roteiro",
+    "fahrplanLeer": "Abre um manuscrito para veres o roteiro.",
+    "auftragNr": "Pedido {id}",
+    "imOrganizer": "Abrir no Organizer",
+    "ziel": "Objetivo:",
+    "naechsterSchritt": "Passo seguinte:",
+    "aktuell": "atual",
+    "keinAuftrag": "Nenhum pedido aberto.",
+    "braehtLaenger": "O roteiro est\xE1 a demorar mais do que o habitual.",
+    "erneutLaden": "Recarregar",
+    "wirdGeladen": "A carregar o roteiro \u2026",
+    "nichtLesbar": "N\xE3o foi poss\xEDvel ler o roteiro.",
+    "nichtErreichbar": "O roteiro est\xE1 atualmente indispon\xEDvel.",
+    "etappe": "Etapa"
+  }
+};
+function shellTexte(sprache = "de") {
+  return { ...SHELL_TEXTE[sprache], tarifZeichen: TEXT[sprache].tarifZeichen };
+}
+
 // src/hauptmenue/urls.ts
-function homepageUrl(cfg = {}) {
-  if (cfg.homepage) return cfg.homepage;
-  return getResolvedShellConfig()?.urls.homepage ?? "";
+function homepageMitSprache(href, lang) {
+  if (!href) return href;
+  try {
+    const dest = new URL(href);
+    if (dest.protocol !== "https:" || dest.username || dest.password) return href;
+    dest.searchParams.set("sgo_lang", lang && /^[a-z]{2}$/i.test(lang) ? lang.toLowerCase() : uiSprache());
+    return dest.href;
+  } catch {
+    return href;
+  }
+}
+function homepageUrl(cfg = {}, lang) {
+  if (cfg.homepage) return homepageMitSprache(cfg.homepage, lang);
+  return homepageMitSprache(getResolvedShellConfig()?.urls.homepage ?? "", lang);
 }
 function homepageTabName() {
   return getResolvedShellConfig()?.urls.homepageTab ?? "shell-homepage";
@@ -1017,7 +1552,7 @@ function openHomepage(href) {
   const tab = window.open("", homepageTabName());
   if (!tab) return null;
   try {
-    if (!tab.location.href || tab.location.href === "about:blank") tab.location.href = href;
+    if (!tab.location.href || tab.location.href === "about:blank") tab.location.href = homepageMitSprache(href);
   } catch {
   }
   tab.focus();
@@ -1082,7 +1617,7 @@ function AppWechseln({
   const itemCls2 = "flex min-h-11 items-start gap-2.5 rounded-md px-2 py-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { className, "data-app-wechseln": "", "data-nav-key": "apps", children: [
-      "App wechseln",
+      shellTexte(sprache).appWechseln,
       /* @__PURE__ */ jsx(ChevronDown, { className: "size-4 opacity-80", "aria-hidden": "true" })
     ] }),
     /* @__PURE__ */ jsx(
@@ -1196,16 +1731,19 @@ var sheetVariants = cva(
     }
   }
 );
-var SheetContent = React.forwardRef(({ side = "right", className, children, ...props }, ref) => /* @__PURE__ */ jsxs(SheetPortal, { children: [
-  /* @__PURE__ */ jsx(SheetOverlay, {}),
-  /* @__PURE__ */ jsxs(SheetPrimitive.Content, { ref, className: cn(sheetVariants({ side }), className), ...props, children: [
-    /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary", children: [
-      /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
-      /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
-    ] }),
-    children
-  ] })
-] }));
+var SheetContent = React.forwardRef(({ side = "right", className, children, closeLabel, ...props }, ref) => {
+  const shellLang = useOptionalShell()?.sprache ?? "de";
+  return /* @__PURE__ */ jsxs(SheetPortal, { children: [
+    /* @__PURE__ */ jsx(SheetOverlay, {}),
+    /* @__PURE__ */ jsxs(SheetPrimitive.Content, { ref, className: cn(sheetVariants({ side }), className), ...props, children: [
+      /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary", children: [
+        /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
+        /* @__PURE__ */ jsx("span", { className: "sr-only", children: closeLabel ?? shellTexte(shellLang).close })
+      ] }),
+      children
+    ] })
+  ] });
+});
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 var SheetHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-2 text-center sm:text-left", className), ...props });
 SheetHeader.displayName = "SheetHeader";
@@ -1286,6 +1824,40 @@ function TarifTank({
   ] }) });
 }
 var itemCls = "cursor-pointer rounded-sm px-3 py-2 text-sm font-semibold focus:bg-muted";
+function SprachUmschalter({ sprache = "de", onWahl }) {
+  const shell = useOptionalShell();
+  const texte = shellTexte(sprache);
+  const waehle = (lang) => {
+    if (onWahl) {
+      onWahl(lang);
+      return;
+    }
+    const cfg = shell?.config;
+    void waehleSprache(lang, {
+      storageKey: cfg?.storageKeys.lang,
+      speichern: cfg && shell?.auth === "user" ? (locale) => cfg.api(cfg.endpoints.uiLocale, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale }) }) : void 0
+    });
+  };
+  return /* @__PURE__ */ jsxs("div", { role: "group", "aria-label": texte.sprache, "data-testid": "sprach-umschalter", className: "flex flex-wrap items-center gap-1 border-t border-border px-3 py-2", children: [
+    /* @__PURE__ */ jsx("span", { className: "mr-1 text-xs text-muted-foreground", children: texte.sprache }),
+    SPRACH_OPTIONEN.map((lang) => /* @__PURE__ */ jsx(
+      "button",
+      {
+        type: "button",
+        "data-sprache": lang,
+        "aria-pressed": lang === sprache,
+        onClick: (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          waehle(lang);
+        },
+        className: "rounded-sm px-2 py-1 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/40 " + (lang === sprache ? "bg-primary text-primary-foreground" : "text-foreground hover:text-primary"),
+        children: lang.toUpperCase()
+      },
+      lang
+    ))
+  ] });
+}
 function KontoDropdown({
   kontoHref,
   shopHref,
@@ -1293,22 +1865,25 @@ function KontoDropdown({
   konto,
   status,
   sprache,
+  sprachwahl = true,
   onLogout,
   onKaufHref
 }) {
+  const texte = shellTexte(sprache);
   const kaufHref = shopHref || kontoHref;
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
     /* @__PURE__ */ jsxs(DropdownMenuTrigger, { "data-nav-key": "konto", className: "inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary", children: [
-      "Mein Konto",
+      texte.meinKonto,
       /* @__PURE__ */ jsx(ChevronDown, { className: "size-4 opacity-80", "aria-hidden": "true" })
     ] }),
     /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", className: "min-w-56 rounded-md border border-ink-border bg-card p-1 text-ink shadow-lg", children: [
       /* @__PURE__ */ jsx(TarifTank, { tarif, konto, kontoHref, shopHref, status, sprache, onKaufHref }),
       view.showKauf ? /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kaufHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, kaufHref, onKaufHref), children: kontoKaufLabel(sprache ?? "de") }) }) : null,
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: "Tarif & Zeichen" }) }),
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: "Kontodaten" }) }),
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: "Shop" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, "data-kauf-tab": "tarif", onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref), children: texte.tarifZeichen }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: kontoHref, children: texte.kontodaten }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, className: itemCls, children: /* @__PURE__ */ jsx("a", { href: shopHref, "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, shopHref, onKaufHref), children: texte.shop }) }),
+      sprachwahl ? /* @__PURE__ */ jsx(SprachUmschalter, { sprache }) : null,
       /* @__PURE__ */ jsx(
         DropdownMenuItem,
         {
@@ -1317,7 +1892,7 @@ function KontoDropdown({
             e.preventDefault();
             onLogout();
           },
-          children: "Ausloggen"
+          children: texte.ausloggen
         }
       )
     ] })
@@ -1351,13 +1926,19 @@ function Hauptmenue(props = {}) {
   const konto = props.konto ?? shell?.konto;
   const tankStatus = props.tankStatus ?? shell?.tankStatus ?? "loading";
   const sprache = props.sprache ?? shell?.sprache;
+  const texte = shellTexte(sprache);
   const onLogout = props.onLogout ?? cfg?.onLogout ?? (() => {
   });
   const onKaufHref = props.onKaufHref ?? cfg?.onKaufHref;
   const includeBrand = props.includeBrand ?? true;
   const apps = props.apps ?? cfg?.apps;
   const neuesManuskript = props.neuesManuskript ?? { mode: "organizer", returnHref: "" };
-  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage });
+  const spracheHome = typeof sprache === "string" ? sprache : void 0;
+  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
+  const frischHome = (el) => {
+    const aktuell = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
+    if (aktuell && el.getAttribute("href") !== aktuell) el.setAttribute("href", aktuell);
+  };
   const organizerHref = appDeepLink("organizer", kontext, { ...urls, apps });
   return /* @__PURE__ */ jsxs("div", { className: cn("sh-header", props.className), "data-shell-header": "", children: [
     includeBrand ? /* @__PURE__ */ jsxs(
@@ -1365,7 +1946,10 @@ function Hauptmenue(props = {}) {
       {
         href: home,
         className: "sh-brand",
-        "aria-label": `${brandName} ${wordmark} \u2013 zur Homepage`.trim(),
+        onMouseDown: (e) => frischHome(e.currentTarget),
+        onFocus: (e) => frischHome(e.currentTarget),
+        onContextMenu: (e) => frischHome(e.currentTarget),
+        "aria-label": texte.homeAria.replace("{brand}", brandName).replace("{wordmark}", wordmark).trim(),
         onClick: (e) => {
           if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
           if (openHomepage(home)) e.preventDefault();
@@ -1376,7 +1960,7 @@ function Hauptmenue(props = {}) {
         ]
       }
     ) : null,
-    /* @__PURE__ */ jsx("nav", { "aria-label": "Hauptnavigation", "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsx(
+    /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMain, "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsx("div", { "data-sh-own": "", style: { display: "contents" }, children: /* @__PURE__ */ jsx(
       NavEintraege,
       {
         aktuelleApp,
@@ -1398,14 +1982,15 @@ function Hauptmenue(props = {}) {
         konto,
         tankStatus,
         sprache,
+        sprachwahl: props.sprachwahl,
         onLogout,
         onKaufHref,
         apps
       }
-    ) }),
+    ) }) }),
     /* @__PURE__ */ jsxs(Sheet, { children: [
-      /* @__PURE__ */ jsx(SheetTrigger, { className: "sh-nav-toggle", "aria-label": "Men\xFC", "data-nav-toggle": "", children: /* @__PURE__ */ jsx(Menu, { className: "size-5", "aria-hidden": "true" }) }),
-      /* @__PURE__ */ jsx(SheetContent, { side: "right", className: "flex flex-col gap-4 overflow-y-auto", children: /* @__PURE__ */ jsx("nav", { "aria-label": "Mobilnavigation", className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(
+      /* @__PURE__ */ jsx(SheetTrigger, { className: "sh-nav-toggle", "aria-label": texte.menu, "data-nav-toggle": "", children: /* @__PURE__ */ jsx(Menu, { className: "size-5", "aria-hidden": "true" }) }),
+      /* @__PURE__ */ jsx(SheetContent, { side: "right", closeLabel: texte.close, className: "sh-nav-sheet flex flex-col gap-4 overflow-y-auto", "data-nav-sheet": "", children: /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMobile, className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(
         NavEintraege,
         {
           aktuelleApp,
@@ -1427,6 +2012,7 @@ function Hauptmenue(props = {}) {
           konto,
           tankStatus,
           sprache,
+          sprachwahl: props.sprachwahl,
           onLogout,
           onKaufHref,
           apps
@@ -1455,6 +2041,7 @@ function NavEintraege({
   konto,
   tankStatus,
   sprache,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
   apps
@@ -1462,12 +2049,13 @@ function NavEintraege({
   if (auth === "loading") {
     return /* @__PURE__ */ jsx("div", { "aria-hidden": "true", className: "h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" });
   }
+  const texte = shellTexte(sprache);
   return navOrder(auth === "user").map((key) => {
     switch (key) {
       case "organizer":
         return aktuelleApp === "organizer" ? null : /* @__PURE__ */ jsx(Link, { href: organizerHref, app: "organizer", className: navCls2, "data-nav-key": "organizer", children: "Organizer" }, key);
       case "neu":
-        return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls, className: navCls2 }, key);
+        return /* @__PURE__ */ jsx(NeuesManuskriptKnopf, { neu: neuesManuskript, urls, sprache, className: navCls2 }, key);
       case "apps":
         if (!appWechselnSichtbar) return null;
         return /* @__PURE__ */ jsx(
@@ -1484,7 +2072,7 @@ function NavEintraege({
         );
       case "fahrplan":
         if (!fahrplanSichtbar) return null;
-        return /* @__PURE__ */ jsx("button", { type: "button", className: navCls2, "data-nav-key": "fahrplan", title: "Fahrplan", onClick: () => onFahrplan(), children: "Fahrplan" }, key);
+        return /* @__PURE__ */ jsx("button", { type: "button", className: navCls2, "data-nav-key": "fahrplan", title: texte.fahrplan, onClick: () => onFahrplan(), children: texte.fahrplan }, key);
       case "konto":
         return /* @__PURE__ */ jsx(
           KontoDropdown,
@@ -1495,54 +2083,57 @@ function NavEintraege({
             konto,
             status: tankStatus,
             sprache,
+            sprachwahl,
             onLogout,
             onKaufHref
           },
           key
         );
       case "preise":
-        return /* @__PURE__ */ jsx("a", { href: preiseHref, className: navCls2, "data-nav-key": "preise", "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, preiseHref, onKaufHref), children: "Preise" }, key);
+        return /* @__PURE__ */ jsx("a", { href: preiseHref, className: navCls2, "data-nav-key": "preise", "data-kauf-tab": "shop", onClick: (event) => kaufNavClick(event, preiseHref, onKaufHref), children: texte.preise }, key);
       case "anmelden":
-        return /* @__PURE__ */ jsx("a", { href: loginHref, className: navCls2, "data-nav-key": "anmelden", children: "Anmelden" }, key);
+        return /* @__PURE__ */ jsx("a", { href: loginHref, className: navCls2, "data-nav-key": "anmelden", children: texte.anmelden }, key);
       case "registrieren":
-        return /* @__PURE__ */ jsx(Button, { asChild: true, className: "shrink-0 rounded-full px-5 py-2.5", children: /* @__PURE__ */ jsx("a", { href: loginHref, "data-nav-key": "registrieren", children: "Registrieren" }) }, key);
+        return /* @__PURE__ */ jsx(Button, { asChild: true, className: "shrink-0 rounded-full px-5 py-2.5", children: /* @__PURE__ */ jsx("a", { href: loginHref, "data-nav-key": "registrieren", children: texte.registrieren }) }, key);
     }
   });
 }
 function NeuesManuskriptKnopf({
   neu,
   urls,
-  className
+  className,
+  sprache
 }) {
+  const texte = shellTexte(sprache);
   const pdf = neu.onPdfUpload ? /* @__PURE__ */ jsx(
     DropdownMenuItem,
     {
       className: "cursor-pointer",
       onSelect: () => neu.onPdfUpload?.(),
       "data-neues-manuskript": "pdf",
-      children: "PDF als Text extrahieren"
+      children: texte.pdfExtrahieren
     }
   ) : null;
   if (neu.mode === "upload") {
     if (!pdf) {
-      return /* @__PURE__ */ jsx("button", { type: "button", className, onClick: neu.onClick, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: "Neues Manuskript" });
+      return /* @__PURE__ */ jsx("button", { type: "button", className, onClick: neu.onClick, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: texte.neuesManuskript });
     }
     return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
-      /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: "Neues Manuskript" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "upload", "data-nav-key": "neu", children: texte.neuesManuskript }) }),
       /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", children: [
-        /* @__PURE__ */ jsx(DropdownMenuItem, { className: "cursor-pointer", onSelect: () => neu.onClick(), "data-neues-manuskript": "upload-file", children: "Datei hochladen" }),
+        /* @__PURE__ */ jsx(DropdownMenuItem, { className: "cursor-pointer", onSelect: () => neu.onClick(), "data-neues-manuskript": "upload-file", children: texte.dateiHochladen }),
         pdf
       ] })
     ] });
   }
   const href = organizerUploadUrl(neu.returnHref ?? "", urls);
   if (!pdf) {
-    return /* @__PURE__ */ jsx("a", { href, className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: "Neues Manuskript" });
+    return /* @__PURE__ */ jsx("a", { href, className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: texte.neuesManuskript });
   }
   return /* @__PURE__ */ jsxs(DropdownMenu, { children: [
-    /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: "Neues Manuskript" }) }),
+    /* @__PURE__ */ jsx(DropdownMenuTrigger, { asChild: true, children: /* @__PURE__ */ jsx("button", { type: "button", className, "data-neues-manuskript": "organizer", "data-nav-key": "neu", children: texte.neuesManuskript }) }),
     /* @__PURE__ */ jsxs(DropdownMenuContent, { align: "end", children: [
-      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, children: /* @__PURE__ */ jsx("a", { href, "data-neues-manuskript": "organizer-file", children: "Datei hochladen" }) }),
+      /* @__PURE__ */ jsx(DropdownMenuItem, { asChild: true, children: /* @__PURE__ */ jsx("a", { href, "data-neues-manuskript": "organizer-file", children: texte.dateiHochladen }) }),
       pdf
     ] })
   ] });
@@ -1551,6 +2142,111 @@ function NeuesManuskriptKnopf({
 // src/fahrplan/api.ts
 function fahrplanPfad(orderId) {
   return `/faelle/${encodeURIComponent(orderId)}/prozess`;
+}
+
+// src/fahrplan/texte.ts
+var FAHRPLAN_SCHRITT_TEXTE = {
+  befunde: { de: "Befunde verbessern", en: "Fix findings", fr: "Am\xE9liorer les observations", es: "Corregir hallazgos", it: "Migliorare i riscontri", nl: "Bevindingen verbeteren", pt: "Melhorar as observa\xE7\xF5es" },
+  stil_lektorat: { de: "Stil-Lektorat", en: "Style editing", fr: "R\xE9vision de style", es: "Correcci\xF3n de estilo", it: "Editing stilistico", nl: "Stijlredactie", pt: "Revis\xE3o de estilo" },
+  stilverbesserung: { de: "Punktuelle Stilverbesserung", en: "Targeted style improvement", fr: "Am\xE9lioration ponctuelle du style", es: "Mejora puntual del estilo", it: "Miglioramento mirato dello stile", nl: "Gerichte stijlverbetering", pt: "Melhoria pontual do estilo" },
+  korrektorat: { de: "Finales Korrektorat", en: "Final proofreading", fr: "Correction finale", es: "Correcci\xF3n final", it: "Correzione finale", nl: "Eindcorrectie", pt: "Corre\xE7\xE3o final" },
+  ziel_waehlen: { de: "Verlag oder Selbstverlag", en: "Publisher or self-publishing", fr: "Maison d\u2019\xE9dition ou auto\xE9dition", es: "Editorial o autoedici\xF3n", it: "Casa editrice o autopubblicazione", nl: "Uitgeverij of selfpublishing", pt: "Editora ou autopublica\xE7\xE3o" },
+  verlagsexpose: { de: "Verlagsexpos\xE9", en: "Synopsis for publishers", fr: "Synopsis pour les maisons d\u2019\xE9dition", es: "Sinopsis para editoriales", it: "Sinossi per le case editrici", nl: "Synopsis voor uitgeverijen", pt: "Sinopse para editoras" },
+  leseprobe_export: { de: "Leseprobe exportieren", en: "Export sample chapter", fr: "Exporter un extrait", es: "Exportar fragmento de muestra", it: "Esportare un estratto", nl: "Leesfragment exporteren", pt: "Exportar excerto" },
+  verlage_anschreiben: { de: "Agenturen und Verlage anschreiben", en: "Contact agencies and publishers", fr: "Contacter agences et maisons d\u2019\xE9dition", es: "Contactar con agencias y editoriales", it: "Contattare agenzie e case editrici", nl: "Contact opnemen met agentschappen en uitgeverijen", pt: "Contactar ag\xEAncias e editoras" },
+  mockup3d: { de: "3D-Mockup (kostenlos)", en: "3D mockup (free)", fr: "Mockup 3D (gratuit)", es: "Mockup 3D (gratuito)", it: "Mockup 3D (gratuito)", nl: "3D-mockup (kosteloos)", pt: "Mockup 3D (gratuito)" },
+  einreichen_print: { de: "Zur Print-Ver\xF6ffentlichung einreichen", en: "Submit for print publication", fr: "Soumettre pour la publication imprim\xE9e", es: "Enviar para publicaci\xF3n impresa", it: "Inviare per la pubblicazione cartacea", nl: "Indienen voor printpublicatie", pt: "Submeter para publica\xE7\xE3o impressa" },
+  einreichen_hoerbuch: { de: "H\xF6rbuch einreichen", en: "Submit audiobook", fr: "Soumettre le livre audio", es: "Enviar audiolibro", it: "Inviare audiolibro", nl: "Audioboek indienen", pt: "Submeter audiolivro" }
+};
+var FAHRPLAN_ETAPPE_TEXTE = {
+  text_ueberarbeiten: { de: "Text \xFCberarbeiten", en: "Revise text", fr: "Remanier le texte", es: "Revisar texto", it: "Rivedere il testo", nl: "Tekst herzien", pt: "Rever texto" },
+  ziel_waehlen: { de: "Ziel w\xE4hlen", en: "Select goal", fr: "Choisir un objectif", es: "Elegir objetivo", it: "Scegliere un obiettivo", nl: "Doel kiezen", pt: "Escolher objetivo" },
+  anderes: { de: "Buchdaten & Buchsatz", en: "Book details & typesetting", fr: "Donn\xE9es du livre et mise en pages", es: "Datos del libro y maquetaci\xF3n", it: "Dati del libro e impaginazione", nl: "Boekgegevens & opmaak", pt: "Dados do livro e pagina\xE7\xE3o" }
+};
+var FAHRPLAN_ZIEL_TEXTE = {
+  verlag: { de: "Verlag", en: "Publisher", fr: "Maison d\u2019\xE9dition", es: "Editorial", it: "Casa editrice", nl: "Uitgeverij", pt: "Editora" },
+  selbstverlag: { de: "Selbstverlag", en: "Self-publishing", fr: "Auto\xE9dition", es: "Autoedici\xF3n", it: "Autopubblicazione", nl: "Selfpublishing", pt: "Autopublica\xE7\xE3o" },
+  anderes: { de: "Anderes Ziel", en: "Other goal", fr: "Autre objectif", es: "Otro objetivo", it: "Altro obiettivo", nl: "Ander doel", pt: "Outro objetivo" }
+};
+var STATISCHE_HINWEISE = {
+  "Umschlag mit R\xFCcken passend zum Buchsatz gestalten.": {
+    de: "Umschlag mit R\xFCcken passend zum Buchsatz gestalten.",
+    en: "Design the cover with spine to match the typesetting.",
+    fr: "Con\xE7ois la couverture avec le dos, assortie \xE0 ta mise en pages.",
+    es: "Dise\xF1a la cubierta con lomo a juego con la maquetaci\xF3n.",
+    it: "Progetta la copertina con dorso adatta all\u2019impaginazione.",
+    nl: "Ontwerp het omslag met rug passend bij de opmaak.",
+    pt: "Desenha a capa com lombada a condizer com a pagina\xE7\xE3o."
+  },
+  "Kostenlos: Aus dem Umschlag entsteht ein 3D-Buchbild in vier Perspektiven.": {
+    de: "Kostenlos: Aus dem Umschlag entsteht ein 3D-Buchbild in vier Perspektiven.",
+    en: "Free: your cover becomes a 3D image of the book from four perspectives.",
+    fr: "Gratuit : ta couverture devient une image 3D du livre sous quatre angles.",
+    es: "Gratuito: tu cubierta se convierte en una imagen 3D del libro desde cuatro perspectivas.",
+    it: "Gratuito: la tua copertina diventa un\u2019immagine 3D del libro da quattro prospettive.",
+    nl: "Kosteloos: je omslag wordt een 3D-boekafbeelding vanuit vier perspectieven.",
+    pt: "Gratuito: a tua capa transforma-se numa imagem 3D do livro a partir de quatro perspetivas."
+  }
+};
+var LOCALE3 = { de: "de-DE", en: "en-GB", fr: "fr-FR", es: "es-ES", it: "it-IT", nl: "nl-NL", pt: "pt-PT" };
+function zahl2(n, sprache) {
+  try {
+    return n.toLocaleString(LOCALE3[sprache] ?? "de-DE");
+  } catch {
+    return String(n);
+  }
+}
+function deZahl(raw) {
+  if (!raw) return 0;
+  const n = Number(raw.replace(/[.\s\u202f\u00a0]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
+function gutachtenZuKurzText(minWords, words, sprache = "de") {
+  const min = zahl2(minWords > 0 ? minWords : 2e3, sprache);
+  if (words > 0) {
+    const n = zahl2(words, sprache);
+    if (sprache === "en") return `We don\u2019t offer a Manuscript Assessment (X-Ray) for texts under ${min} words (this text: ${n} words).`;
+    if (sprache === "fr") return `Nous ne proposons pas d\u2019Expertise (X-Ray) pour les textes de moins de ${min} mots (ton texte : ${n} mots).`;
+    if (sprache === "es") return `No ofrecemos un Informe de manuscrito (X-Ray) para textos de menos de ${min} palabras (tu texto: ${n} palabras).`;
+    if (sprache === "it") return `Non offriamo una Perizia (X-Ray) per testi con meno di ${min} parole (il tuo testo: ${n} parole).`;
+    if (sprache === "nl") return `Voor teksten van minder dan ${min} woorden bieden we geen Manuscriptbeoordeling (X-Ray) aan (je tekst: ${n} woorden).`;
+    if (sprache === "pt") return `N\xE3o disponibilizamos uma Avalia\xE7\xE3o de manuscrito (X-Ray) para textos com menos de ${min} palavras (o teu texto: ${n} palavras).`;
+    return `F\xFCr Texte unter ${min} W\xF6rtern bieten wir kein Gutachten (X-Ray) an (dieser Text: ${n} W\xF6rter).`;
+  }
+  if (sprache === "en") return `The manuscript is shorter than ${min} words. A Manuscript Assessment (X-Ray) can\u2019t be started yet.`;
+  if (sprache === "fr") return `Ton manuscrit compte moins de ${min} mots. L\u2019Expertise (X-Ray) ne peut pas encore \xEAtre lanc\xE9e.`;
+  if (sprache === "es") return `Tu manuscrito tiene menos de ${min} palabras. A\xFAn no se puede iniciar un Informe de manuscrito (X-Ray).`;
+  if (sprache === "it") return `Il tuo manoscritto ha meno di ${min} parole. Non \xE8 ancora possibile avviare una Perizia (X-Ray).`;
+  if (sprache === "nl") return `Je manuscript telt minder dan ${min} woorden. Een Manuscriptbeoordeling (X-Ray) kan nog niet worden gestart.`;
+  if (sprache === "pt") return `O teu manuscrito tem menos de ${min} palavras. Ainda n\xE3o \xE9 poss\xEDvel iniciar uma Avalia\xE7\xE3o de manuscrito (X-Ray).`;
+  return `Das Manuskript ist k\xFCrzer als ${min} W\xF6rter. Ein Gutachten (X-Ray) kann noch nicht gestartet werden.`;
+}
+var ZU_KURZ_RE = /^Für Texte unter ([\d.\s]+) Wörtern bieten wir kein .*?an(?: \(dieser Text: ([\d.\s]+) Wörter\))?\.?$/;
+var KUERZER_RE = /^Das Manuskript ist kürzer als ([\d.\s]+) Wörter\./;
+function fahrplanHinweis(step, sprache = "de") {
+  const params = step.hint_params ?? {};
+  if (step.hint_code === "gutachten_too_short") {
+    return gutachtenZuKurzText(Number(params["min_words"]) || 2e3, Number(params["words"]) || 0, sprache);
+  }
+  const raw = step.hint?.trim();
+  if (!raw) return void 0;
+  const statisch = STATISCHE_HINWEISE[raw];
+  if (statisch) return statisch[sprache] ?? raw;
+  const m = ZU_KURZ_RE.exec(raw);
+  if (m) return gutachtenZuKurzText(deZahl(m[1]), deZahl(m[2]), sprache);
+  const k2 = KUERZER_RE.exec(raw);
+  if (k2) return gutachtenZuKurzText(deZahl(k2[1]), 0, sprache);
+  return raw;
+}
+function fahrplanSchrittName(id, sprache = "de") {
+  return FAHRPLAN_SCHRITT_TEXTE[id]?.[sprache];
+}
+function fahrplanEtappeName(id, sprache = "de") {
+  return FAHRPLAN_ETAPPE_TEXTE[id]?.[sprache];
+}
+function fahrplanZielName(ziel, sprache = "de") {
+  if (!ziel) return void 0;
+  return FAHRPLAN_ZIEL_TEXTE[ziel]?.[sprache] ?? ziel;
 }
 
 // src/fahrplan/katalog.ts
@@ -1573,12 +2269,20 @@ function brandLabel(appId, apps) {
 function applySchritt(step, sprache, apps) {
   const appId = schrittAppId(step);
   const entry = appId ? katalogEintrag(appId) : void 0;
-  if (!entry) return step;
-  const hint = step.hint?.trim() ? step.hint : entry.claim[sprache];
+  const localHint = fahrplanHinweis(step, sprache);
+  if (!entry) {
+    const label = fahrplanSchrittName(step.id, sprache) ?? step.label;
+    const out = { ...step, label };
+    if (localHint) out.hint = localHint;
+    return out;
+  }
+  const hint = localHint ?? entry.claim[sprache];
   return { ...step, label: brandLabel(entry.id, apps) ?? entry.label[sprache], hint };
 }
 function applyEtappe(etappe2, sprache, apps) {
-  const group = katalogGruppe(etappeGruppeId(etappe2) ?? etappe2.id);
+  const direct = katalogGruppe(etappe2.id);
+  const group = direct ?? katalogGruppe(etappeGruppeId(etappe2) ?? etappe2.id);
+  const eigen = direct ? void 0 : fahrplanEtappeName(etappe2.id, sprache);
   const steps = etappe2.steps.map((step) => applySchritt(step, sprache, apps)).slice().sort((a, b) => {
     const ia = katalogIndex(schrittAppId(a) ?? a.id);
     const ib = katalogIndex(schrittAppId(b) ?? b.id);
@@ -1586,11 +2290,14 @@ function applyEtappe(etappe2, sprache, apps) {
   });
   return {
     ...etappe2,
-    label: group?.label[sprache] ?? etappe2.label,
+    label: eigen ?? group?.label[sprache] ?? etappe2.label,
     steps
   };
 }
+var ETAPPE_RANG = { text_ueberarbeiten: 0.1, ziel_waehlen: 0.2 };
 function gruppeRang(etappe2) {
+  const fest = ETAPPE_RANG[etappe2.id];
+  if (fest !== void 0) return fest;
   const id = etappeGruppeId(etappe2);
   const idx = APP_KATALOG_GRUPPEN.findIndex((g) => g.id === id);
   return idx === -1 ? APP_KATALOG_GRUPPEN.length + 1 : idx;
@@ -1627,6 +2334,10 @@ function schritt(raw) {
   if (etappe2) out.etappe = etappe2;
   if (cta) out.cta = cta;
   if (hint) out.hint = hint;
+  const hintCode = str(s["hint_code"]);
+  if (hintCode) out.hint_code = hintCode;
+  const hintParams = rec(s["hint_params"]);
+  if (hintCode && hintParams) out.hint_params = hintParams;
   if (linkRaw) out.link = linkRaw;
   return out;
 }
@@ -1667,33 +2378,29 @@ function parseFahrplan(raw, fallbackOrderId = "") {
   if (next_step) out.next_step = next_step;
   return out;
 }
-function statusLabel(status) {
-  switch (status) {
-    case "erledigt":
-      return "erledigt";
-    case "laeuft":
-      return "l\xE4uft";
-    case "uebersprungen":
-      return "\xFCbersprungen";
-    case "veraltet":
-      return "veraltet";
-    case "demnaechst":
-      return "demn\xE4chst";
-    case "nicht_verfuegbar":
-      return "nicht verf\xFCgbar";
-    case "optional":
-      return "optional";
-    default:
-      return "offen";
-  }
+var STATUS_TEXT = {
+  de: { erledigt: "erledigt", laeuft: "l\xE4uft", uebersprungen: "\xFCbersprungen", veraltet: "veraltet", demnaechst: "demn\xE4chst", nicht_verfuegbar: "nicht verf\xFCgbar", optional: "optional", offen: "offen" },
+  en: { erledigt: "done", laeuft: "in progress", uebersprungen: "skipped", veraltet: "outdated", demnaechst: "coming soon", nicht_verfuegbar: "not available", optional: "optional", offen: "open" },
+  fr: { erledigt: "termin\xE9", laeuft: "en cours", uebersprungen: "ignor\xE9", veraltet: "obsol\xE8te", demnaechst: "bient\xF4t", nicht_verfuegbar: "indisponible", optional: "facultatif", offen: "ouvert" },
+  es: { erledigt: "completado", laeuft: "en curso", uebersprungen: "omitido", veraltet: "obsoleto", demnaechst: "pr\xF3ximamente", nicht_verfuegbar: "no disponible", optional: "opcional", offen: "abierto" },
+  it: { erledigt: "completato", laeuft: "in corso", uebersprungen: "saltato", veraltet: "obsoleto", demnaechst: "prossimamente", nicht_verfuegbar: "non disponibile", optional: "facoltativo", offen: "aperto" },
+  nl: { erledigt: "voltooid", laeuft: "bezig", uebersprungen: "overgeslagen", veraltet: "verouderd", demnaechst: "binnenkort", nicht_verfuegbar: "niet beschikbaar", optional: "optioneel", offen: "open" },
+  pt: { erledigt: "conclu\xEDdo", laeuft: "em curso", uebersprungen: "ignorado", veraltet: "obsoleto", demnaechst: "em breve", nicht_verfuegbar: "indispon\xEDvel", optional: "opcional", offen: "aberto" }
+};
+function statusLabel(status, sprache = "de") {
+  const table = STATUS_TEXT[sprache] ?? STATUS_TEXT.de;
+  return table[status] ?? table["offen"] ?? "offen";
 }
 var FAHRPLAN_TIMEOUT_MS = 2e4;
 function useFahrplanLoad({
   open,
   orderId,
   fetchFahrplan,
-  timeoutMs = FAHRPLAN_TIMEOUT_MS
+  timeoutMs = FAHRPLAN_TIMEOUT_MS,
+  sprache = "de"
 }) {
+  const texteRef = useRef(shellTexte(sprache));
+  texteRef.current = shellTexte(sprache);
   const id = orderId?.trim() || "";
   const [doc, setDoc] = useState(null);
   const [error, setError] = useState(null);
@@ -1725,11 +2432,11 @@ function useFahrplanLoad({
       if (ac.signal.aborted) return;
       const parsed = parseFahrplan(raw, id);
       setDoc(parsed);
-      if (!parsed) setError("Der Fahrplan konnte nicht gelesen werden.");
+      if (!parsed) setError(texteRef.current.nichtLesbar);
     }).catch((e) => {
       if (ac.signal.aborted) return;
       setDoc(null);
-      setError(e instanceof Error ? e.message : "Der Fahrplan ist gerade nicht erreichbar.");
+      setError(e instanceof Error ? e.message : texteRef.current.nichtErreichbar);
     }).finally(() => {
       settled = true;
       globalThis.clearTimeout(wait);
@@ -1760,15 +2467,16 @@ function FahrplanPanel({
 }) {
   const shell = useOptionalShell();
   const lang = sprache ?? shell?.sprache ?? "de";
-  const loaded2 = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs });
+  const loaded2 = useFahrplanLoad({ open, orderId, fetchFahrplan, timeoutMs, sprache: lang });
+  const texte = shellTexte(lang);
   const { id, error, loading, slow, reload } = loaded2;
   const doc = loaded2.doc ? applyKatalogToFahrplan(loaded2.doc, lang, shell?.config.apps) : loaded2.doc;
   if (!open) return null;
   const jumpHref = organizerHref?.trim() || "";
-  return /* @__PURE__ */ jsx(Sheet, { open, onOpenChange, children: /* @__PURE__ */ jsxs(SheetContent, { side: "right", className: cn("flex w-full flex-col overflow-y-auto sm:max-w-md", className), "data-fahrplan-panel": "", children: [
+  return /* @__PURE__ */ jsx(Sheet, { open, onOpenChange, children: /* @__PURE__ */ jsxs(SheetContent, { side: "right", closeLabel: texte.close, className: cn("flex w-full flex-col overflow-y-auto sm:max-w-md", className), "data-fahrplan-panel": "", children: [
     /* @__PURE__ */ jsxs(SheetHeader, { children: [
-      /* @__PURE__ */ jsx(SheetTitle, { className: "font-display text-2xl", children: "Fahrplan" }),
-      /* @__PURE__ */ jsx(SheetDescription, { children: id ? doc?.title || `Auftrag ${id}` : "\xD6ffne ein Manuskript, um den Fahrplan zu sehen." })
+      /* @__PURE__ */ jsx(SheetTitle, { className: "font-display text-2xl", children: texte.fahrplanTitel }),
+      /* @__PURE__ */ jsx(SheetDescription, { children: id ? doc?.title || texte.auftragNr.replace("{id}", id) : texte.fahrplanLeer })
     ] }),
     /* @__PURE__ */ jsxs("div", { className: "mt-6 space-y-6", children: [
       id && jumpHref ? /* @__PURE__ */ jsx(
@@ -1779,20 +2487,23 @@ function FahrplanPanel({
           caseId: id,
           className: "inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground",
           "data-fahrplan-organizer": "",
-          children: "Im Organizer \xF6ffnen"
+          children: texte.imOrganizer
         }
       ) : null,
       doc?.ziel ? /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
-        "Ziel: ",
-        doc.ziel
+        texte.ziel,
+        " ",
+        fahrplanZielName(doc.ziel, lang)
       ] }) : null,
       doc?.next_step ? /* @__PURE__ */ jsxs("p", { className: "rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm", children: [
-        "N\xE4chster Schritt: ",
+        texte.naechsterSchritt,
+        " ",
         /* @__PURE__ */ jsx("span", { className: "font-semibold", children: doc.next_step.label }),
-        /* @__PURE__ */ jsx("span", { className: "ml-2 text-xs text-muted-foreground", children: statusLabel(doc.next_step.status) })
+        " ",
+        /* @__PURE__ */ jsx("span", { className: "ml-1 text-xs text-muted-foreground", children: statusLabel(doc.next_step.status, lang) })
       ] }) : null,
-      !id ? /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", children: "Kein Auftrag ge\xF6ffnet." }) : slow ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", "data-fahrplan-timeout": "", children: [
-        /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: "Der Fahrplan braucht gerade l\xE4nger." }),
+      !id ? /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", children: texte.keinAuftrag }) : slow ? /* @__PURE__ */ jsxs("div", { className: "space-y-3", "data-fahrplan-timeout": "", children: [
+        /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: texte.braehtLaenger }),
         /* @__PURE__ */ jsx(
           "button",
           {
@@ -1800,27 +2511,31 @@ function FahrplanPanel({
             className: "inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 py-2.5 text-sm font-semibold",
             "data-fahrplan-reload": "",
             onClick: reload,
-            children: "Erneut laden"
+            children: texte.erneutLaden
           }
         )
-      ] }) : loading ? /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: "Fahrplan wird geladen \u2026" }) : error ? /* @__PURE__ */ jsx("p", { role: "alert", className: "text-sm text-muted-foreground", children: error }) : doc?.etappen.map((etappe2) => /* @__PURE__ */ jsx(EtappeBlock, { etappe: etappe2, current: doc.current_etappe === etappe2.id }, etappe2.id))
+      ] }) : loading ? /* @__PURE__ */ jsx("p", { role: "status", className: "text-sm text-muted-foreground", children: texte.wirdGeladen }) : error ? /* @__PURE__ */ jsx("p", { role: "alert", className: "text-sm text-muted-foreground", children: error }) : doc?.etappen.map((etappe2) => /* @__PURE__ */ jsx(EtappeBlock, { etappe: etappe2, current: doc.current_etappe === etappe2.id, sprache: lang }, etappe2.id))
     ] })
   ] }) });
 }
-function EtappeBlock({ etappe: etappe2, current: current2 }) {
+function EtappeBlock({ etappe: etappe2, current: current2, sprache }) {
+  const texte = shellTexte(sprache);
   return /* @__PURE__ */ jsxs("section", { className: cn("space-y-2 rounded-md border border-border p-3", current2 && "border-primary/50 bg-secondary/30"), children: [
     /* @__PURE__ */ jsxs("div", { className: "flex items-baseline justify-between gap-3 border-b border-border pb-1", children: [
       /* @__PURE__ */ jsxs("h3", { className: "text-sm font-semibold", children: [
         etappe2.label,
-        current2 ? /* @__PURE__ */ jsx("span", { className: "ml-2 text-xs font-normal text-primary", children: "aktuell" }) : null
+        current2 ? /* @__PURE__ */ jsxs(Fragment, { children: [
+          " ",
+          /* @__PURE__ */ jsx("span", { className: "ml-1 text-xs font-normal text-primary", children: texte.aktuell })
+        ] }) : null
       ] }),
       etappe2.progress ? /* @__PURE__ */ jsxs("span", { className: "text-xs text-muted-foreground", children: [
         etappe2.progress.done,
         "/",
         etappe2.progress.total
-      ] }) : /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(etappe2.status) })
+      ] }) : /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(etappe2.status, sprache) })
     ] }),
-    /* @__PURE__ */ jsx("ol", { className: "space-y-2", children: etappe2.steps.map((step) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Schrittzeile, { step }) }, step.id)) })
+    /* @__PURE__ */ jsx("ol", { className: "space-y-2", children: etappe2.steps.map((step) => /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Schrittzeile, { step, sprache }) }, step.id)) })
   ] });
 }
 function statusDot(status) {
@@ -1835,13 +2550,17 @@ function statusDot(status) {
       return "bg-muted-foreground/40";
   }
 }
-function Schrittzeile({ step }) {
+function Schrittzeile({ step, sprache }) {
   return /* @__PURE__ */ jsxs("div", { className: "flex gap-3 rounded-md border border-border/70 bg-card px-3 py-2 text-sm", "data-fahrplan-step": step.id, children: [
     /* @__PURE__ */ jsx("span", { "aria-hidden": "true", className: cn("mt-1.5 size-2 shrink-0 rounded-full", statusDot(step.status)) }),
     /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 flex-col gap-0.5", children: [
       /* @__PURE__ */ jsx("span", { className: "font-medium text-foreground", children: step.label }),
-      /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(step.status) }),
-      step.hint ? /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: step.hint }) : null
+      " ",
+      /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: statusLabel(step.status, sprache) }),
+      step.hint ? /* @__PURE__ */ jsxs(Fragment, { children: [
+        " ",
+        /* @__PURE__ */ jsx("span", { className: "text-xs text-muted-foreground", children: step.hint })
+      ] }) : null
     ] })
   ] });
 }
@@ -1859,27 +2578,30 @@ var DialogOverlay = React.forwardRef(({ className, ...props }, ref) => /* @__PUR
   }
 ));
 DialogOverlay.displayName = SheetPrimitive.Overlay.displayName;
-var DialogContent = React.forwardRef(({ className, children, ...props }, ref) => /* @__PURE__ */ jsxs(DialogPortal, { children: [
-  /* @__PURE__ */ jsx(DialogOverlay, {}),
-  /* @__PURE__ */ jsxs(
-    SheetPrimitive.Content,
-    {
-      ref,
-      className: cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg",
-        className
-      ),
-      ...props,
-      children: [
-        children,
-        /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground", children: [
-          /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
-          /* @__PURE__ */ jsx("span", { className: "sr-only", children: "Close" })
-        ] })
-      ]
-    }
-  )
-] }));
+var DialogContent = React.forwardRef(({ className, children, closeLabel, ...props }, ref) => {
+  const shellLang = useOptionalShell()?.sprache ?? "de";
+  return /* @__PURE__ */ jsxs(DialogPortal, { children: [
+    /* @__PURE__ */ jsx(DialogOverlay, {}),
+    /* @__PURE__ */ jsxs(
+      SheetPrimitive.Content,
+      {
+        ref,
+        className: cn(
+          "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg",
+          className
+        ),
+        ...props,
+        children: [
+          children,
+          /* @__PURE__ */ jsxs(SheetPrimitive.Close, { className: "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background cursor-pointer transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground", children: [
+            /* @__PURE__ */ jsx(X, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsx("span", { className: "sr-only", children: closeLabel ?? shellTexte(shellLang).close })
+          ] })
+        ]
+      }
+    )
+  ] });
+});
 DialogContent.displayName = SheetPrimitive.Content.displayName;
 var DialogHeader = ({ className, ...props }) => /* @__PURE__ */ jsx("div", { className: cn("flex flex-col space-y-1.5 text-center sm:text-left", className), ...props });
 DialogHeader.displayName = "DialogHeader";
@@ -1952,7 +2674,7 @@ var ZEICHEN_PAKETE = [
   { zeichen: 3e6, preisEur: 80, wooId: 4292 }
 ];
 var TARIFE = [
-  { id: "gratis", name: "Gratis", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
+  { id: "gratis", name: "Kostenlos", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
   { id: "hobby", name: "Hobby", monatEur: 15, zeichen: 3e5, zeichenLabel: "300.000 Zeichen", buchsatzEur: 29, wooId: 6426 },
   { id: "author", name: "Author", monatEur: 30, zeichen: 1e6, zeichenLabel: "1 Mio. Zeichen", buchsatzEur: null, wooId: 7218 },
   { id: "unlimited", name: "Unlimited", monatEur: 75, zeichen: 1e7, zeichenLabel: "10 Mio. Zeichen", buchsatzEur: null, wooId: 7220 }
@@ -2223,7 +2945,7 @@ function aktivierungsKarte(bedarf, fehlbetrag) {
   };
 }
 function kaufKarten(bedarf) {
-  const kandidaten = kaufOptionen({ ...bedarf, aktuellerTarif: tarifIndex(bedarf.aktuellerTarif) >= 0 ? bedarf.aktuellerTarif : "Gratis" });
+  const kandidaten = kaufOptionen({ ...bedarf, aktuellerTarif: tarifIndex(bedarf.aktuellerTarif) >= 0 ? bedarf.aktuellerTarif : TARIFE[0].name });
   if (!kandidaten.length) return [];
   const tarifOptionen = kandidaten.filter((o) => o.positionen.some((p) => p.produkt.art === "tarif"));
   const einzel = kandidaten.filter((o) => !o.positionen.some((p) => p.produkt.art === "tarif"));
@@ -2411,12 +3133,14 @@ function sichereRueckkehr(rueckkehr) {
 }
 function mitSgoReturn(href, rueckkehr) {
   const sicher = sichereRueckkehr(rueckkehr);
-  if (!sicher) return href;
   try {
     const dest = new URL(href);
     if (dest.protocol !== "https:" || dest.username || dest.password) return href;
-    dest.searchParams.set("sgo_return", sicher);
-    dest.searchParams.set("return", sicher);
+    if (sicher) {
+      dest.searchParams.set("sgo_return", sicher);
+      dest.searchParams.set("return", sicher);
+    }
+    dest.searchParams.set("sgo_lang", uiSprache());
     return dest.href;
   } catch {
     return href;
@@ -2433,7 +3157,7 @@ function kassenUrl(option2, shopOrigin, waehrung = "EUR", rueckkehr) {
   }).join(",");
   const sicher = sichereRueckkehr(rueckkehr);
   const encoded = sicher ? encodeURIComponent(sicher) : "";
-  return `${origin.origin}/kasse/?sgo_cart=${cart}&currency=${encodeURIComponent(waehrung)}${encoded ? `&sgo_return=${encoded}&return=${encoded}` : ""}`;
+  return `${origin.origin}/kasse/?sgo_cart=${cart}&currency=${encodeURIComponent(waehrung)}${encoded ? `&sgo_return=${encoded}&return=${encoded}` : ""}&sgo_lang=${uiSprache()}`;
 }
 function produktDetailsUrl(produkt, preiseUrl) {
   return `${preiseUrl}#${produkt.key}`;
@@ -2508,7 +3232,7 @@ function oeffneKasse(option2, shopOrigin, waehrung, onClose, onPurchaseStarted, 
   }
   return opened;
 }
-var zahl2 = (n) => Math.round(n).toLocaleString("de-DE");
+var zahl3 = (n) => Math.round(n).toLocaleString("de-DE");
 var geld = (n, waehrung) => n.toLocaleString("de-DE", { style: "currency", currency: waehrung, maximumFractionDigits: 2 });
 function Positionsliste({ option: option2, waehrung }) {
   return /* @__PURE__ */ jsxs("ul", { className: "grid gap-1.5 text-sm", children: [
@@ -2606,7 +3330,7 @@ function KaufDialog({
   const empfehlung = documentFlatLoading ? void 0 : empfohleneKarte(optionen, fehlbetrag);
   if (!documentFlatLoading && !empfehlung) return null;
   const ca = geschaetzt ? "ca. " : "";
-  const rechnung = daten.zeichen !== void 0 && daten.faktor !== void 0 && !geschaetzt ? `${daten.name}: ${zahl2(daten.zeichen)} Zeichen \xD7 ${daten.faktor} = ${zahl2(bedarf)} Zeichen` : `${daten.name}: ${ca}${zahl2(bedarf)} Zeichen${geschaetzt ? " (Sch\xE4tzung f\xFCr das ganze Manuskript)" : ""}`;
+  const rechnung = daten.zeichen !== void 0 && daten.faktor !== void 0 && !geschaetzt ? `${daten.name}: ${zahl3(daten.zeichen)} Zeichen \xD7 ${daten.faktor} = ${zahl3(bedarf)} Zeichen` : `${daten.name}: ${ca}${zahl3(bedarf)} Zeichen${geschaetzt ? " (Sch\xE4tzung f\xFCr das ganze Manuskript)" : ""}`;
   const activate = async (option2) => {
     if (activationRef.current || !onActivateDocumentFlat) return;
     activationRef.current = true;
@@ -2647,10 +3371,10 @@ function KaufDialog({
         /* @__PURE__ */ jsxs("span", { className: "tabular-nums", children: [
           "verbraucht ",
           ca,
-          zahl2(bedarf),
+          zahl3(bedarf),
           " Zeichen \xB7 verf\xFCgbar ",
-          zahl2(verfuegbarGesamt),
-          flatRest > 0 ? ` (davon Document-Flat ${zahl2(flatRest)})` : ""
+          zahl3(verfuegbarGesamt),
+          flatRest > 0 ? ` (davon Document-Flat ${zahl3(flatRest)})` : ""
         ] })
       ] })
     ] }),
@@ -2682,14 +3406,14 @@ function KaufDialog({
             /* @__PURE__ */ jsx("p", { className: "text-xs font-semibold text-muted-foreground", children: text2.ueberschrift }),
             /* @__PURE__ */ jsx("h3", { className: "text-lg font-semibold text-foreground", children: option2.titel }),
             /* @__PURE__ */ jsx("p", { className: "font-display text-4xl font-semibold tabular-nums text-foreground", children: geld(option2.gesamtPreis, waehrung) }),
-            /* @__PURE__ */ jsx("ul", { className: "grid gap-1 text-sm font-semibold text-foreground", children: zeichen2.map((z) => /* @__PURE__ */ jsx("li", { className: "[overflow-wrap:anywhere] tabular-nums", children: z.produkt === "document-flat" ? `deckt dieses Manuskript vollst\xE4ndig ab \xB7 ${zahl2(z.zeichen)} Zeichen` : z.art === "tarif" ? `+${zahl2(z.zeichen)} Zeichen/Monat` : `enth\xE4lt ${zahl2(z.zeichen)} Zeichen` }, z.produkt)) }),
+            /* @__PURE__ */ jsx("ul", { className: "grid gap-1 text-sm font-semibold text-foreground", children: zeichen2.map((z) => /* @__PURE__ */ jsx("li", { className: "[overflow-wrap:anywhere] tabular-nums", children: z.produkt === "document-flat" ? `deckt dieses Manuskript vollst\xE4ndig ab \xB7 ${zahl3(z.zeichen)} Zeichen` : z.art === "tarif" ? `+${zahl3(z.zeichen)} Zeichen/Monat` : `enth\xE4lt ${zahl3(z.zeichen)} Zeichen` }, z.produkt)) }),
             /* @__PURE__ */ jsx("p", { className: "text-sm text-muted-foreground", children: text2.begruendung }),
             karte.art === "tarif" && /* @__PURE__ */ jsx("p", { className: "text-xs text-muted-foreground", children: "Tarifpreis monatlich, erg\xE4nzende Pakete einmalig. Ersetzt deinen bisherigen Tarif." })
           ] }),
           /* @__PURE__ */ jsx("div", { className: "mt-auto grid gap-4", children: option2.aktivieren ? /* @__PURE__ */ jsxs(Fragment, { children: [
             /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
               "verbraucht 1 von ",
-              zahl2(wirksameFlat.guthaben ?? 0),
+              zahl3(wirksameFlat.guthaben ?? 0),
               " Document-Flat-Guthaben"
             ] }),
             option2.positionen.length > 0 && /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
@@ -2800,13 +3524,13 @@ var KAUF_VERBUCHUNG_HINWEIS = "Kauf wird verbucht \u2026";
 function kaufStandAusRefresh(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const r = value;
-  const zahl4 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  const zahl5 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
   if (typeof r["zeichen"] === "number") {
     return {
-      zeichen: zahl4(r["zeichen"]),
+      zeichen: zahl5(r["zeichen"]),
       tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
-      documentFlatGuthaben: zahl4(r["documentFlatGuthaben"]),
-      paketZeichen: zahl4(r["paketZeichen"]) ?? zahl4(r["paket_zeichen"])
+      documentFlatGuthaben: zahl5(r["documentFlatGuthaben"]),
+      paketZeichen: zahl5(r["paketZeichen"]) ?? zahl5(r["paket_zeichen"])
     };
   }
   const stand = readKontoStand(value);
@@ -2880,12 +3604,12 @@ function localStore() {
 function asStand(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const r = value;
-  const zahl4 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
+  const zahl5 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : void 0;
   return {
-    zeichen: zahl4(r["zeichen"]),
+    zeichen: zahl5(r["zeichen"]),
     tarif: typeof r["tarif"] === "string" && r["tarif"].trim() ? r["tarif"].trim() : void 0,
-    documentFlatGuthaben: zahl4(r["documentFlatGuthaben"]),
-    paketZeichen: zahl4(r["paketZeichen"]) ?? zahl4(r["paket_zeichen"])
+    documentFlatGuthaben: zahl5(r["documentFlatGuthaben"]),
+    paketZeichen: zahl5(r["paketZeichen"]) ?? zahl5(r["paket_zeichen"])
   };
 }
 function parse(raw) {
@@ -3549,7 +4273,7 @@ function useDocumentFlatAngebotForCase(caseId) {
   }, [adapter, caseId]);
   return { flatAngebot, dismissFlatAngebot: () => setFlatAngebot(null) };
 }
-var zahl3 = (n) => Math.round(n).toLocaleString("de-DE");
+var zahl4 = (n) => Math.round(n).toLocaleString("de-DE");
 function insufficient402(error) {
   return !!error && typeof error === "object" && "status" in error && error.status === 402 && "code" in error && error.code === DOC_FLAT_INSUFFICIENT_CODE;
 }
@@ -3613,7 +4337,7 @@ function DocumentFlatAktivierenDialog({
         ] }),
         guthaben > 0 && /* @__PURE__ */ jsxs("p", { className: "tabular-nums", children: [
           "Verf\xFCgbares Guthaben: ",
-          zahl3(guthaben),
+          zahl4(guthaben),
           " Document-Flat",
           guthaben === 1 ? "" : "s",
           "."
@@ -4192,8 +4916,11 @@ function ConsentBanner({
   trustedOrigins,
   privacyHref = "/datenschutz",
   PrivacyLink,
-  onPageHref
+  onPageHref,
+  sprache = "de"
 }) {
+  const texte = shellTexte(sprache);
+  const [beforePrivacy, afterPrivacy] = texte.consentText.split("{privacy}");
   const [show, setShow] = useState(false);
   const first = useRef(true);
   const decided = useRef(false);
@@ -4236,19 +4963,19 @@ function ConsentBanner({
     loadMatomo(matomo, userId, skipHosts2);
     window.setTimeout(() => setShow(false), CONSENT_DISMISS_HOLD_MS);
   };
-  const privacy = PrivacyLink ? /* @__PURE__ */ jsx(PrivacyLink, { href: privacyHref, children: "Datenschutz" }) : /* @__PURE__ */ jsx("a", { href: privacyHref, className: "text-primary-text underline underline-offset-2", children: "Datenschutz" });
+  const privacy = PrivacyLink ? /* @__PURE__ */ jsx(PrivacyLink, { href: privacyHref, children: texte.privacy }) : /* @__PURE__ */ jsx("a", { href: privacyHref, className: "text-primary-text underline underline-offset-2", children: texte.privacy });
   return /* @__PURE__ */ jsx(
     "div",
     {
       role: "dialog",
-      "aria-label": "Einwilligung zur Nutzungsauswertung",
+      "aria-label": texte.consentAria,
       className: CONSENT_BANNER_CLASS,
       onPointerDown: (event) => event.stopPropagation(),
       children: /* @__PURE__ */ jsxs("div", { className: "rounded-lg border border-border bg-card p-5 shadow-editorial", children: [
         /* @__PURE__ */ jsxs("p", { className: "text-sm text-muted-foreground", children: [
-          "Ohne Einwilligung messen wir die Nutzung anonym und cookielos. Mit deiner Zustimmung setzen wir Statistik-Cookies und k\xF6nnen die Nutzung personalisieren. Mehr unter ",
+          beforePrivacy,
           privacy,
-          "."
+          afterPrivacy
         ] }),
         /* @__PURE__ */ jsxs("div", { className: "mt-4 flex flex-wrap justify-end gap-2", children: [
           /* @__PURE__ */ jsx(
@@ -4262,7 +4989,7 @@ function ConsentBanner({
                 event.stopPropagation();
                 decide(false);
               },
-              children: "Ablehnen"
+              children: texte.ablehnen
             }
           ),
           /* @__PURE__ */ jsx(
@@ -4275,7 +5002,7 @@ function ConsentBanner({
                 event.stopPropagation();
                 decide(true);
               },
-              children: "Akzeptieren"
+              children: texte.akzeptieren
             }
           )
         ] })
@@ -4287,6 +5014,6 @@ function trackProdukteOnce(pathname) {
   if (pathname.startsWith("/produkte")) trackFunnelOnce("view_produkte", pathname);
 }
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, DocumentFlatAktivierenDialog, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KaufRueckkehrPage, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, STORAGE_KEY, ShellProvider, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, evaluateDocumentFlatAngebot, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, optionEnthaeltDocumentFlat, organizerUploadUrl, parseFahrplan, privacySignal, pruefeDocumentFlatAngebot, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useDocumentFlatAngebotForCase, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, validCaseId, withConsentQuery, writeConsent };
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, AppWechseln, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, DocumentFlatAktivierenDialog, FAHRPLAN_TIMEOUT_MS, FahrplanPanel, Hauptmenue, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, KaufBestandProvider, KaufDialog, KaufDialogProvider, KaufRueckkehrPage, KontoDropdown, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, PaketKaufDialog, SPRACH_COOKIE, SPRACH_EVENT, SPRACH_OPTIONEN, STORAGE_KEY, ShellProvider, SprachUmschalter, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, TarifTank, alsSprache, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, browserSprache, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, evaluateDocumentFlatAngebot, fahrplanEtappeName, fahrplanHinweis, fahrplanPfad, fahrplanSchrittName, fahrplanZielHref, fahrplanZielName, findApp, fmtZeichen, gutachtenZuKurzText, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageMitSprache, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoSpracheAusSession, kontoTankTooltip, kontoTankView, ladeConsent, leseSprachCookie, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, optionEnthaeltDocumentFlat, organizerUploadUrl, parseFahrplan, privacySignal, pruefeDocumentFlatAngebot, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, schreibeSprachCookie, sessionEndpointUrl, speichereConsent, sprachCookieDomain, sprachCookieString, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uebernimmSprachParam, uiSprache, useDocumentFlatAngebotForCase, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, validCaseId, waehleSprache, withConsentQuery, writeConsent };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

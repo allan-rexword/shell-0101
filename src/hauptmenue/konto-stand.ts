@@ -1,6 +1,7 @@
+import { browserSprache, kontoSpracheAusSession, leseSprachCookie, uebernimmSprachParam } from "../i18n/sprachwahl";
 import { keys } from "../runtime";
 
-export type KontoSprache = "de" | "en" | "fr";
+export type KontoSprache = "de" | "en" | "fr" | "es" | "it" | "nl" | "pt";
 
 export type Tarif = {
   name?: string;
@@ -44,9 +45,9 @@ export type KontoTankView = {
   unavailable: boolean;
 };
 
-const LOCALE: Record<KontoSprache, string> = { de: "de-DE", en: "en-US", fr: "fr-FR" };
+const LOCALE: Record<KontoSprache, string> = { de: "de-DE", en: "en-US", fr: "fr-FR", es: "es-ES", it: "it-IT", nl: "nl-NL", pt: "pt-PT" };
 
-const TEXT = {
+export const TEXT = {
   de: {
     tarifZeichen: "Tarif & Zeichen",
     keinTarif: "Kein aktiver Tarif",
@@ -101,6 +102,78 @@ const TEXT = {
     guthabenNav: "Solde",
     guthabenStand: (n: string) => `${n} caractères`,
   },
+  es: {
+    tarifZeichen: "Plan y caracteres",
+    keinTarif: "Ningún plan activo",
+    verfuegbar: (n: string) => `${n} caracteres disponibles`,
+    paket: (n: string) => `${n} caracteres de paquete (no caducan nunca)`,
+    monat: (a: string, b: string) => `Corrección básica: ${a} de ${b} caracteres gratuitos este mes`,
+    nichtVerfuegbar: "Saldo de caracteres no disponible",
+    kaufen: "Comprar caracteres",
+    ausgeschoepft: "Cuota agotada",
+    uebrig: (a: string, b: string) => `${a} de ${b} caracteres restantes`,
+    bonus: (n: string) => ` (incl. ${n} caracteres bonus)`,
+    erneuert: (d: string) => `, se renueva el ${d}`,
+    balkenStand: (p: number) => `Saldo de caracteres ${p} por ciento`,
+    balkenMonat: (p: number) => `Cuota mensual ${p} por ciento`,
+    flatrate: "Tarifa plana",
+    guthabenNav: "Saldo",
+    guthabenStand: (n: string) => `${n} caracteres`,
+  },
+  it: {
+    tarifZeichen: "Piano e caratteri",
+    keinTarif: "Nessun piano attivo",
+    verfuegbar: (n: string) => `${n} caratteri disponibili`,
+    paket: (n: string) => `${n} caratteri pacchetto (non scadono mai)`,
+    monat: (a: string, b: string) => `Correzione di base: ${a} su ${b} caratteri gratuiti questo mese`,
+    nichtVerfuegbar: "Saldo caratteri non disponibile",
+    kaufen: "Acquista caratteri",
+    ausgeschoepft: "Quota esaurita",
+    uebrig: (a: string, b: string) => `${a} su ${b} caratteri rimanenti`,
+    bonus: (n: string) => ` (incl. ${n} caratteri bonus)`,
+    erneuert: (d: string) => `, si rinnova il ${d}`,
+    balkenStand: (p: number) => `Saldo caratteri ${p} per cento`,
+    balkenMonat: (p: number) => `Quota mensile ${p} per cento`,
+    flatrate: "Tariffa flat",
+    guthabenNav: "Saldo",
+    guthabenStand: (n: string) => `${n} caratteri`,
+  },
+  nl: {
+    tarifZeichen: "Abonnement en tekens",
+    keinTarif: "Geen actief abonnement",
+    verfuegbar: (n: string) => `${n} tekens beschikbaar`,
+    paket: (n: string) => `${n} pakkettekens (vervallen nooit)`,
+    monat: (a: string, b: string) => `Basiscorrectie: ${a} van ${b} tekens kosteloos deze maand`,
+    nichtVerfuegbar: "Tekensaldo niet beschikbaar",
+    kaufen: "Tekens kopen",
+    ausgeschoepft: "Quota verbruikt",
+    uebrig: (a: string, b: string) => `${a} van ${b} tekens over`,
+    bonus: (n: string) => ` (incl. ${n} bonustekens)`,
+    erneuert: (d: string) => `, wordt vernieuwd op ${d}`,
+    balkenStand: (p: number) => `Tekensaldo ${p} procent`,
+    balkenMonat: (p: number) => `Maandbudget ${p} procent`,
+    flatrate: "Vast tarief",
+    guthabenNav: "Saldo",
+    guthabenStand: (n: string) => `${n} tekens`,
+  },
+  pt: {
+    tarifZeichen: "Plano e caracteres",
+    keinTarif: "Nenhum plano ativo",
+    verfuegbar: (n: string) => `${n} caracteres disponíveis`,
+    paket: (n: string) => `${n} caracteres de pacote (nunca expiram)`,
+    monat: (a: string, b: string) => `Correção básica: ${a} de ${b} caracteres gratuitos este mês`,
+    nichtVerfuegbar: "Saldo de caracteres não disponível",
+    kaufen: "Comprar caracteres",
+    ausgeschoepft: "Quota esgotada",
+    uebrig: (a: string, b: string) => `${a} de ${b} caracteres restantes`,
+    bonus: (n: string) => ` (incl. ${n} caracteres de bónus)`,
+    erneuert: (d: string) => `, renova-se em ${d}`,
+    balkenStand: (p: number) => `Saldo de caracteres ${p} por cento`,
+    balkenMonat: (p: number) => `Quota mensal ${p} por cento`,
+    flatrate: "Tarifa plana",
+    guthabenNav: "Saldo",
+    guthabenStand: (n: string) => `${n} caracteres`,
+  },
 } as const;
 
 export const TANK_LEER_HINT = "Tarif und Zeichenstand sind noch nicht verfügbar.";
@@ -111,6 +184,10 @@ const HINT: Record<KontoSprache, { leer: string; fehler: string }> = {
   de: { leer: TANK_LEER_HINT, fehler: TANK_FEHLER_HINT },
   en: { leer: "Plan and character balance are not available yet.", fehler: "The plan could not be loaded." },
   fr: { leer: "Le tarif et le solde de caractères ne sont pas encore disponibles.", fehler: "Impossible de charger le tarif." },
+  es: { leer: "El plan y el saldo de caracteres aún no están disponibles.", fehler: "No se pudo cargar el plan." },
+  it: { leer: "Il piano e il saldo caratteri non sono ancora disponibili.", fehler: "Impossibile caricare il piano." },
+  nl: { leer: "Abonnement en tekensaldo zijn nog niet beschikbaar.", fehler: "Het abonnement kon niet worden geladen." },
+  pt: { leer: "O plano e o saldo de caracteres ainda não estão disponíveis.", fehler: "Não foi possível carregar o plano." },
 };
 
 const TARIF_QUELLEN = ["tarif", "plan", "kontingent"] as const;
@@ -135,11 +212,14 @@ function datum(iso: string, sprache: KontoSprache): string {
 }
 
 function validSprache(v: string): v is KontoSprache {
-  return /^(de|en|fr)$/i.test(v);
+  return /^(de|en|fr|es|it|nl|pt)$/i.test(v);
 }
 
-/** UI language: `?lang=`, then stored explicit choice (`storageKeys.lang`), otherwise `"de"`. Never `navigator.languages`. */
-export function uiSprache(storageKey: string = keys().lang): KontoSprache {
+/**
+ * UI language (SM-138): `?lang=` (test override) → `?sgo_lang=` (adopted into cookie) → cookie `sgo_lang`
+ * → stored choice (`storageKeys.lang`) → account language from /session → browser language (only after /session) → `"de"`.
+ */
+export function uiSprache(storageKey: string = keys().lang, konto?: unknown): KontoSprache {
   if (typeof window === "undefined") return "de";
   try {
     const param = new URLSearchParams(window.location.search).get("lang") || "";
@@ -149,15 +229,19 @@ export function uiSprache(storageKey: string = keys().lang): KontoSprache {
       return lang;
     }
   } catch {
-    /* stored choice next */
+    /* next */
   }
+  const explizit = uebernimmSprachParam() ?? leseSprachCookie();
+  if (explizit) return explizit;
   try {
     const stored = window.localStorage.getItem(storageKey) || "";
     if (validSprache(stored)) return stored.toLowerCase() as KontoSprache;
   } catch {
-    /* default de */
+    /* next */
   }
-  return "de";
+  // Browser language only once /session has answered (first render stays "de", matching SSR).
+  if (konto === undefined || konto === null) return "de";
+  return kontoSpracheAusSession(konto) ?? browserSprache() ?? "de";
 }
 
 function pick(objs: Record<string, unknown>[], keys: string[]): unknown {

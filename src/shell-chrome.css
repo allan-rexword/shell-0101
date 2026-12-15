@@ -74,3 +74,19 @@ button.sh-nav-toggle {
     opacity: 0;
   }
 }
+
+/* SM-139: the main menu has exactly the shell's own items (Organizer | Neues Manuskript | App wechseln | Fahrplan | Mein Konto). Host-injected nodes are hidden. */
+nav.sh-nav-desktop > :not([data-sh-own]) {
+  display: none !important;
+}
+
+/* SM-143: mobile drawer. Nav entries are styled for the dark ink header (text-ink-foreground),
+   so the drawer gets the same ink background; on bg-background they were light-on-light and invisible. */
+.sh-nav-sheet {
+  background-color: var(--color-ink);
+  color: var(--color-ink-foreground);
+  border-color: var(--color-ink-border);
+}
+.sh-nav-sheet nav button {
+  text-align: start;
+}

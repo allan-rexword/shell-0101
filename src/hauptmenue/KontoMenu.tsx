@@ -1,3 +1,6 @@
+import { shellTexte } from "../i18n/shell-texte";
+import { SPRACH_OPTIONEN, waehleSprache } from "../i18n/sprachwahl";
+import { useOptionalShell } from "../provider";
 import type { MouseEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import {
@@ -108,6 +111,39 @@ export function TarifTank({
 
 const itemCls = "cursor-pointer rounded-sm px-3 py-2 text-sm font-semibold focus:bg-muted";
 
+/** SM-138: DE | EN | FR in the account menu. Writes cookie sgo_lang, notifies the host, saves the account language. */
+export function SprachUmschalter({ sprache = "de", onWahl }: { sprache?: KontoSprache | undefined; onWahl?: ((lang: KontoSprache) => void) | undefined }) {
+  const shell = useOptionalShell();
+  const texte = shellTexte(sprache);
+  const waehle = (lang: KontoSprache) => {
+    if (onWahl) { onWahl(lang); return; }
+    const cfg = shell?.config;
+    void waehleSprache(lang, {
+      storageKey: cfg?.storageKeys.lang,
+      speichern: cfg && shell?.auth === "user"
+        ? (locale) => cfg.api(cfg.endpoints.uiLocale, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale }) })
+        : undefined,
+    });
+  };
+  return (
+    <div role="group" aria-label={texte.sprache} data-testid="sprach-umschalter" className="flex flex-wrap items-center gap-1 border-t border-border px-3 py-2">
+      <span className="mr-1 text-xs text-muted-foreground">{texte.sprache}</span>
+      {SPRACH_OPTIONEN.map((lang) => (
+        <button
+          key={lang}
+          type="button"
+          data-sprache={lang}
+          aria-pressed={lang === sprache}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); waehle(lang); }}
+          className={"rounded-sm px-2 py-1 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/40 " + (lang === sprache ? "bg-primary text-primary-foreground" : "text-foreground hover:text-primary")}
+        >
+          {lang.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function KontoDropdown({
   kontoHref,
   shopHref,
@@ -115,6 +151,7 @@ export function KontoDropdown({
   konto,
   status,
   sprache,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
 }: {
@@ -124,15 +161,18 @@ export function KontoDropdown({
   konto?: KontoStand | undefined;
   status: TankStatus;
   sprache?: KontoSprache | undefined;
+  /** SM-139: language switcher (DE/EN/FR) as an entry in the Mein Konto dropdown, on by default in every app; never in the header bar. */
+  sprachwahl?: boolean | undefined;
   onLogout: () => void;
   onKaufHref?: ((href: string) => boolean) | undefined;
 }) {
+  const texte = shellTexte(sprache);
   const kaufHref = shopHref || kontoHref;
   const view = kontoTankView({ ...konto, tarif: konto?.tarif ?? tarif }, status, sprache ?? "de");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger data-nav-key="konto" className="inline-flex shrink-0 items-center gap-1 rounded-md text-sm font-semibold text-ink-foreground/90 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40 data-[state=open]:text-primary">
-        Mein Konto
+        {texte.meinKonto}
         <ChevronDown className="size-4 opacity-80" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56 rounded-md border border-ink-border bg-card p-1 text-ink shadow-lg">
@@ -143,14 +183,15 @@ export function KontoDropdown({
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem asChild className={itemCls}>
-          <a href={kontoHref} data-kauf-tab="tarif" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>Tarif & Zeichen</a>
+          <a href={kontoHref} data-kauf-tab="tarif" onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}>{texte.tarifZeichen}</a>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={itemCls}>
-          <a href={kontoHref}>Kontodaten</a>
+          <a href={kontoHref}>{texte.kontodaten}</a>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={itemCls}>
-          <a href={shopHref} data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, shopHref, onKaufHref)}>Shop</a>
+          <a href={shopHref} data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, shopHref, onKaufHref)}>{texte.shop}</a>
         </DropdownMenuItem>
+        {sprachwahl ? <SprachUmschalter sprache={sprache} /> : null}
         <DropdownMenuItem
           className={itemCls}
           onSelect={(e) => {
@@ -158,7 +199,7 @@ export function KontoDropdown({
             onLogout();
           }}
         >
-          Ausloggen
+          {texte.ausloggen}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

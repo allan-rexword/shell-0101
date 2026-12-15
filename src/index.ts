@@ -37,6 +37,7 @@ export {
   AppWechseln,
   AppGlyph,
   KontoDropdown,
+  SprachUmschalter,
   TarifTank,
   catalog,
   menueApps,
@@ -53,6 +54,7 @@ export {
   menueAppGruppen,
   appDeepLink,
   fahrplanZielHref,
+  homepageMitSprache,
   homepageUrl,
   openHomepage,
   organizerUploadUrl,
@@ -91,7 +93,19 @@ export {
   type MenueAppGruppe,
 } from "./hauptmenue";
 
-export { FahrplanPanel, FAHRPLAN_TIMEOUT_MS, applyKatalogToFahrplan, fahrplanPfad, parseFahrplan, statusLabel } from "./fahrplan";
+export {
+  FahrplanPanel,
+  FAHRPLAN_TIMEOUT_MS,
+  applyKatalogToFahrplan,
+  fahrplanEtappeName,
+  fahrplanHinweis,
+  fahrplanPfad,
+  fahrplanSchrittName,
+  fahrplanZielName,
+  gutachtenZuKurzText,
+  parseFahrplan,
+  statusLabel,
+} from "./fahrplan";
 export type { FahrplanDokument, FahrplanEtappe, FahrplanFetch, FahrplanLink, FahrplanSchritt, FahrplanStatus } from "./fahrplan";
 
 export {
@@ -165,3 +179,18 @@ export {
   writeConsent,
 } from "./consent";
 export type { Consent, MatomoConfig } from "./consent";
+
+export {
+  SPRACH_COOKIE,
+  SPRACH_EVENT,
+  SPRACH_OPTIONEN,
+  alsSprache,
+  browserSprache,
+  kontoSpracheAusSession,
+  leseSprachCookie,
+  schreibeSprachCookie,
+  sprachCookieDomain,
+  sprachCookieString,
+  uebernimmSprachParam,
+  waehleSprache,
+} from "./i18n/sprachwahl";

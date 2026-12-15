@@ -25,6 +25,9 @@ export type FahrplanSchritt = {
   etappe?: string;
   cta?: string;
   hint?: string;
+  /** Language-neutral reason code for hint (e.g. gutachten_too_short); the shell words it per language. */
+  hint_code?: string;
+  hint_params?: Record<string, unknown>;
   optional?: boolean;
   coming_soon?: boolean;
   link?: FahrplanLink | null;

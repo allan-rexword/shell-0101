@@ -96,6 +96,8 @@ type ResolvedShellUrls = {
 type ShellApi = <T>(path: string, init?: RequestInit) => Promise<T>;
 type ShellEndpoints = {
     session: string;
+    /** SM-138: POST {locale} saves the account language (host backend ui-locale route). */
+    uiLocale: string;
     fahrplan: (id: string) => string;
 };
 type ShellStorageKeys = {
@@ -183,7 +185,7 @@ declare function sessionEndpointUrl(sessionPath: string, auftrag?: string | null
 declare function resolveApps(apps: readonly ShellApp[] | undefined, env: ShellEnv): ResolvedShellApp[];
 declare function resolveShellConfig(config: ShellConfig): ResolvedShellConfig;
 
-type KontoSprache = "de" | "en" | "fr";
+type KontoSprache = "de" | "en" | "fr" | "es" | "it" | "nl" | "pt";
 type Tarif = {
     name?: string;
     gesamt?: number;
@@ -226,8 +228,11 @@ declare const TANK_LEER_HINT = "Tarif und Zeichenstand sind noch nicht verf\u00F
 declare const TANK_KEIN_TARIF_HINT = "Kein aktiver Tarif.";
 declare const TANK_FEHLER_HINT = "Tarif konnte nicht geladen werden.";
 declare function fmtZeichen(n: number, sprache?: KontoSprache): string;
-/** UI language: `?lang=`, then stored explicit choice (`storageKeys.lang`), otherwise `"de"`. Never `navigator.languages`. */
-declare function uiSprache(storageKey?: string): KontoSprache;
+/**
+ * UI language (SM-138): `?lang=` (test override) → `?sgo_lang=` (adopted into cookie) → cookie `sgo_lang`
+ * → stored choice (`storageKeys.lang`) → account language from /session → browser language (only after /session) → `"de"`.
+ */
+declare function uiSprache(storageKey?: string, konto?: unknown): KontoSprache;
 /** Same field map as host `readTarif` (app-shell), so session `tarif` can live on the stand. */
 declare function readKontoTarif(data: unknown): Tarif | null;
 declare function readKontoStand(data: unknown): KontoStand;
@@ -326,7 +331,9 @@ type UrlConfig = {
     organizerHref?: string | undefined;
     uploadHref?: string | undefined;
 };
-declare function homepageUrl(cfg?: UrlConfig): string;
+/** SM-151: Logo-Link zur Website trägt sgo_lang=<uiSprache> (wie die Kauf-Links aus SM-150), nur an HTTPS-Ziele. */
+declare function homepageMitSprache(href: string, lang?: string | null): string;
+declare function homepageUrl(cfg?: UrlConfig, lang?: string | null): string;
 declare function openHomepage(href: string): Window | null;
 declare function appDeepLink(app: AppId | ShellApp, ctx?: AuftragKontext, cfg?: UrlConfig): string;
 /** Fahrplan-Ziel: `app` über denselben Katalog wie App-Wechsel, sonst `href`. */
@@ -362,13 +369,20 @@ declare function TarifTank({ tarif, konto, kontoHref, shopHref, status, sprache,
     sprache?: KontoSprache | undefined;
     onKaufHref?: ((href: string) => boolean) | undefined;
 }): react.JSX.Element;
-declare function KontoDropdown({ kontoHref, shopHref, tarif, konto, status, sprache, onLogout, onKaufHref, }: {
+/** SM-138: DE | EN | FR in the account menu. Writes cookie sgo_lang, notifies the host, saves the account language. */
+declare function SprachUmschalter({ sprache, onWahl }: {
+    sprache?: KontoSprache | undefined;
+    onWahl?: ((lang: KontoSprache) => void) | undefined;
+}): react.JSX.Element;
+declare function KontoDropdown({ kontoHref, shopHref, tarif, konto, status, sprache, sprachwahl, onLogout, onKaufHref, }: {
     kontoHref: string;
     shopHref: string;
     tarif: Tarif | null;
     konto?: KontoStand | undefined;
     status: TankStatus;
     sprache?: KontoSprache | undefined;
+    /** SM-139: language switcher (DE/EN/FR) as an entry in the Mein Konto dropdown, on by default in every app; never in the header bar. */
+    sprachwahl?: boolean | undefined;
     onLogout: () => void;
     onKaufHref?: ((href: string) => boolean) | undefined;
 }): react.JSX.Element;
@@ -407,6 +421,8 @@ type HauptmenueProps = {
     konto?: KontoStand | undefined;
     tankStatus?: TankStatus;
     sprache?: KontoSprache | undefined;
+    /** SM-139: show DE|EN|FR in the account menu (default off; Organizer sets true). */
+    sprachwahl?: boolean | undefined;
     onLogout?: () => void;
     className?: string | undefined;
     includeBrand?: boolean | undefined;
@@ -434,6 +450,9 @@ type FahrplanSchritt = {
     etappe?: string;
     cta?: string;
     hint?: string;
+    /** Language-neutral reason code for hint (e.g. gutachten_too_short); the shell words it per language. */
+    hint_code?: string;
+    hint_params?: Record<string, unknown>;
     optional?: boolean;
     coming_soon?: boolean;
     link?: FahrplanLink | null;
@@ -480,7 +499,18 @@ declare function FahrplanPanel({ open, onOpenChange, orderId, fetchFahrplan, lin
 declare function applyKatalogToFahrplan(doc: FahrplanDokument, sprache?: KontoSprache, apps?: readonly ShellApp[]): FahrplanDokument;
 
 declare function parseFahrplan(raw: unknown, fallbackOrderId?: string): FahrplanDokument | null;
-declare function statusLabel(status: FahrplanStatus): string;
+declare function statusLabel(status: FahrplanStatus, sprache?: "de" | "en" | "fr" | "es" | "it" | "nl" | "pt"): string;
+
+/** «Too short for a Gutachten (X-Ray)» in DE/EN/FR. FR uses tu. */
+declare function gutachtenZuKurzText(minWords: number, words: number, sprache?: KontoSprache): string;
+/**
+ * Localized step hint. Prefers the backend reason code (hint_code), then recognizes the known
+ * German backend sentences (older backends without hint_code), else returns the hint unchanged.
+ */
+declare function fahrplanHinweis(step: Pick<FahrplanSchritt, "hint" | "hint_code" | "hint_params">, sprache?: KontoSprache): string | undefined;
+declare function fahrplanSchrittName(id: string, sprache?: KontoSprache): string | undefined;
+declare function fahrplanEtappeName(id: string, sprache?: KontoSprache): string | undefined;
+declare function fahrplanZielName(ziel: string | null | undefined, sprache?: KontoSprache): string | undefined;
 
 /** Reine Document-Flat-Vertragstypen und toleranten Parser; keine React- oder API-Abhängigkeit. */
 type DocumentFlatStatus = {
@@ -582,7 +612,7 @@ type KaufDialogProps = {
 /** Reine Dialog-UI; Optimierung, Document-Flat-Eingaben und Kassen-URLs liegen in separaten Modulen. */
 declare function KaufDialog({ bedarf, geschaetzt, verfuegbar, aktion, waehrung, aktuellerTarif, docFlat, documentFlatProduktId, documentFlatAktiv, documentFlatGuthaben, documentFlatLoading, documentFlatError, onRetryDocumentFlat, onActivateDocumentFlat, shopOrigin, preiseUrl, onClose, returnFocus, onRefresh, availableIncludesDocumentFlat, missingChars, onPurchaseStarted, rueckkehr, verbuchungPending, }: KaufDialogProps): react.JSX.Element | null;
 
-/** Hängt sgo_return nur an HTTPS-Ziele; ungültige Rückkehr-Adressen bleiben weg. */
+/** Hängt sgo_return nur an HTTPS-Ziele; ungültige Rückkehr-Adressen bleiben weg. SM-150: sgo_lang=<uiSprache> geht immer mit, damit Warenkorb/Kasse in der App-Sprache öffnen. */
 declare function mitSgoReturn(href: string, rueckkehr?: string): string;
 /** Direkter Woo-Kassenhandoff: sgo_cart verlangt serverseitigen Warenkorbersatz; Shopausführung nicht garantiert. */
 declare function kassenUrl(option: KaufOption, shopOrigin: string, waehrung?: string, rueckkehr?: string): string;
@@ -850,7 +880,8 @@ declare function trackFunnelOnce(action: string, name?: string, value?: number):
 declare const CONSENT_DISMISS_HOLD_MS = 450;
 /** Above typical preview badges (`z-index: 1000000`). */
 declare const CONSENT_BANNER_CLASS = "no-print pointer-events-auto fixed inset-x-3 bottom-3 z-[1000001] md:inset-x-auto md:left-5 md:bottom-5 md:max-w-md";
-declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, privacyHref, PrivacyLink, onPageHref, }: TrackingOptions & {
+declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, privacyHref, PrivacyLink, onPageHref, sprache, }: TrackingOptions & {
+    sprache?: KontoSprache | undefined;
     privacyHref?: string;
     PrivacyLink?: (props: {
         href: string;
@@ -860,4 +891,31 @@ declare function ConsentBanner({ matomo, userId, skipHosts, trustedOrigins, priv
 }): react.JSX.Element | null;
 declare function trackProdukteOnce(pathname: string): void;
 
-export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, type AppId, AppWechseln, type AppWechselnVerfuegbar, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, DocumentFlatAktivierenDialog, type DocumentFlatAktivierenDialogProps, type DocumentFlatAngebot, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, type FahrplanVerfuegbar, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KatalogEintrag, type KatalogGruppe, type KatalogGruppeId, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KaufRueckkehrPage, type KaufRueckkehrPageProps, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type MenueAppGruppe, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, evaluateDocumentFlatAngebot, fahrplanPfad, fahrplanZielHref, findApp, fmtZeichen, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoTankTooltip, kontoTankView, ladeConsent, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, optionEnthaeltDocumentFlat, organizerUploadUrl, parseFahrplan, privacySignal, pruefeDocumentFlatAngebot, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, sessionEndpointUrl, speichereConsent, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uiSprache, useDocumentFlatAngebotForCase, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, validCaseId, withConsentQuery, writeConsent };
+/** SM-138: one language choice across the website, the hub app and all apps (cookie shared on the host's cookie domain). */
+declare const SPRACH_COOKIE = "sgo_lang";
+declare const SPRACH_EVENT = "sgo-sprache";
+declare const SPRACH_OPTIONEN: readonly KontoSprache[];
+declare function alsSprache(v: unknown): KontoSprache | null;
+/**
+ * Cookie domain: the host's consent cookie domain(s) from ShellConfig (`consent.cookieDomain(s)`, e.g. ".example.com"
+ * or "*.example.com") when the current host belongs to it, otherwise host-only (previews, other domains).
+ */
+declare function sprachCookieDomain(hostname: string, domains?: readonly string[]): string;
+declare function sprachCookieString(lang: KontoSprache, hostname: string, domains?: readonly string[]): string;
+declare function leseSprachCookie(cookie?: string): KontoSprache | null;
+declare function schreibeSprachCookie(lang: KontoSprache): void;
+/** ?sgo_lang=xx on any host: adopt it into the cookie and drop only that param from the address bar. */
+declare function uebernimmSprachParam(): KontoSprache | null;
+declare function browserSprache(): KontoSprache | null;
+/** Account language from a /session body: `ui_locale` (resolved account language from the host backend). */
+declare function kontoSpracheAusSession(body: unknown): KontoSprache | null;
+/**
+ * Header switch: writes the cookie (and the host storage key), tells the host app via window event "sgo-sprache"
+ * and, when logged in, saves the account language (POST ui-locale). Errors never block the UI.
+ */
+declare function waehleSprache(lang: KontoSprache, opts?: {
+    storageKey?: string;
+    speichern?: ((locale: string) => Promise<unknown>) | undefined;
+}): Promise<void>;
+
+export { APP_KATALOG, APP_KATALOG_GRUPPEN, AppGlyph, type AppId, AppWechseln, type AppWechselnVerfuegbar, type AuftragKontext, CONSENT_BANNER_CLASS, CONSENT_DISMISS_HOLD_MS, CONSENT_EVENT, CONSENT_OPEN_EVENT, type Consent, ConsentBanner, DEFAULT_ENDPOINTS, DEFAULT_ENV_PARAM, DEFAULT_STORAGE_KEYS, DocumentFlatAktivierenDialog, type DocumentFlatAktivierenDialogProps, type DocumentFlatAngebot, type DocumentFlatKonto, type DocumentFlatStatus, type EnvBoundUrl, FAHRPLAN_TIMEOUT_MS, type FahrplanDokument, type FahrplanEtappe, type FahrplanFetch, type FahrplanLink, FahrplanPanel, type FahrplanSchritt, type FahrplanStatus, type FahrplanVerfuegbar, Hauptmenue, type HauptmenueAuth, type HauptmenueProps, KAUF_CHANNEL, KAUF_MESSAGE_TYPE, KAUF_STORAGE_KEY, type KatalogEintrag, type KatalogGruppe, type KatalogGruppeId, type KaufAktion, KaufBestandProvider, KaufDialog, type KaufDialogAdapter, type KaufDialogProps, KaufDialogProvider, KaufRueckkehrPage, type KaufRueckkehrPageProps, KontoDropdown, type KontoSprache, type KontoStand, LEGACY_CONSENT_COOKIE, LEGACY_CONSENT_KEY, type LinkFn, type LinkProps$1 as LinkProps, type MatomoConfig, type MenueAppGruppe, type NavKey, type NeuesManuskript, PaketKaufDialog, type PaketKaufDialogProps, type ResolvedShellApp, type ResolvedShellConfig, type ResolvedShellUrls, SPRACH_COOKIE, SPRACH_EVENT, SPRACH_OPTIONEN, STORAGE_KEY, type ShellApi, type ShellApp, type ShellBrand, type ShellConfig, type ShellConsent, type ShellContextValue, type ShellEndpoints, type ShellEnv, ShellProvider, type ShellStorageKeys, type ShellUrls, SprachUmschalter, TANK_FEHLER_HINT, TANK_KEIN_TARIF_HINT, TANK_LEER_HINT, type TankStatus, type Tarif, TarifTank, type UrlConfig, alsSprache, announceKaufRueckkehr, appDeepLink, applyKatalog, applyKatalogApps, applyKatalogToFahrplan, applyTrackingConsent, browserSprache, catalog, closeCheckoutTab, cn, createKaufDialogAdapter, defaultPreviewHost, documentFlatInput, evaluateDocumentFlatAngebot, fahrplanEtappeName, fahrplanHinweis, fahrplanPfad, fahrplanSchrittName, fahrplanZielHref, fahrplanZielName, findApp, fmtZeichen, gutachtenZuKurzText, guthabenNavHref, guthabenNavLabel, guthabenStandKurz, hatAktivenTarif, hatKontoZahlen, homepageMitSprache, homepageUrl, istAppWechselnVerfuegbar, istFahrplanVerfuegbar, kassenUrl, katalogApps, katalogEintrag, kaufBestandFromSession, kaufNavClick, kaufRueckkehrHref, kontoKaufLabel, kontoSpracheAusSession, kontoTankTooltip, kontoTankView, ladeConsent, leseSprachCookie, loadMatomo, menueAppGruppen, menueApps, mitSgoReturn, navOrder, normalizeDocumentFlatStatus, oeffneCheckoutTab, oeffneKasse, openHomepage, optionEnthaeltDocumentFlat, organizerUploadUrl, parseFahrplan, privacySignal, pruefeDocumentFlatAngebot, readConsent, readDocumentFlatKonto, readKontoStand, readKontoTarif, resolveAppHref, resolveApps, resolveEnvUrl, resolveShellConfig, resolveShellEnv, rueckkehrUrl, schreibeSprachCookie, sessionEndpointUrl, speichereConsent, sprachCookieDomain, sprachCookieString, statusLabel, subscribeKaufRueckkehr, tankPercent, tankTooltip, trackEvent, trackFunnel, trackFunnelOnce, trackPage, trackProdukteOnce, uebernimmSprachParam, uiSprache, useDocumentFlatAngebotForCase, useFallDocumentFlat, useFallDocumentFlatStatus, useKaufBestandActions, useKaufDialogAdapter, useKaufRueckkehr, useOptionalShell, useShell, validCaseId, waehleSprache, withConsentQuery, writeConsent };

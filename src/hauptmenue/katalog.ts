@@ -29,6 +29,10 @@ export const APP_KATALOG_GRUPPEN: readonly KatalogGruppe[] = [
       de: "Vorbereiten und verbessern",
       en: "Prepare and improve",
       fr: "Préparer et améliorer",
+      es: "Preparar y mejorar",
+      it: "Preparare e migliorare",
+      nl: "Voorbereiden en verbeteren",
+      pt: "Preparar e melhorar",
     },
   },
   {
@@ -38,6 +42,10 @@ export const APP_KATALOG_GRUPPEN: readonly KatalogGruppe[] = [
       de: "Self-Publishing",
       en: "Self-publishing",
       fr: "Autoédition",
+      es: "Autoedición",
+      it: "Self-publishing",
+      nl: "Selfpublishing",
+      pt: "Autopublicação",
     },
   },
   {
@@ -47,6 +55,10 @@ export const APP_KATALOG_GRUPPEN: readonly KatalogGruppe[] = [
       de: "Verlag suchen",
       en: "Find a publisher",
       fr: "Trouver un éditeur",
+      es: "Buscar una editorial",
+      it: "Cercare un editore",
+      nl: "Uitgeverij zoeken",
+      pt: "Procurar uma editora",
     },
   },
   {
@@ -56,6 +68,10 @@ export const APP_KATALOG_GRUPPEN: readonly KatalogGruppe[] = [
       de: "Extras",
       en: "Extras",
       fr: "Extras",
+      es: "Extras",
+      it: "Extra",
+      nl: "Extra's",
+      pt: "Extras",
     },
   },
 ];
@@ -68,111 +84,151 @@ export const APP_KATALOG: readonly KatalogEintrag[] = [
   {
     id: "analyse",
     group: "vorbereiten",
-    aliases: ["gutachten", "xray", "x-ray", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
-    label: { de: "X-Ray Gutachten", en: "X-Ray review", fr: "Analyse X-Ray" },
+    aliases: ["gutachten", "xray", "x-ray", "xray_gutachten", "analyse_start", "manuskript-analyse", "manuskript_analyse"],
+    label: { de: "Gutachten (X-Ray)", en: "Manuscript Assessment (X-Ray)", fr: "Expertise (X-Ray)", es: "Informe de manuscrito (X-Ray)", it: "Perizia (X-Ray)", nl: "Manuscriptbeoordeling (X-Ray)", pt: "Avaliação de manuscrito (X-Ray)" },
     claim: {
       de: "Potenzial und Zusammenhänge im Manuskript erkennen",
       en: "See potential and connections in the manuscript",
       fr: "Repérer le potentiel et les liens dans le manuscrit",
+      es: "Reconocer el potencial y las conexiones en el manuscrito",
+      it: "Riconoscere il potenziale e i collegamenti nel manoscritto",
+      nl: "Potentieel en verbanden in het manuscript herkennen",
+      pt: "Reconhecer o potencial e as relações no manuscrito",
     },
   },
   {
     id: "editor",
     group: "vorbereiten",
-    aliases: ["text-editor", "lektorat", "korrektur"],
-    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy" },
+    aliases: ["text-editor", "lektorat", "korrektur", "feinschliff"],
+    label: { de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy", es: "Textbuddy Editor", it: "Textbuddy Editor", nl: "Textbuddy Editor", pt: "Textbuddy Editor" },
     claim: {
       de: "Text lesen, bearbeiten und automatisch verbessern",
       en: "Read, edit, and improve the text automatically",
       fr: "Lire, modifier et améliorer le texte automatiquement",
+      es: "Leer, editar y mejorar el texto automáticamente",
+      it: "Leggere, modificare e migliorare il testo automaticamente",
+      nl: "Tekst lezen, bewerken en automatisch verbeteren",
+      pt: "Ler, editar e melhorar o texto automaticamente",
     },
   },
   {
     id: "organizer",
     group: "vorbereiten",
     aliases: ["story-studio"],
-    label: { de: "Organizer", en: "Organizer", fr: "Organizer" },
+    label: { de: "Organizer", en: "Organizer", fr: "Organizer", es: "Organizer", it: "Organizer", nl: "Organizer", pt: "Organizer" },
     claim: {
       de: "Alle Manuskripte und der Überblick",
       en: "All manuscripts and your overview",
       fr: "Tous les manuscrits et la vue d’ensemble",
+      es: "Todos los manuscritos y tu visión general",
+      it: "Tutti i manoscritti e la tua visione d’insieme",
+      nl: "Alle manuscripten en je overzicht",
+      pt: "Todos os manuscritos e a tua visão geral",
     },
   },
   {
     id: "layout",
     group: "selfpublishing",
     aliases: ["buchsatz", "satz", "typesetting"],
-    label: { de: "Buchsatz", en: "Typesetting", fr: "Mise en pages" },
+    label: { de: "Buchsatz", en: "Typesetting", fr: "Mise en pages", es: "Maquetación", it: "Impaginazione", nl: "Boekopmaak", pt: "Paginação" },
     claim: {
       de: "Druckfertiges PDF und E-Book erzeugen",
       en: "Create a print-ready PDF and ebook",
       fr: "Produire le PDF prêt à imprimer et l’ebook",
+      es: "Crear un PDF listo para imprimir y un ebook",
+      it: "Creare PDF pronto per la stampa ed ebook",
+      nl: "Drukklare pdf en e-book maken",
+      pt: "Criar PDF pronto a imprimir e ebook",
     },
   },
   {
     id: "cover",
     group: "selfpublishing",
-    aliases: ["umschlag", "umschlag-designer", "cover-designer"],
-    label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture" },
+    aliases: ["umschlag", "umschlag-designer", "cover-designer", "cover_designer"],
+    label: { de: "Umschlag-Designer", en: "Cover designer", fr: "Concepteur de couverture", es: "Diseñador de cubiertas", it: "Designer di copertine", nl: "Omslagontwerper", pt: "Designer de capas" },
     claim: {
       de: "Umschlag für Druck und E-Book gestalten",
       en: "Design the cover for print and ebook",
       fr: "Concevoir la couverture pour l’imprimé et l’ebook",
+      es: "Diseñar la cubierta para impresión y ebook",
+      it: "Progettare la copertina per stampa ed ebook",
+      nl: "Omslag voor druk en e-book ontwerpen",
+      pt: "Conceber a capa para impressão e ebook",
     },
   },
   {
     id: "mockups",
     group: "selfpublishing",
     aliases: ["mockup", "3d-mockup", "3d-mockups"],
-    label: { de: "3D-Mockups", en: "3D mockups", fr: "Mockups 3D" },
+    label: { de: "3D-Mockups", en: "3D mockups", fr: "Mockups 3D", es: "Mockups 3D", it: "Mockup 3D", nl: "3D-mock-ups", pt: "Mockups 3D" },
     claim: {
       de: "3D-Ansichten des Buchs generieren",
       en: "Generate 3D views of the book",
       fr: "Générer des vues 3D du livre",
+      es: "Generar vistas 3D del libro",
+      it: "Generare viste 3D del libro",
+      nl: "3D-weergaven van het boek genereren",
+      pt: "Gerar vistas 3D do livro",
     },
   },
   {
     id: "audio",
     group: "selfpublishing",
     aliases: ["hoerbuch", "hörbuch", "audiobook"],
-    label: { de: "Hörbuch", en: "Audiobook", fr: "Livre audio" },
+    label: { de: "Hörbuch", en: "Audiobook", fr: "Livre audio", es: "Audiolibro", it: "Audiolibro", nl: "Luisterboek", pt: "Audiolivro" },
     claim: {
       de: "Dein eigenes Hörbuch produzieren",
       en: "Produce your own audiobook",
-      fr: "Produire votre propre livre audio",
+      fr: "Produis ton propre livre audio",
+      es: "Produce tu propio audiolibro",
+      it: "Produci il tuo audiolibro",
+      nl: "Produceer je eigen luisterboek",
+      pt: "Produz o teu próprio audiolivro",
     },
   },
   {
     id: "selfpublishing",
     group: "selfpublishing",
     aliases: ["veroeffentlichung", "veröffentlichung", "pod", "selbst-veroeffentlichen", "self-publishing"],
-    label: { de: "Veröffentlichung", en: "Publishing", fr: "Publication" },
+    label: { de: "Veröffentlichung", en: "Publishing", fr: "Publication", es: "Publicación", it: "Pubblicazione", nl: "Publicatie", pt: "Publicação" },
     claim: {
       de: "In Buchhandlungen und Online-Shops",
       en: "In bookstores and online shops",
       fr: "En librairie et dans les boutiques en ligne",
+      es: "En librerías y tiendas online",
+      it: "Nelle librerie e nei negozi online",
+      nl: "In boekhandels en online winkels",
+      pt: "Em livrarias e lojas online",
     },
   },
   {
     id: "expose",
     group: "verlag",
     aliases: ["exposé", "verlag", "verlagssuche", "einreichung"],
-    label: { de: "Exposé & Verlag", en: "Proposal & publishers", fr: "Synopsis et éditeurs" },
+    label: { de: "Exposé & Verlag", en: "Proposal & publishers", fr: "Synopsis et éditeurs", es: "Propuesta y editoriales", it: "Proposta ed editori", nl: "Voorstel & uitgevers", pt: "Proposta e editoras" },
     claim: {
       de: "Verlagssuche und Einreichungspaket vorbereiten",
       en: "Prepare the publisher search and submission pack",
       fr: "Préparer la recherche d’éditeur et le dossier de soumission",
+      es: "Preparar la búsqueda de editorial y el paquete de envío",
+      it: "Preparare la ricerca dell’editore e il pacchetto di presentazione",
+      nl: "Zoektocht naar een uitgever en inzendpakket voorbereiden",
+      pt: "Preparar a procura de editora e o dossier de submissão",
     },
   },
   {
     id: "metadaten",
     group: "extras",
     aliases: ["buchdaten", "metadata", "meta"],
-    label: { de: "Metadaten", en: "Metadata", fr: "Métadonnées" },
+    label: { de: "Metadaten", en: "Metadata", fr: "Métadonnées", es: "Metadatos", it: "Metadati", nl: "Metadata", pt: "Metadados" },
     claim: {
       de: "Buchdaten und Ausgaben erfassen",
       en: "Capture book data and editions",
       fr: "Saisir les données du livre et les éditions",
+      es: "Registrar los datos del libro y las ediciones",
+      it: "Registrare i dati del libro e le edizioni",
+      nl: "Boekgegevens en edities vastleggen",
+      pt: "Registar os dados do livro e as edições",
     },
   },
 ];
@@ -271,6 +327,13 @@ export function menueAppGruppen(aktuelleApp: AppId, apps?: ShellApp[], sprache: 
   return sections;
 }
 
+/** Partner step ids may carry a product prefix (<produkt>_<schritt>); the part after the first "_" is tried last. */
+function schrittOhnePraefix(id: string | undefined | null): string | undefined {
+  const v = id?.trim() ?? "";
+  const i = v.indexOf("_");
+  return i > 0 && i < v.length - 1 ? v.slice(i + 1) : undefined;
+}
+
 export function katalogAppIdFuerSchritt(id: string | undefined | null, app?: string | null): AppId | undefined {
-  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id;
+  return katalogEintrag(app)?.id ?? katalogEintrag(id)?.id ?? katalogEintrag(schrittOhnePraefix(id))?.id;
 }

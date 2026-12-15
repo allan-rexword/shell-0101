@@ -276,7 +276,7 @@ function aktivierungsKarte(bedarf: KaufBedarf, fehlbetrag: number): KaufOption |
 /** Volles neues Tarifkontingent ergänzt die Restzeichen: fehlbetrag = Bedarf minus Rest. */
 export function kaufKarten(bedarf: KaufBedarf): KaufKarte[] {
   // Unbekannter Tarifname (z. B. Woo-Abo-Bezeichnung) darf die Upgrade-Karte nie stumm entfernen.
-  const kandidaten = kaufOptionen({ ...bedarf, aktuellerTarif: tarifIndex(bedarf.aktuellerTarif) >= 0 ? bedarf.aktuellerTarif : "Gratis" });
+  const kandidaten = kaufOptionen({ ...bedarf, aktuellerTarif: tarifIndex(bedarf.aktuellerTarif) >= 0 ? bedarf.aktuellerTarif : TARIFE[0].name });
   if (!kandidaten.length) return [];
   const tarifOptionen = kandidaten.filter((o) => o.positionen.some((p) => p.produkt.art === "tarif"));
   // Ein Tarif ist immer nur ein Upgrade; er wird niemals als zusätzlicher Mindestkauf verkauft.

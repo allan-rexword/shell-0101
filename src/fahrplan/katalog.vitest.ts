@@ -37,7 +37,7 @@ describe("fahrplan catalog overlay", () => {
     });
     const doc = applyKatalogToFahrplan(parsed!);
     expect(doc.etappen.map((e) => e.label)).toEqual(["Vorbereiten und verbessern", "Self-Publishing", "Verlag suchen"]);
-    expect(doc.etappen[0]?.steps.map((s) => s.label)).toEqual(["X-Ray Gutachten", "Textbuddy Editor", "Befunde"]);
+    expect(doc.etappen[0]?.steps.map((s) => s.label)).toEqual(["Gutachten (X-Ray)", "Textbuddy Editor", "Befunde verbessern"]);
     expect(doc.etappen[1]?.steps.map((s) => s.label)).toEqual(["Buchsatz", "Veröffentlichung"]);
     expect(doc.etappen[2]?.steps[0]?.label).toBe("Exposé & Verlag");
     expect(doc.etappen[1]?.steps.find((s) => s.id === "selfpublishing")?.hint).toBe("In Buchhandlungen und Online-Shops");
@@ -45,11 +45,11 @@ describe("fahrplan catalog overlay", () => {
 
   it("ships EN/FR labels for every catalog app", () => {
     const editor = APP_KATALOG.find((e) => e.id === "editor");
-    expect(editor?.label).toEqual({ de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy" });
+    expect(editor?.label).toEqual({ de: "Textbuddy Editor", en: "Textbuddy Editor", fr: "Éditeur Textbuddy", es: "Textbuddy Editor", it: "Textbuddy Editor", nl: "Textbuddy Editor", pt: "Textbuddy Editor" });
     expect(editor?.claim.de).toBe("Text lesen, bearbeiten und automatisch verbessern");
     const pub = APP_KATALOG.find((e) => e.id === "selfpublishing");
     expect(pub?.label.de).toBe("Veröffentlichung");
-    expect(pub?.claim).toEqual({
+    expect(pub?.claim).toMatchObject({
       de: "In Buchhandlungen und Online-Shops",
       en: "In bookstores and online shops",
       fr: "En librairie et dans les boutiques en ligne",

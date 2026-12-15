@@ -18,6 +18,7 @@ export { AppGlyph } from "./glyphs";
 export { Hauptmenue, type HauptmenueAuth, type HauptmenueProps, type NeuesManuskript } from "./Hauptmenue";
 export {
   KontoDropdown,
+  SprachUmschalter,
   TarifTank,
   TANK_FEHLER_HINT,
   TANK_KEIN_TARIF_HINT,
@@ -42,4 +43,4 @@ export {
   type Tarif,
   type TankStatus,
 } from "./KontoMenu";
-export { appDeepLink, fahrplanZielHref, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";
+export { appDeepLink, fahrplanZielHref, homepageMitSprache, homepageUrl, openHomepage, organizerUploadUrl, type UrlConfig } from "./urls";

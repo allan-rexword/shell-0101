@@ -1,6 +1,7 @@
 import type { AppId, AuftragKontext, ShellApp } from "../config";
 import { getResolvedShellConfig } from "../runtime";
 import { catalog, findApp } from "./apps";
+import { uiSprache } from "./konto-stand";
 
 export type UrlConfig = {
   homepage?: string | undefined;
@@ -9,9 +10,22 @@ export type UrlConfig = {
   uploadHref?: string | undefined;
 };
 
-export function homepageUrl(cfg: UrlConfig = {}): string {
-  if (cfg.homepage) return cfg.homepage;
-  return getResolvedShellConfig()?.urls.homepage ?? "";
+/** SM-151: Logo-Link zur Website trägt sgo_lang=<uiSprache> (wie die Kauf-Links aus SM-150), nur an HTTPS-Ziele. */
+export function homepageMitSprache(href: string, lang?: string | null): string {
+  if (!href) return href;
+  try {
+    const dest = new URL(href);
+    if (dest.protocol !== "https:" || dest.username || dest.password) return href;
+    dest.searchParams.set("sgo_lang", lang && /^[a-z]{2}$/i.test(lang) ? lang.toLowerCase() : uiSprache());
+    return dest.href;
+  } catch {
+    return href;
+  }
+}
+
+export function homepageUrl(cfg: UrlConfig = {}, lang?: string | null): string {
+  if (cfg.homepage) return homepageMitSprache(cfg.homepage, lang);
+  return homepageMitSprache(getResolvedShellConfig()?.urls.homepage ?? "", lang);
 }
 
 export function homepageTabName(): string {
@@ -23,7 +37,7 @@ export function openHomepage(href: string): Window | null {
   const tab = window.open("", homepageTabName());
   if (!tab) return null;
   try {
-    if (!tab.location.href || tab.location.href === "about:blank") tab.location.href = href;
+    if (!tab.location.href || tab.location.href === "about:blank") tab.location.href = homepageMitSprache(href);
   } catch {
     /* Existing homepage tab: focus only. */
   }

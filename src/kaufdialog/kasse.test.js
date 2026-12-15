@@ -29,7 +29,7 @@ test("mitSgoReturn hangs encoded closer URL on Shop and Konto HTTPS pages", () =
 });
 
 test("mitSgoReturn omits http and junk return targets", () => {
-  expect(mitSgoReturn("https://example.com/preise", "http://organizer.example/intern")).toBe("https://example.com/preise");
+  expect(mitSgoReturn("https://example.com/preise", "http://organizer.example/intern")).toBe("https://example.com/preise?sgo_lang=de");
   expect(mitSgoReturn("javascript:alert(1)", rueckkehrUrl("https://organizer.example"))).toBe("javascript:alert(1)");
 });
 
@@ -37,6 +37,15 @@ test("kassenUrl still appends sgo_return after cart and currency", () => {
   const option = kaufOptionen({ fehlbetrag: 2408 })[0];
   const ret = rueckkehrUrl("https://organizer.example/intern?fall=12", "xray");
   expect(kassenUrl(option, "https://shop-stage.example", "EUR", ret)).toMatch(`&currency=EUR&sgo_return=${encodeURIComponent(ret)}&return=${encodeURIComponent(ret)}`);
+});
+
+test("SM-150: purchase links carry sgo_lang from the UI language", () => {
+  document.cookie = "sgo_lang=es; Path=/";
+  const ret = rueckkehrUrl("https://organizer.example/intern?fall=12", "xray");
+  expect(mitSgoReturn("https://example.com/warenkorb/?sgo_cart=1", ret)).toContain("sgo_lang=es");
+  const option = kaufOptionen({ fehlbetrag: 2408 })[0];
+  expect(kassenUrl(option, "https://shop-stage.example", "EUR", ret)).toMatch(/&sgo_lang=es$/);
+  document.cookie = "sgo_lang=; Path=/; Max-Age=0";
 });
 
 test("kassenUrl stays HTTPS with Stage Woo IDs", () => {

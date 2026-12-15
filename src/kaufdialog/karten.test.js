@@ -90,11 +90,11 @@ describe("Drei Angebotsarten", () => {
     expect(k[0].option.positionen.map((p) => `${p.produkt.key}:${p.menge}`)).toEqual(["document-flat:1", "zeichen-3000000:1"]);
     expect(new Set(k.map((v) => v.option.key)).size).toBe(3);
     expect(k[2].option.positionen[0].produkt.key).toBe("tages-pass");
-    expect(kassenUrl(k[0].option, "https://shop-stage.example")).toBe("https://shop-stage.example/kasse/?sgo_cart=8011:1,4292:1&currency=EUR");
+    expect(kassenUrl(k[0].option, "https://shop-stage.example")).toBe("https://shop-stage.example/kasse/?sgo_cart=8011:1,4292:1&currency=EUR&sgo_lang=de");
   });
   test("Session-produkt_id ersetzt nur die Document-Flat-ID im Warenkorb", () => {
     const k = kaufKarten({ fehlbetrag: 22_500_000, documentFlatProduktId: 4307 });
-    expect(kassenUrl(k[0].option, "https://shop-stage.example")).toBe("https://shop-stage.example/kasse/?sgo_cart=4307:1,4292:1&currency=EUR");
+    expect(kassenUrl(k[0].option, "https://shop-stage.example")).toBe("https://shop-stage.example/kasse/?sgo_cart=4307:1,4292:1&currency=EUR&sgo_lang=de");
   });
   test("Aktive Flat-Restzeichen senken den Fehlbetrag, ausgeschöpfte nicht", () => {
     expect(verfuegbarMitDocumentFlat(150_000, { aktiv: true, ausgeschoepft: false, zeichenUebrig: 500_000 })).toBe(650_000);

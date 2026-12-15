@@ -79,7 +79,7 @@ afterEach(async () => {
 
 test("renders organizer jump and read-only steps without start links", () => {
   const src = readFileSync(resolve(import.meta.dirname, "FahrplanPanel.tsx"), "utf8");
-  expect(src).toContain("Im Organizer öffnen");
+  expect(src).toContain("texte.imOrganizer");
   expect(src).toContain("data-fahrplan-organizer");
   expect(src).toContain("organizerHref");
   expect(src).toContain("[open, id, reloadKey]");

@@ -6,6 +6,43 @@
 - Nach Kauf mit Document-Flat: `flatAngebot` in `useKaufRueckkehr`, `DocumentFlatAktivierenDialog`, `useDocumentFlatAngebotForCase`, `KaufRueckkehrPage`.
 - Adapter: `flatPopup`, `auftragHref`; `pending-aktion.docFlat` beim Kaufstart.
 
+## 1.2.8-sm143
+- SM-143: Mobiles Hauptmenü (Sheet) hat jetzt den dunklen Header-Hintergrund (ink). Vorher waren die Einträge (text-ink-foreground) hell auf hellem Grund unsichtbar; sichtbar war nur das X bzw. "Registrieren".
+
+## 1.2.7-sm152
+- SM-152: Logo-Link href traegt die aktuelle UI-Sprache (Mittelklick/neuer Tab), nicht nur window.open.
+
+## 1.2.6-sm150.1
+
+- SM-150: Kauf-Links (mitSgoReturn, kassenUrl) tragen sgo_lang=<uiSprache>, damit Warenkorb und Kasse in der App-Sprache öffnen (WordPress setzt daraus das Cookie sgo_lang).
+
+## 1.2.6-sm139.1
+
+- SM-139: Hauptmenü wieder genau Organizer | Neues Manuskript | App wechseln | Fahrplan | Mein Konto (wie vor SM-128, nur übersetzt). Sprachwahl DE/EN/FR nur noch als Eintrag im Mein-Konto-Dropdown (sgo_lang / /sprache), in allen Apps; nie in der Header-Leiste. Vom Host in die Header-Navigation portierte Elemente (z. B. Angebots-Link, Sprachschalter) werden ausgeblendet. Cookie sgo_lang und uiSprache unverändert.
+
+## 1.2.6-sm138.1
+
+- SM-138: Sprachwahl DE | EN | FR im Konto-Menü (SprachUmschalter). Schreibt Cookie sgo_lang (Domain aus consent.cookieDomain(s), sonst host-only), Event "sgo-sprache", speichert eingeloggt die Kontosprache (POST endpoints.uiLocale, Standard /ui-locale).
+- uiSprache: ?lang (Test) > ?sgo_lang (wird ins Cookie übernommen, aus der URL entfernt) > Cookie sgo_lang > gespeicherte Wahl > Kontosprache aus /session (ui_locale) > Browsersprache (erst nach /session) > de.
+
+# Changelog
+
+## 1.2.6-sm150.2
+
+- SM-151: Logo-Link zur Website (homepageUrl, openHomepage) trägt sgo_lang=<uiSprache> wie die Kauf-Links; neu exportiert: homepageMitSprache(href).
+
+## 1.2.6-sm128.4
+
+- Kaufdialog: Tarif «Gratis» heißt jetzt «Kostenlos» (Anzeige; id bleibt gratis, alte Servernamen werden weiter erkannt). Fallback für unbekannte Tarifnamen nutzt den ersten Tarif.
+- Fahrplan: Schritt-IDs mit Produktpräfix (<produkt>_feinschliff) werden über den Teil nach dem ersten _ zugeordnet (markenneutral statt festem Alias).
+- CI: brand-neutral wieder grün.
+
+## 1.2.6-sm128.3
+
+- SM-128: UI-Sprache DE/EN/FR im Paket (neuer Ordner `src/i18n`). App wechseln, Fahrplan (Schrittnamen, Gruppentitel, Hinweis «Für Texte unter 2.000 Wörtern…»), Konto-Menü und Consent-Banner sind übersetzt; Deutsch bleibt Standard.
+- Basis: upstream 1f87159 (1.2.6). dist/index.js SHA-256 e73f37ec33b325d0afae0c082f86620bbd15047f51b3e05470e364961ceefa02.
+- In den Apps Editor, Organizer und Gutachten am 12.12.2026 als vendored Kopie (`file:./vendor/shell-0101`) veröffentlicht; dieser Stand ist der Rücklauf nach GitHub.
+
 ## 1.2.0
 
 - Konto-Menü: Punkt «Guthaben» entfällt. Die verfügbaren Zeichen stehen klein unter dem Tarif-Balken (auch ohne Abo, z. B. «Kein aktiver Tarif» plus «50.000 Zeichen»). Die große Zeile «… Zeichen verfügbar» als Titel entfällt.

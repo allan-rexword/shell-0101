@@ -1,3 +1,4 @@
+import { shellTexte } from "../i18n/shell-texte";
 import { type ReactNode } from "react";
 import { Menu } from "lucide-react";
 import { Button } from "../ui/button";
@@ -50,6 +51,8 @@ export type HauptmenueProps = {
   konto?: KontoStand | undefined;
   tankStatus?: TankStatus;
   sprache?: KontoSprache | undefined;
+  /** SM-139: show DE|EN|FR in the account menu (default off; Organizer sets true). */
+  sprachwahl?: boolean | undefined;
   onLogout?: () => void;
   className?: string | undefined;
   includeBrand?: boolean | undefined;
@@ -83,13 +86,20 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
   const konto = props.konto ?? shell?.konto;
   const tankStatus = props.tankStatus ?? shell?.tankStatus ?? "loading";
   const sprache = props.sprache ?? shell?.sprache;
+  const texte = shellTexte(sprache);
   const onLogout = props.onLogout ?? cfg?.onLogout ?? (() => {});
   const onKaufHref = props.onKaufHref ?? cfg?.onKaufHref;
   const includeBrand = props.includeBrand ?? true;
   const apps = props.apps ?? cfg?.apps;
   const neuesManuskript = props.neuesManuskript ?? { mode: "organizer" as const, returnHref: "" };
 
-  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage });
+  // SM-152: href carries the current UI language too (middle-click / new tab), not only the window.open path.
+  const spracheHome = typeof sprache === "string" ? sprache : undefined;
+  const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
+  const frischHome = (el: HTMLAnchorElement) => {
+    const aktuell = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
+    if (aktuell && el.getAttribute("href") !== aktuell) el.setAttribute("href", aktuell);
+  };
   const organizerHref = appDeepLink("organizer", kontext, { ...urls, apps });
 
   return (
@@ -98,7 +108,10 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
         <a
           href={home}
           className="sh-brand"
-          aria-label={`${brandName} ${wordmark} – zur Homepage`.trim()}
+          onMouseDown={(e) => frischHome(e.currentTarget)}
+          onFocus={(e) => frischHome(e.currentTarget)}
+          onContextMenu={(e) => frischHome(e.currentTarget)}
+          aria-label={texte.homeAria.replace("{brand}", brandName).replace("{wordmark}", wordmark).trim()}
           onClick={(e) => {
             if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
             if (openHomepage(home)) e.preventDefault();
@@ -114,7 +127,9 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           {wordmark ? <span className="border-l border-ink-border pl-3 font-display text-sm text-ink-muted">{wordmark}</span> : null}
         </a>
       ) : null}
-      <nav aria-label="Hauptnavigation" data-nav-desktop="" className="sh-nav-desktop">
+      <nav aria-label={texte.navMain} data-nav-desktop="" className="sh-nav-desktop">
+        {/* SM-139: only the shell renders header items; anything a host portals into this nav is hidden (shell-chrome.css). */}
+        <div data-sh-own="" style={{ display: "contents" }}>
         <NavEintraege
           aktuelleApp={aktuelleApp}
           auth={auth}
@@ -135,17 +150,20 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           konto={konto}
           tankStatus={tankStatus}
           sprache={sprache}
+          sprachwahl={props.sprachwahl}
           onLogout={onLogout}
           onKaufHref={onKaufHref}
           apps={apps}
         />
+        </div>
       </nav>
       <Sheet>
-        <SheetTrigger className="sh-nav-toggle" aria-label="Menü" data-nav-toggle="">
+        <SheetTrigger className="sh-nav-toggle" aria-label={texte.menu} data-nav-toggle="">
           <Menu className="size-5" aria-hidden="true" />
         </SheetTrigger>
-        <SheetContent side="right" className="flex flex-col gap-4 overflow-y-auto">
-          <nav aria-label="Mobilnavigation" className="flex flex-col items-stretch gap-3 pt-8">
+        {/* SM-143: drawer uses the dark header colours, since all nav entries are styled for the ink header (text-ink-foreground). */}
+        <SheetContent side="right" closeLabel={texte.close} className="sh-nav-sheet flex flex-col gap-4 overflow-y-auto" data-nav-sheet="">
+          <nav aria-label={texte.navMobile} className="flex flex-col items-stretch gap-3 pt-8">
             <NavEintraege
               aktuelleApp={aktuelleApp}
               auth={auth}
@@ -166,6 +184,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
               konto={konto}
               tankStatus={tankStatus}
               sprache={sprache}
+              sprachwahl={props.sprachwahl}
               onLogout={onLogout}
               onKaufHref={onKaufHref}
               apps={apps}
@@ -197,10 +216,12 @@ function NavEintraege({
   konto,
   tankStatus,
   sprache,
+  sprachwahl = true,
   onLogout,
   onKaufHref,
   apps,
 }: {
+  sprachwahl?: boolean | undefined;
   aktuelleApp: AppId;
   auth: HauptmenueAuth;
   kontext: AuftragKontext;
@@ -227,6 +248,7 @@ function NavEintraege({
   if (auth === "loading") {
     return <div aria-hidden="true" className="h-9 w-40 animate-pulse rounded-md bg-ink-foreground/10" />;
   }
+  const texte = shellTexte(sprache);
   return navOrder(auth === "user").map((key) => {
     switch (key) {
       case "organizer":
@@ -236,7 +258,7 @@ function NavEintraege({
           </Link>
         );
       case "neu":
-        return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={urls} className={navCls} />;
+        return <NeuesManuskriptKnopf key={key} neu={neuesManuskript} urls={urls} sprache={sprache} className={navCls} />;
       case "apps":
         if (!appWechselnSichtbar) return null;
         return (
@@ -253,8 +275,8 @@ function NavEintraege({
       case "fahrplan":
         if (!fahrplanSichtbar) return null;
         return (
-          <button key={key} type="button" className={navCls} data-nav-key="fahrplan" title="Fahrplan" onClick={() => onFahrplan()}>
-            Fahrplan
+          <button key={key} type="button" className={navCls} data-nav-key="fahrplan" title={texte.fahrplan} onClick={() => onFahrplan()}>
+            {texte.fahrplan}
           </button>
         );
       case "konto":
@@ -267,6 +289,7 @@ function NavEintraege({
             konto={konto}
             status={tankStatus}
             sprache={sprache}
+            sprachwahl={sprachwahl}
             onLogout={onLogout}
             onKaufHref={onKaufHref}
           />
@@ -274,20 +297,20 @@ function NavEintraege({
       case "preise":
         return (
           <a key={key} href={preiseHref} className={navCls} data-nav-key="preise" data-kauf-tab="shop" onClick={(event) => kaufNavClick(event, preiseHref, onKaufHref)}>
-            Preise
+            {texte.preise}
           </a>
         );
       case "anmelden":
         return (
           <a key={key} href={loginHref} className={navCls} data-nav-key="anmelden">
-            Anmelden
+            {texte.anmelden}
           </a>
         );
       case "registrieren":
         return (
           <Button asChild key={key} className="shrink-0 rounded-full px-5 py-2.5">
             <a href={loginHref} data-nav-key="registrieren">
-              Registrieren
+              {texte.registrieren}
             </a>
           </Button>
         );
@@ -299,18 +322,21 @@ function NeuesManuskriptKnopf({
   neu,
   urls,
   className,
+  sprache,
 }: {
   neu: NeuesManuskript;
+  sprache?: KontoSprache | undefined;
   urls: UrlConfig;
   className: string;
 }) {
+  const texte = shellTexte(sprache);
   const pdf = neu.onPdfUpload ? (
     <DropdownMenuItem
       className="cursor-pointer"
       onSelect={() => neu.onPdfUpload?.()}
       data-neues-manuskript="pdf"
     >
-      PDF als Text extrahieren
+      {texte.pdfExtrahieren}
     </DropdownMenuItem>
   ) : null;
 
@@ -318,7 +344,7 @@ function NeuesManuskriptKnopf({
     if (!pdf) {
       return (
         <button type="button" className={className} onClick={neu.onClick} data-neues-manuskript="upload" data-nav-key="neu">
-          Neues Manuskript
+          {texte.neuesManuskript}
         </button>
       );
     }
@@ -326,12 +352,12 @@ function NeuesManuskriptKnopf({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" className={className} data-neues-manuskript="upload" data-nav-key="neu">
-            Neues Manuskript
+            {texte.neuesManuskript}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem className="cursor-pointer" onSelect={() => neu.onClick()} data-neues-manuskript="upload-file">
-            Datei hochladen
+            {texte.dateiHochladen}
           </DropdownMenuItem>
           {pdf}
         </DropdownMenuContent>
@@ -343,7 +369,7 @@ function NeuesManuskriptKnopf({
   if (!pdf) {
     return (
       <a href={href} className={className} data-neues-manuskript="organizer" data-nav-key="neu">
-        Neues Manuskript
+        {texte.neuesManuskript}
       </a>
     );
   }
@@ -351,13 +377,13 @@ function NeuesManuskriptKnopf({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className={className} data-neues-manuskript="organizer" data-nav-key="neu">
-          Neues Manuskript
+          {texte.neuesManuskript}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
           <a href={href} data-neues-manuskript="organizer-file">
-            Datei hochladen
+            {texte.dateiHochladen}
           </a>
         </DropdownMenuItem>
         {pdf}

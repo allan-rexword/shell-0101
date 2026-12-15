@@ -27,6 +27,10 @@ function schritt(raw: unknown): FahrplanSchritt | null {
   if (etappe) out.etappe = etappe;
   if (cta) out.cta = cta;
   if (hint) out.hint = hint;
+  const hintCode = str(s["hint_code"]);
+  if (hintCode) out.hint_code = hintCode;
+  const hintParams = rec(s["hint_params"]);
+  if (hintCode && hintParams) out.hint_params = hintParams;
   if (linkRaw) out.link = linkRaw;
   return out;
 }
@@ -72,23 +76,17 @@ export function parseFahrplan(raw: unknown, fallbackOrderId = ""): FahrplanDokum
   return out;
 }
 
-export function statusLabel(status: FahrplanStatus): string {
-  switch (status) {
-    case "erledigt":
-      return "erledigt";
-    case "laeuft":
-      return "läuft";
-    case "uebersprungen":
-      return "übersprungen";
-    case "veraltet":
-      return "veraltet";
-    case "demnaechst":
-      return "demnächst";
-    case "nicht_verfuegbar":
-      return "nicht verfügbar";
-    case "optional":
-      return "optional";
-    default:
-      return "offen";
-  }
+const STATUS_TEXT = {
+  de: { erledigt: "erledigt", laeuft: "läuft", uebersprungen: "übersprungen", veraltet: "veraltet", demnaechst: "demnächst", nicht_verfuegbar: "nicht verfügbar", optional: "optional", offen: "offen" },
+  en: { erledigt: "done", laeuft: "in progress", uebersprungen: "skipped", veraltet: "outdated", demnaechst: "coming soon", nicht_verfuegbar: "not available", optional: "optional", offen: "open" },
+  fr: { erledigt: "terminé", laeuft: "en cours", uebersprungen: "ignoré", veraltet: "obsolète", demnaechst: "bientôt", nicht_verfuegbar: "indisponible", optional: "facultatif", offen: "ouvert" },
+  es: { erledigt: "completado", laeuft: "en curso", uebersprungen: "omitido", veraltet: "obsoleto", demnaechst: "próximamente", nicht_verfuegbar: "no disponible", optional: "opcional", offen: "abierto" },
+  it: { erledigt: "completato", laeuft: "in corso", uebersprungen: "saltato", veraltet: "obsoleto", demnaechst: "prossimamente", nicht_verfuegbar: "non disponibile", optional: "facoltativo", offen: "aperto" },
+  nl: { erledigt: "voltooid", laeuft: "bezig", uebersprungen: "overgeslagen", veraltet: "verouderd", demnaechst: "binnenkort", nicht_verfuegbar: "niet beschikbaar", optional: "optioneel", offen: "open" },
+  pt: { erledigt: "concluído", laeuft: "em curso", uebersprungen: "ignorado", veraltet: "obsoleto", demnaechst: "em breve", nicht_verfuegbar: "indisponível", optional: "opcional", offen: "aberto" },
+} as const;
+
+export function statusLabel(status: FahrplanStatus, sprache: "de" | "en" | "fr" | "es" | "it" | "nl" | "pt" = "de"): string {
+  const table: Record<string, string> = STATUS_TEXT[sprache] ?? STATUS_TEXT.de;
+  return table[status] ?? table["offen"] ?? "offen";
 }

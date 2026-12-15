@@ -66,7 +66,7 @@ export type Tarif = {
 };
 
 export const TARIFE: Tarif[] = [
-  { id: "gratis", name: "Gratis", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
+  { id: "gratis", name: "Kostenlos", monatEur: 0, zeichen: null, zeichenLabel: "zum Kennenlernen", buchsatzEur: 29 },
   { id: "hobby", name: "Hobby", monatEur: 15, zeichen: 300_000, zeichenLabel: "300.000 Zeichen", buchsatzEur: 29, wooId: 6426 },
   { id: "author", name: "Author", monatEur: 30, zeichen: 1_000_000, zeichenLabel: "1 Mio. Zeichen", buchsatzEur: null, wooId: 7218 },
   { id: "unlimited", name: "Unlimited", monatEur: 75, zeichen: 10_000_000, zeichenLabel: "10 Mio. Zeichen", buchsatzEur: null, wooId: 7220 },

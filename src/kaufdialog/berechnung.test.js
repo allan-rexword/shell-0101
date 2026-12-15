@@ -66,12 +66,12 @@ describe("Kauf-Dialog: optimale Zeichenpakete", () => {
 describe("Direkter Kassen-Handoff", () => {
   test("Stage: Document-Flat 8011 und genau die empfohlenen Produkte", () => {
     const beste = kaufOptionen({ fehlbetrag: 22_500_000, aktuellerTarif: "Author" })[0];
-    expect(kassenUrl(beste, "https://shop-stage.example")).toBe("https://shop-stage.example/kasse/?sgo_cart=8011:1,4292:1&currency=EUR");
+    expect(kassenUrl(beste, "https://shop-stage.example")).toBe("https://shop-stage.example/kasse/?sgo_cart=8011:1,4292:1&currency=EUR&sgo_lang=de");
   });
 
   test("Live: Document-Flat 4307; Mengen stehen als id:menge im Warenkorb", () => {
     const beste = kaufOptionen({ fehlbetrag: 22_500_000, aktuellerTarif: "Author" })[0];
-    expect(kassenUrl(beste, "https://shop.example")).toBe("https://shop.example/kasse/?sgo_cart=4307:1,4292:1&currency=EUR");
+    expect(kassenUrl(beste, "https://shop.example")).toBe("https://shop.example/kasse/?sgo_cart=4307:1,4292:1&currency=EUR&sgo_lang=de");
     const zwei = kaufOptionen({ fehlbetrag: 1_000_000 })[0];
     expect(kassenUrl(zwei, "https://shop.example")).toContain("sgo_cart=4286:2&currency=EUR");
   });

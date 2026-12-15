@@ -1,5 +1,6 @@
 import { DEFAULT_STORAGE_KEYS } from "../config";
 import { keys } from "../runtime";
+import { validCaseId } from "./case-id";
 
 export const KAUF_CHANNEL = DEFAULT_STORAGE_KEYS.kaufChannel;
 export const KAUF_STORAGE_KEY = DEFAULT_STORAGE_KEYS.kaufStorage;
@@ -7,12 +8,14 @@ export const KAUF_MESSAGE_TYPE = DEFAULT_STORAGE_KEYS.kaufMessageType;
 
 export type KaufRueckkehrNotice = { ts: number; aktion?: string; type?: string };
 
-export function kaufRueckkehrHref(origin: string, aktion?: string): string | undefined {
+export function kaufRueckkehrHref(origin: string, aktion?: string, caseId?: string): string | undefined {
   try {
     const url = new URL("/kauf-rueckkehr", origin);
     if (url.protocol !== "https:" || url.username || url.password) return undefined;
     url.searchParams.set("sgo_kauf", "1");
     if (aktion) url.searchParams.set("sgo_aktion", aktion);
+    const sichererFall = validCaseId(caseId);
+    if (sichererFall) url.searchParams.set("sgo_case", sichererFall);
     return url.href;
   } catch {
     return undefined;

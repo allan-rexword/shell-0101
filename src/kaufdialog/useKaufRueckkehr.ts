@@ -20,6 +20,9 @@ import {
 } from "./kauf-verbuchung-toast";
 import { kaufStandAusBestand, clearKaufStandSnapshot, resolveKaufRueckkehrBaseline } from "./kauf-stand-snapshot";
 import { markPendingAktionResume, readPendingAktion } from "./pending-aktion";
+import { evaluateDocumentFlatAngebot } from "./flat-angebot-eval";
+import type { DocumentFlatAngebot } from "./flat-angebot";
+import { validCaseId } from "./case-id";
 
 export type KaufVerbuchung = "idle" | "pending" | "booked" | "timeout";
 
@@ -65,6 +68,7 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
   const pollRef = useRef<AbortController | null>(null);
   const [aktion, setAktion] = useState<string | undefined>(() => readPendingAktion()?.aktion);
   const [verbuchung, setVerbuchung] = useState<KaufVerbuchung>("idle");
+  const [flatAngebot, setFlatAngebot] = useState<DocumentFlatAngebot | null>(null);
   useEffect(() => {
     registerKaufVerbuchungQuoteResolved(() => {
       pollRef.current?.abort();
@@ -85,21 +89,30 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
       persistHandledNoticeTs(ts);
       pendingNoticeTs.current = undefined;
     };
-    const booked = (action?: string) => {
+    const nachgebuchtFlatAngebot = (baseline: KaufStand, noticeTs?: number) => {
+      const adapterNow = adapterRef.current;
+      if (!adapterNow?.flatPopup) return;
+      void evaluateDocumentFlatAngebot({ adapter: adapterNow, baseline, noticeTs }).then((angebot) => {
+        if (angebot) setFlatAngebot(angebot);
+      }).catch(() => { /* Optional popup. */ });
+    };
+    const booked = (action?: string, ctx?: { baseline: KaufStand; noticeTs?: number | undefined }) => {
       clearUrlResume();
       markNoticeHandled();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
       if (toastOn()) showKaufVerbuchungBooked();
+      if (ctx) nachgebuchtFlatAngebot(ctx.baseline, ctx.noticeTs ?? pendingNoticeTs.current);
     };
-    const bookedNeutral = (action?: string) => {
+    const bookedNeutral = (action?: string, ctx?: { baseline: KaufStand; noticeTs?: number | undefined }) => {
       clearUrlResume();
       markNoticeHandled();
       setVerbuchung("booked");
       markPendingAktionResume(action);
       clearKaufStandSnapshot();
       if (toastOn()) showKaufVerbuchungAbgeschlossen();
+      if (ctx) nachgebuchtFlatAngebot(ctx.baseline, ctx.noticeTs ?? pendingNoticeTs.current);
     };
     const apply = (action?: string, noticeTs?: number) => {
       if (noticeTs !== undefined) {
@@ -113,6 +126,7 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
       const controller = new AbortController();
       pollRef.current = controller;
       const baseline = resolveKaufRueckkehrBaseline(baselineFromAdapter(adapterRef.current), action);
+      const bookedCtx = () => ({ baseline, noticeTs: pendingNoticeTs.current });
       setVerbuchung("pending");
       if (toastOn()) showKaufVerbuchungLoading();
       const refresh = () => adapterRef.current?.refreshSession();
@@ -126,7 +140,7 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
       if (!kaufStandGeladen(baseline)) {
         void (async () => {
           if (!adapterRef.current?.refreshSession) {
-            bookedNeutral(action);
+            bookedNeutral(action, bookedCtx());
             return;
           }
           const started = Date.now();
@@ -137,7 +151,7 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
             stand = await readStand();
           }
           if (controller.signal.aborted) return;
-          bookedNeutral(action);
+          bookedNeutral(action, bookedCtx());
         })();
         return;
       }
@@ -148,11 +162,11 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
       }).then(async (result) => {
         if (controller.signal.aborted) return;
         if (result === "booked") {
-          booked(action);
+          booked(action, bookedCtx());
           return;
         }
         if (result === "unknown") {
-          bookedNeutral(action);
+          bookedNeutral(action, bookedCtx());
           return;
         }
         setVerbuchung("timeout");
@@ -163,13 +177,13 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
           await sleep(KAUF_VERBUCHUNG_INTERVAL_MS);
           if (controller.signal.aborted) return;
           if (kaufStandGeaendert(baseline, await readStand())) {
-            booked(action);
+            booked(action, bookedCtx());
             return;
           }
         }
       }).catch(() => {
         if (controller.signal.aborted) return;
-        bookedNeutral(action);
+        bookedNeutral(action, bookedCtx());
       });
     };
     const url = new URL(window.location.href);
@@ -218,5 +232,27 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
       window.removeEventListener("focus", onFocus);
     };
   }, []);
-  return { aktion, verbuchung };
+  return { aktion, verbuchung, flatAngebot, dismissFlatAngebot: () => setFlatAngebot(null) };
+}
+
+/** Popup nach geschlossenem Checkout-Tab, wenn der Nutzer den Auftrag später öffnet (pending 60 min). */
+export function useDocumentFlatAngebotForCase(caseId?: string | undefined) {
+  const adapter = useOptionalKaufDialogAdapter();
+  const [flatAngebot, setFlatAngebot] = useState<DocumentFlatAngebot | null>(null);
+  useEffect(() => {
+    if (!caseId || !adapter?.flatPopup) return;
+    const pending = readPendingAktion();
+    if (!pending?.resume || !pending.docFlat) return;
+    const match = validCaseId(pending.caseId) === validCaseId(caseId);
+    if (!match) return;
+    const baseline = kaufStandAusBestand(adapter.bestand);
+    void evaluateDocumentFlatAngebot({
+      adapter,
+      baseline,
+      noticeTs: pending.ts,
+    }).then((angebot) => {
+      if (angebot) setFlatAngebot(angebot);
+    }).catch(() => { /* Optional. */ });
+  }, [adapter, caseId]);
+  return { flatAngebot, dismissFlatAngebot: () => setFlatAngebot(null) };
 }

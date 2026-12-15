@@ -25,6 +25,10 @@ export type KaufDialogAdapter = {
   preiseUrl: string;
   refreshSession: () => void | Promise<unknown>;
   rueckkehrUrl?: ((aktion?: string) => string | undefined) | undefined;
+  /** `true`: Nach-Kauf-Popup für Document-Flat auf dem Auftrag (Organizer lässt weg). */
+  flatPopup?: boolean | undefined;
+  /** Link zurück zum Auftrag von `/kauf-rueckkehr`, wenn der Tab offen bleibt. */
+  auftragHref?: ((caseId: string) => string | undefined) | undefined;
   onDocumentFlatActivated?: ((caseId: string) => void | Promise<unknown>) | undefined;
   onPurchaseStarted?: ((url: string, option: KaufOption) => void) | undefined;
   onClose?: (() => void) | undefined;

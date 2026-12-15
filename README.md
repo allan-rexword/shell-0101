@@ -132,9 +132,17 @@ CSS: Defaults über `--background`, `--primary`, … sowie Alias `--sh-*`. Hosts
 
 Exportierte Konstanten (`KAUF_CHANNEL`, `STORAGE_KEY`, …) sind diese Defaults zum Vergleich; Runtime-Code nutzt `config.storageKeys`.
 
+## Kaufdialog: Rückkehr nach Checkout (1.3.0)
+
+Die Kasse erhält `sgo_return`/`return` mit einer festen HTTPS-Adresse auf dem **App-Origin**: `/kauf-rueckkehr?sgo_kauf=1&sgo_aktion=<aktion>&sgo_case=<caseId>` (`sgo_case` nur bei gültiger Auftrags-ID, siehe `validCaseId`).
+
+- **`KaufRueckkehrPage`** auf `/kauf-rueckkehr`: `announceKaufRueckkehr`, Tab schließen; bleibt der Tab offen, Button «Zurück zum Auftrag» über `adapter.auftragHref(caseId)`.
+- **`useKaufRueckkehr`**: Session-Refresh, Verbuchungs-Toast, `markPendingAktionResume`. Mit `adapter.flatPopup: true` (Editor-Apps, **nicht** Organizer) und Kauf mit Document-Flat: exportiertes **`flatAngebot`** für **`DocumentFlatAktivierenDialog`** (`mode: "nach-kauf"` | `"manuell"`).
+- Beim Kaufstart merkt **`PaketKaufDialog`** in `pending-aktion` u. a. `docFlat` und `caseId` (60 Min. TTL). Geschlossener Checkout-Tab: **`useDocumentFlatAngebotForCase(caseId)`**.
+
 ## Update
 
-Nach einem Git-Tag `v1.2.0` (vom Maintainer): Abhängigkeit auf den Tag oder den Commit stellen. Dieses Repo veröffentlicht nicht nach npm.
+Nach einem Git-Tag (vom Maintainer) oder Branch-Pin: Abhängigkeit stellen, z. B. `"shell-0101": "github:allan-rexword/shell-0101#t253-flat-rueckkehr"`. Dieses Repo veröffentlicht nicht nach npm; `dist/` liegt im Repo.
 
 ## Entwicklung
 

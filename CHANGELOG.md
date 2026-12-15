@@ -1,3 +1,11 @@
+# Changelog
+
+## 1.3.0
+
+- Kauf-Rückkehr-URL um optionales `sgo_case` (validierte Auftrags-ID).
+- Nach Kauf mit Document-Flat: `flatAngebot` in `useKaufRueckkehr`, `DocumentFlatAktivierenDialog`, `useDocumentFlatAngebotForCase`, `KaufRueckkehrPage`.
+- Adapter: `flatPopup`, `auftragHref`; `pending-aktion.docFlat` beim Kaufstart.
+
 ## 1.2.8-sm143
 - SM-143: Mobiles Hauptmenü (Sheet) hat jetzt den dunklen Header-Hintergrund (ink). Vorher waren die Einträge (text-ink-foreground) hell auf hellem Grund unsichtbar; sichtbar war nur das X bzw. "Registrieren".
 

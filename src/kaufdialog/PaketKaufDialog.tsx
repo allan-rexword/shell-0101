@@ -9,7 +9,8 @@ import { DOC_FLAT_INSUFFICIENT_CODE, hasDocumentFlatSimulation, simulateDocument
 import type { DocumentFlatInput } from "./document-flat";
 import { rueckkehrUrl } from "./rueckkehr";
 import { kaufStandAusBestand, writeKaufStandSnapshot } from "./kauf-stand-snapshot";
-import { readPendingAktion } from "./pending-aktion";
+import { readPendingAktion, writePendingAktion } from "./pending-aktion";
+import { optionEnthaeltDocumentFlat } from "./flat-angebot";
 
 export type PaketKaufDialogProps = Pick<KaufDialogProps, "aktion" | "geschaetzt" | "waehrung" | "returnFocus" | "onClose"> & {
   caseId?: string | undefined;
@@ -93,7 +94,7 @@ export function PaketKaufDialog({ caseId, full_chars, available_chars, missing_c
     }
   };
   return <KaufDialog {...props} bedarf={full_chars} verfuegbar={available_chars} missingChars={missing_chars}
-    rueckkehr={(adapter.rueckkehrUrl ?? ((aktion) => rueckkehrUrl(undefined, aktion)))(props.mode || (typeof props.aktion === "string" ? props.aktion : props.aktion.name))}
+    rueckkehr={(adapter.rueckkehrUrl ?? ((aktion) => rueckkehrUrl(undefined, aktion, caseId)))(props.mode || (typeof props.aktion === "string" ? props.aktion : props.aktion.name))}
     availableIncludesDocumentFlat={availableIncludesDocumentFlat} aktuellerTarif={adapter.bestand.aktuellerTarif}
     docFlat={docFlat} documentFlatProduktId={adapter.bestand.documentFlatProduktId}
     documentFlatLoading={loading} documentFlatError={loadError || undefined}
@@ -101,9 +102,18 @@ export function PaketKaufDialog({ caseId, full_chars, available_chars, missing_c
     shopOrigin={adapter.shopOrigin} preiseUrl={adapter.preiseUrl} onRefresh={refresh} verbuchungPending={verbuchungPending}
     onPurchaseStarted={(url, option) => {
       try {
+        const aktionId = readPendingAktion()?.aktion || (typeof props.mode === "string" ? props.mode : undefined);
+        if (aktionId) {
+          writePendingAktion({
+            ...readPendingAktion(),
+            aktion: aktionId,
+            ...(caseId ? { caseId } : {}),
+            ...(optionEnthaeltDocumentFlat(option) ? { docFlat: true } : {}),
+          });
+        }
         adapter.onPurchaseStarted?.(url, option);
         writeKaufStandSnapshot({
-          aktion: readPendingAktion()?.aktion || (typeof props.mode === "string" ? props.mode : undefined),
+          aktion: aktionId,
           stand: kaufStandAusBestand(adapter.bestand),
         });
         adapter.tracking?.("purchase_started", { caseId });

@@ -28,6 +28,8 @@ export type KaufVerbuchung = "idle" | "pending" | "booked" | "timeout";
 
 const KAUF_RUECKKEHR_NOTICE_MAX_AGE_MS = 10 * 60 * 1000;
 const KAUF_VERBUCHUNG_POST_TIMEOUT_MS = 2 * 60 * 1000;
+const FLAT_ANGEBOT_POLL_MAX_MS = 3 * 60 * 1000;
+const FLAT_FALL_POLL_MAX_MS = 60 * 1000;
 
 function handledNoticeTsKey(): string {
   return `${keys().kaufStorage}:handled-ts`;
@@ -114,6 +116,27 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
       if (toastOn()) showKaufVerbuchungAbgeschlossen();
       if (ctx) nachgebuchtFlatAngebot(ctx.baseline, ctx.noticeTs ?? pendingNoticeTs.current);
     };
+    /** Gutschrift kann nach der Zahlung noch einige Sekunden dauern: Angebot regelmäßig prüfen, bis es erscheint oder der Auftrag nicht mehr passt. */
+    const pollFlatAngebot = (controller: AbortController, baseline: KaufStand, noticeTs?: number) => {
+      const adapterNow = adapterRef.current;
+      if (!adapterNow?.flatPopup || !readPendingAktion()?.docFlat) return;
+      void (async () => {
+        const started = Date.now();
+        while (!controller.signal.aborted && Date.now() - started < FLAT_ANGEBOT_POLL_MAX_MS) {
+          const current = adapterRef.current;
+          if (!current || !readPendingAktion()?.docFlat) return;
+          try {
+            const angebot = await evaluateDocumentFlatAngebot({ adapter: current, baseline, noticeTs, showAlreadyActiveToast: false });
+            if (controller.signal.aborted) return;
+            if (angebot) { setFlatAngebot(angebot); return; }
+          } catch { /* Optional popup. */ }
+          await new Promise<void>((resolve) => {
+            const timer = window.setTimeout(resolve, KAUF_VERBUCHUNG_INTERVAL_MS);
+            controller.signal.addEventListener("abort", () => { window.clearTimeout(timer); resolve(); }, { once: true });
+          });
+        }
+      })();
+    };
     const apply = (action?: string, noticeTs?: number) => {
       if (noticeTs !== undefined) {
         if (noticeTs <= lastNoticeTs.current) return;
@@ -127,6 +150,7 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
       pollRef.current = controller;
       const baseline = resolveKaufRueckkehrBaseline(baselineFromAdapter(adapterRef.current), action);
       const bookedCtx = () => ({ baseline, noticeTs: pendingNoticeTs.current });
+      pollFlatAngebot(controller, baseline, noticeTs ?? pendingNoticeTs.current);
       setVerbuchung("pending");
       if (toastOn()) showKaufVerbuchungLoading();
       const refresh = () => adapterRef.current?.refreshSession();
@@ -235,24 +259,45 @@ export function useKaufRueckkehr(opts?: { onRueckkehr?: (aktion?: string) => voi
   return { aktion, verbuchung, flatAngebot, dismissFlatAngebot: () => setFlatAngebot(null) };
 }
 
-/** Popup nach geschlossenem Checkout-Tab, wenn der Nutzer den Auftrag später öffnet (pending 60 min). */
+/**
+ * Popup beim (späteren) Öffnen des Auftrags, aus dem die Document-Flat gekauft wurde: Checkout-Tab geschlossen,
+ * Rückkehr-Seite nie erreicht oder Kauf in anderem Fenster. Vorgemerkt wird beim Kaufstart (Pending, localStorage, bis zu 7 Tage);
+ * angeboten wird nur, wenn das Guthaben seitdem gestiegen ist und der Auftrag noch nicht aktiviert ist. Startet nie eine Aktion.
+ */
 export function useDocumentFlatAngebotForCase(caseId?: string | undefined) {
   const adapter = useOptionalKaufDialogAdapter();
+  const adapterRef = useRef(adapter);
+  adapterRef.current = adapter;
   const [flatAngebot, setFlatAngebot] = useState<DocumentFlatAngebot | null>(null);
+  const bereit = Boolean(adapter?.flatPopup);
   useEffect(() => {
-    if (!caseId || !adapter?.flatPopup) return;
+    if (!caseId || !bereit) return;
     const pending = readPendingAktion();
-    if (!pending?.resume || !pending.docFlat) return;
-    const match = validCaseId(pending.caseId) === validCaseId(caseId);
-    if (!match) return;
-    const baseline = kaufStandAusBestand(adapter.bestand);
-    void evaluateDocumentFlatAngebot({
-      adapter,
-      baseline,
-      noticeTs: pending.ts,
-    }).then((angebot) => {
-      if (angebot) setFlatAngebot(angebot);
-    }).catch(() => { /* Optional. */ });
-  }, [adapter, caseId]);
+    if (!pending?.docFlat) return;
+    if (validCaseId(pending.caseId) !== validCaseId(caseId)) return;
+    const controller = new AbortController();
+    void (async () => {
+      const started = Date.now();
+      while (!controller.signal.aborted && Date.now() - started < FLAT_FALL_POLL_MAX_MS) {
+        const current = adapterRef.current;
+        if (!current || !readPendingAktion()?.docFlat) return;
+        try {
+          const angebot = await evaluateDocumentFlatAngebot({
+            adapter: current,
+            baseline: kaufStandAusBestand(current.bestand),
+            noticeTs: pending.ts,
+            showAlreadyActiveToast: false,
+          });
+          if (controller.signal.aborted) return;
+          if (angebot) { setFlatAngebot(angebot); return; }
+        } catch { /* Optional. */ }
+        await new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, KAUF_VERBUCHUNG_INTERVAL_MS);
+          controller.signal.addEventListener("abort", () => { window.clearTimeout(timer); resolve(); }, { once: true });
+        });
+      }
+    })();
+    return () => controller.abort();
+  }, [bereit, caseId]);
   return { flatAngebot, dismissFlatAngebot: () => setFlatAngebot(null) };
 }

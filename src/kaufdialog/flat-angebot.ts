@@ -48,7 +48,11 @@ export function pruefeDocumentFlatAngebot(input: FlatAngebotPruefung): DocumentF
   }
   const guthaben = input.guthabenNachKauf;
   if (!Number.isFinite(guthaben) || guthaben <= 0) return null;
-  if (typeof input.baseline?.documentFlatGuthaben === "number"
+  // Maßgeblich ist das Guthaben beim Kaufstart (im Pending gespeichert): es überlebt neuen Tab, Reload und späteren Besuch.
+  // Ohne gespeicherten Wert gilt wie bisher der Stand vor der Rückkehr.
+  if (typeof pending.flatVorher === "number") {
+    if (!(guthaben > pending.flatVorher)) return null;
+  } else if (typeof input.baseline?.documentFlatGuthaben === "number"
     && !documentFlatGuthabenGestiegen(input.baseline, { documentFlatGuthaben: guthaben })) {
     return null;
   }

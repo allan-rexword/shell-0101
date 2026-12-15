@@ -8,7 +8,7 @@ import {
   readFlatAngebotHandledTs,
   type DocumentFlatAngebot,
 } from "./flat-angebot";
-import { readPendingAktion } from "./pending-aktion";
+import { clearPendingDocFlat, readPendingAktion } from "./pending-aktion";
 import { requestDocumentFlatStatus } from "./partner";
 import { kaufStandAusBestand } from "./kauf-stand-snapshot";
 import { kaufStandAusRefresh, type KaufStand } from "./kauf-verbuchung";
@@ -38,6 +38,7 @@ export async function evaluateDocumentFlatAngebot(opts: {
     return null;
   }
   if (caseStatus.aktiv) {
+    clearPendingDocFlat(caseId);
     if (opts.showAlreadyActiveToast !== false) {
       try { toast.success("Document-Flat ist auf diesem Auftrag bereits aktiv"); } catch { /* Optional. */ }
     }

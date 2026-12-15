@@ -1990,7 +1990,7 @@ function Hauptmenue(props = {}) {
     ) }) }),
     /* @__PURE__ */ jsxs(Sheet, { children: [
       /* @__PURE__ */ jsx(SheetTrigger, { className: "sh-nav-toggle", "aria-label": texte.menu, "data-nav-toggle": "", children: /* @__PURE__ */ jsx(Menu, { className: "size-5", "aria-hidden": "true" }) }),
-      /* @__PURE__ */ jsx(SheetContent, { side: "right", closeLabel: texte.close, className: "flex flex-col gap-4 overflow-y-auto", children: /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMobile, className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(
+      /* @__PURE__ */ jsx(SheetContent, { side: "right", closeLabel: texte.close, className: "sh-nav-sheet flex flex-col gap-4 overflow-y-auto", "data-nav-sheet": "", children: /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMobile, className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(
         NavEintraege,
         {
           aktuelleApp,

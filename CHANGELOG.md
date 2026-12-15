@@ -1,3 +1,6 @@
+## 1.2.8-sm143
+- SM-143: Mobiles Hauptmenü (Sheet) hat jetzt den dunklen Header-Hintergrund (ink). Vorher waren die Einträge (text-ink-foreground) hell auf hellem Grund unsichtbar; sichtbar war nur das X bzw. "Registrieren".
+
 ## 1.2.7-sm152
 - SM-152: Logo-Link href traegt die aktuelle UI-Sprache (Mittelklick/neuer Tab), nicht nur window.open.
 

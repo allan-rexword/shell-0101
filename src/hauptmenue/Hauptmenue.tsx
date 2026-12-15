@@ -161,7 +161,8 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
         <SheetTrigger className="sh-nav-toggle" aria-label={texte.menu} data-nav-toggle="">
           <Menu className="size-5" aria-hidden="true" />
         </SheetTrigger>
-        <SheetContent side="right" closeLabel={texte.close} className="flex flex-col gap-4 overflow-y-auto">
+        {/* SM-143: drawer uses the dark header colours, since all nav entries are styled for the ink header (text-ink-foreground). */}
+        <SheetContent side="right" closeLabel={texte.close} className="sh-nav-sheet flex flex-col gap-4 overflow-y-auto" data-nav-sheet="">
           <nav aria-label={texte.navMobile} className="flex flex-col items-stretch gap-3 pt-8">
             <NavEintraege
               aktuelleApp={aktuelleApp}

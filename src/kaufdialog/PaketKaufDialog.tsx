@@ -9,7 +9,7 @@ import { DOC_FLAT_INSUFFICIENT_CODE, hasDocumentFlatSimulation, simulateDocument
 import type { DocumentFlatInput } from "./document-flat";
 import { rueckkehrUrl } from "./rueckkehr";
 import { kaufStandAusBestand, writeKaufStandSnapshot } from "./kauf-stand-snapshot";
-import { readPendingAktion, writePendingAktion } from "./pending-aktion";
+import { clearPendingDocFlat, readPendingAktion, writePendingAktion } from "./pending-aktion";
 import { optionEnthaeltDocumentFlat } from "./flat-angebot";
 
 export type PaketKaufDialogProps = Pick<KaufDialogProps, "aktion" | "geschaetzt" | "waehrung" | "returnFocus" | "onClose"> & {
@@ -30,6 +30,10 @@ const insufficient = (error: unknown) => !!error && typeof error === "object"
   && "status" in error && error.status === 402 && "code" in error && error.code === DOC_FLAT_INSUFFICIENT_CODE;
 
 /** Complete reusable orchestration. Apps supply only their existing session client and callbacks. */
+function flatVorherFelder(guthaben: unknown): { flatVorher?: number } {
+  return typeof guthaben === "number" && Number.isFinite(guthaben) && guthaben >= 0 ? { flatVorher: guthaben } : {};
+}
+
 export function PaketKaufDialog({ caseId, full_chars, available_chars, missing_chars, availableIncludesDocumentFlat = true, onRefresh, onClose, verbuchungPending, ...props }: PaketKaufDialogProps) {
   const adapter = useKaufDialogAdapter();
   const simulation = useKaufSimulation();
@@ -84,6 +88,7 @@ export function PaketKaufDialog({ caseId, full_chars, available_chars, missing_c
         setStatus(caseId, result.status);
         schonAktiv = result.schon_aktiv;
       }
+      clearPendingDocFlat(caseId);
       // Refresh in the background: a successful POST must close immediately, even if reads hang.
       void refreshAfterActivation();
       try { adapter.tracking?.("document_flat_activated", { caseId }); } catch { /* Optional analytics never changes success. */ }
@@ -108,7 +113,7 @@ export function PaketKaufDialog({ caseId, full_chars, available_chars, missing_c
             ...readPendingAktion(),
             aktion: aktionId,
             ...(caseId ? { caseId } : {}),
-            ...(optionEnthaeltDocumentFlat(option) ? { docFlat: true } : {}),
+            ...(optionEnthaeltDocumentFlat(option) ? { docFlat: true, ...flatVorherFelder(docFlat.guthaben ?? adapter.bestand.documentFlatGuthaben) } : {}),
           });
         }
         adapter.onPurchaseStarted?.(url, option);

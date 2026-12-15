@@ -16,7 +16,7 @@ export { EINMAL_ANGEBOTE, TARIFE, ZEICHEN_PAKETE } from "./produkte";
 export { rueckkehrUrl } from "./rueckkehr";
 export { useKaufRueckkehr, useDocumentFlatAngebotForCase, type KaufVerbuchung } from "./useKaufRueckkehr";
 export { DocumentFlatAktivierenDialog, type DocumentFlatAktivierenDialogProps } from "./DocumentFlatAktivierenDialog";
-export { KaufRueckkehrPage, type KaufRueckkehrPageProps } from "./KaufRueckkehrPage";
+export { KaufRueckkehrPage, kaufRueckkehrFallId, type KaufRueckkehrPageProps } from "./KaufRueckkehrPage";
 export { validCaseId, CASE_ID_PATTERN } from "./case-id";
 export {
   optionEnthaeltDocumentFlat,
@@ -28,7 +28,7 @@ export {
 } from "./flat-angebot";
 export { evaluateDocumentFlatAngebot } from "./flat-angebot-eval";
 export {
-  clearPendingAktion, markPendingAktionResume, persistPendingAktionUrl, readPendingAktion, writePendingAktion,
+  clearPendingAktion, clearPendingDocFlat, markPendingAktionResume, persistPendingAktionUrl, readPendingAktion, writePendingAktion,
   PENDING_AKTION_KEY, type PendingAktion,
 } from "./pending-aktion";
 export {

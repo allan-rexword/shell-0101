@@ -88,3 +88,34 @@ test("ohne flatPopup kein flatAngebot", async () => {
   await act(async () => { for (let i = 0; i < 15; i++) await Promise.resolve(); });
   expect(seen.flatAngebot).toBeNull();
 });
+test("Rückkehr: Guthaben war beim Hinweis schon aktualisiert (Fokus-Refetch) -> Popup trotzdem, Vergleich gegen Kaufstart", async () => {
+  writePendingAktion({ aktion: "style", caseId: "88781", docFlat: true, flatVorher: 0 });
+  const ts = Date.now();
+  dom.localStorage.setItem(
+    DEFAULT_STORAGE_KEYS.kaufStorage,
+    JSON.stringify({ type: DEFAULT_STORAGE_KEYS.kaufMessageType, ts, aktion: "style" }),
+  );
+  const refreshSession = vi.fn(async () => ({ zeichen: 80, tarif: "Hobby", documentFlatGuthaben: 1 }));
+  const request = vi.fn(async (path) => {
+    if (path.includes("document-flat")) {
+      return { aktiv: false, guthaben: 1, kann_aktivieren: true, ausgeschoepft: false, zeichen_gesamt: null, zeichen_verbraucht: null, zeichen_uebrig: null };
+    }
+    throw new Error("unexpected");
+  });
+  container = dom.document.createElement("div");
+  dom.document.body.append(container);
+  root = createRoot(container);
+  let seen;
+  function Probe() {
+    const hook = useKaufRueckkehr();
+    seen = hook;
+    return <output>{hook.flatAngebot ? hook.flatAngebot.caseId : "none"}</output>;
+  }
+  await act(async () => root.render(
+    <KaufDialogProvider adapter={{ request, refreshSession, flatPopup: true, shopOrigin: "https://shop.example", preiseUrl: "https://shop.example/preise", bestand: { documentFlatGuthaben: 1, zeichenUebrig: 80, aktuellerTarif: "Hobby" } }}>
+      <Probe />
+    </KaufDialogProvider>,
+  ));
+  await act(async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); });
+  expect(seen.flatAngebot).toMatchObject({ caseId: "88781", guthaben: 1 });
+});

@@ -134,6 +134,7 @@ export {
   useDocumentFlatAngebotForCase,
   DocumentFlatAktivierenDialog,
   KaufRueckkehrPage,
+  kaufRueckkehrFallId,
   validCaseId,
   optionEnthaeltDocumentFlat,
   pruefeDocumentFlatAngebot,

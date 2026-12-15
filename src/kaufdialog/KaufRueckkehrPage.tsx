@@ -9,6 +9,11 @@ export type KaufRueckkehrPageProps = {
   auftragHref?: ((caseId: string) => string | undefined) | undefined;
 };
 
+/** Auftrag der Kauf-Rückkehr: sgo_case aus der URL, sonst die Vormerkung vom Kaufstart (localStorage, auch aus anderem Tab). */
+export function kaufRueckkehrFallId(): string | undefined {
+  return caseIdFromUrl();
+}
+
 function caseIdFromUrl(): string | undefined {
   if (typeof window === "undefined") return undefined;
   try {

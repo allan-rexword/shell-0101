@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1
+
+- Document-Flat-Popup nach Kauf in neuem Tab: Kaufstart merkt das Flat-Guthaben (`flatVorher`) in der Vormerkung (localStorage, 7 Tage). Angeboten wird, sobald das Guthaben darüber liegt - unabhängig vom Adapter-Stand beim Rückkehr-Hinweis.
+- `useDocumentFlatAngebotForCase`: braucht kein `resume` mehr, prüft beim Öffnen des Auftrags bis zu 60 s auf die Gutschrift. `useKaufRueckkehr` prüft nach der Rückkehr bis zu 3 min auf die Gutschrift.
+- Vormerkung endet bei "Später", Aktivierung und bereits aktivem Auftrag (`clearPendingDocFlat`).
+- Popup-Titel einheitlich "Document-Flat jetzt auf diesem Auftrag aktivieren?".
+- Neu exportiert: `kaufRueckkehrFallId`, `clearPendingDocFlat`.
+
 ## 1.3.0
 
 - Kauf-Rückkehr-URL um optionales `sgo_case` (validierte Auftrags-ID).

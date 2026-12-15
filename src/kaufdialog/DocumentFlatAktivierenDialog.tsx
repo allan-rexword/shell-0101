@@ -5,6 +5,7 @@ import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import type { DocumentFlatActivationResult } from "./KaufDialog";
 import { DOC_FLAT_INSUFFICIENT_CODE } from "./simulation";
+import { clearPendingDocFlat } from "./pending-aktion";
 
 export type DocumentFlatAktivierenDialogProps = {
   open: boolean;
@@ -44,6 +45,7 @@ export function DocumentFlatAktivierenDialog({
   const nachKauf = mode === "nach-kauf";
 
   const spaeter = () => {
+    clearPendingDocFlat(caseId);
     onOpenChange(false);
     onSpaeter?.();
     toast.message("Du kannst sie später im Auftrag aktivieren");
@@ -57,6 +59,7 @@ export function DocumentFlatAktivierenDialog({
     try {
       const result = await onActivate();
       const schonAktiv = result && typeof result === "object" && "schonAktiv" in result && result.schonAktiv === true;
+      clearPendingDocFlat(caseId);
       onOpenChange(false);
       if (schonAktiv) {
         toast.success("Document-Flat ist auf diesem Auftrag bereits aktiv");
@@ -81,7 +84,7 @@ export function DocumentFlatAktivierenDialog({
   return <Dialog open={open} onOpenChange={(next) => { if (!activating) onOpenChange(next); }}>
     <DialogContent className="max-w-lg rounded-sm" data-testid="document-flat-aktivieren-dialog">
       <DialogHeader>
-        <DialogTitle>Docu-Flat jetzt auf diesem Auftrag aktivieren?</DialogTitle>
+        <DialogTitle>Document-Flat jetzt auf diesem Auftrag aktivieren?</DialogTitle>
         <DialogDescription asChild>
           <div className="grid gap-2 text-sm text-foreground">
             {nachKauf && <p>Nach deinem Kauf kannst du eine Document-Flat aus deinem Guthaben diesem Auftrag zuweisen.</p>}

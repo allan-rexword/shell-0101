@@ -329,6 +329,8 @@ var TEXT = {
     erneuert: (d) => `, erneuert am ${d}`,
     balkenStand: (p) => `Zeichenstand ${p} Prozent`,
     balkenMonat: (p) => `Monatskontingent ${p} Prozent`,
+    docuflatAktiv: "Document-Flat aktiv",
+    docuflat: (n) => `Document-Flat (dieser Auftrag): ${n} Zeichen`,
     flatrate: "Flatrate",
     guthabenNav: "Guthaben",
     guthabenStand: (n) => `${n} Zeichen`
@@ -347,6 +349,8 @@ var TEXT = {
     erneuert: (d) => `, renews on ${d}`,
     balkenStand: (p) => `Character balance ${p} percent`,
     balkenMonat: (p) => `Monthly allowance ${p} percent`,
+    docuflatAktiv: "Document Flat active",
+    docuflat: (n) => `Document Flat (this order): ${n} characters`,
     flatrate: "Flat rate",
     guthabenNav: "Balance",
     guthabenStand: (n) => `${n} characters`
@@ -365,6 +369,8 @@ var TEXT = {
     erneuert: (d) => `, renouvel\xE9 le ${d}`,
     balkenStand: (p) => `Solde de caract\xE8res ${p} pour cent`,
     balkenMonat: (p) => `Quota mensuel ${p} pour cent`,
+    docuflatAktiv: "Document-Flat actif",
+    docuflat: (n) => `Document-Flat (cette commande) : ${n} caract\xE8res`,
     flatrate: "Forfait",
     guthabenNav: "Solde",
     guthabenStand: (n) => `${n} caract\xE8res`
@@ -383,6 +389,8 @@ var TEXT = {
     erneuert: (d) => `, se renueva el ${d}`,
     balkenStand: (p) => `Saldo de caracteres ${p} por ciento`,
     balkenMonat: (p) => `Cuota mensual ${p} por ciento`,
+    docuflatAktiv: "Document-Flat activo",
+    docuflat: (n) => `Document-Flat (este pedido): ${n} caracteres`,
     flatrate: "Tarifa plana",
     guthabenNav: "Saldo",
     guthabenStand: (n) => `${n} caracteres`
@@ -401,6 +409,8 @@ var TEXT = {
     erneuert: (d) => `, si rinnova il ${d}`,
     balkenStand: (p) => `Saldo caratteri ${p} per cento`,
     balkenMonat: (p) => `Quota mensile ${p} per cento`,
+    docuflatAktiv: "Document-Flat attivo",
+    docuflat: (n) => `Document-Flat (questo ordine): ${n} caratteri`,
     flatrate: "Tariffa flat",
     guthabenNav: "Saldo",
     guthabenStand: (n) => `${n} caratteri`
@@ -419,6 +429,8 @@ var TEXT = {
     erneuert: (d) => `, wordt vernieuwd op ${d}`,
     balkenStand: (p) => `Tekensaldo ${p} procent`,
     balkenMonat: (p) => `Maandbudget ${p} procent`,
+    docuflatAktiv: "Document-Flat actief",
+    docuflat: (n) => `Document-Flat (deze opdracht): ${n} tekens`,
     flatrate: "Vast tarief",
     guthabenNav: "Saldo",
     guthabenStand: (n) => `${n} tekens`
@@ -437,6 +449,8 @@ var TEXT = {
     erneuert: (d) => `, renova-se em ${d}`,
     balkenStand: (p) => `Saldo de caracteres ${p} por cento`,
     balkenMonat: (p) => `Quota mensal ${p} por cento`,
+    docuflatAktiv: "Document-Flat ativo",
+    docuflat: (n) => `Document-Flat (este pedido): ${n} caracteres`,
     flatrate: "Tarifa plana",
     guthabenNav: "Saldo",
     guthabenStand: (n) => `${n} caracteres`
@@ -546,6 +560,9 @@ function readKontoStand(data) {
   if (basiskorrekturGesamt !== void 0) stand.basiskorrekturGesamt = basiskorrekturGesamt;
   const zeichenGesamt = zahl(zeichen2?.["gesamt"]) ?? zahl(d["gesamt_zeichen"]) ?? zahl(d["zeichen_gesamt"]) ?? zahl(d["zeichenGesamt"]);
   if (zeichenGesamt !== void 0) stand.zeichenGesamt = zeichenGesamt;
+  if (zeichen2?.["hat_docuflat"] === true || d["hat_docuflat"] === true) stand.hatDocuflat = true;
+  const docuflat = zahl(zeichen2?.["docuflat"]) ?? zahl(d["docuflat_zeichen"]);
+  if (docuflat !== void 0) stand.docuflatZeichen = docuflat;
   const tarif = readKontoTarif(data);
   if (tarif) stand.tarif = tarif;
   return stand;
@@ -578,6 +595,13 @@ function tankTooltip(t, sprache = "de") {
   if (t.bonus) s += tx.bonus(fmtZeichen(t.bonus, sprache));
   return s + erneuerung;
 }
+function hatDocuflat(stand) {
+  return Boolean(stand.hatDocuflat);
+}
+function docuflatZeile(stand, sprache) {
+  if (!hatDocuflat(stand)) return null;
+  return TEXT[sprache].docuflat(fmtZeichen(stand.docuflatZeichen ?? 0, sprache));
+}
 function paketZeile(stand, sprache) {
   if (!stand.paketZeichen || stand.paketZeichen <= 0) return null;
   return TEXT[sprache].paket(fmtZeichen(stand.paketZeichen, sprache));
@@ -596,7 +620,7 @@ function tarifZeile(stand, sprache) {
   return null;
 }
 function kontoTankTooltip(stand, sprache = "de") {
-  const parts = [tarifZeile(stand, sprache), paketZeile(stand, sprache), basiskorrekturZeile(stand, sprache)].filter(
+  const parts = [docuflatZeile(stand, sprache), tarifZeile(stand, sprache), paketZeile(stand, sprache), basiskorrekturZeile(stand, sprache)].filter(
     (x) => Boolean(x)
   );
   return parts.length ? parts.join("\n") : null;
@@ -653,10 +677,10 @@ function kontoTankView(stand, status = "werte", sprache = "de") {
     };
   }
   const verfuegbar = verfuegbarZeichen(stand);
-  const title = hatAktivenTarif(stand) ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : tx.keinTarif) : tx.keinTarif;
+  const title = hatAktivenTarif(stand) ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : hatDocuflat(stand) ? tx.docuflatAktiv : tx.keinTarif) : hatDocuflat(stand) ? tx.docuflatAktiv : tx.keinTarif;
   const standKurz = tx.guthabenStand(fmtZeichen(verfuegbar, sprache));
   const gauge = balken(stand);
-  const tooltip = kontoTankTooltip(stand, sprache) ?? (hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
+  const tooltip = kontoTankTooltip(stand, sprache) ?? (hatAktivenTarif(stand) || hatDocuflat(stand) ? tx.tarifZeichen : tx.keinTarif);
   return {
     title,
     subtitle: null,
@@ -665,7 +689,7 @@ function kontoTankView(stand, status = "werte", sprache = "de") {
     tooltip,
     barPercent: gauge.hidden ? null : gauge.percent,
     barHidden: gauge.hidden,
-    barLabel: gauge.hidden || gauge.percent === null ? tx.keinTarif : gauge.monat ? tx.balkenMonat(gauge.percent) : tx.balkenStand(gauge.percent),
+    barLabel: gauge.hidden || gauge.percent === null ? hatDocuflat(stand) ? tx.docuflatAktiv : tx.keinTarif : gauge.monat ? tx.balkenMonat(gauge.percent) : tx.balkenStand(gauge.percent),
     showKauf: verfuegbar === 0,
     unavailable: false
   };
@@ -1789,10 +1813,12 @@ function TarifTank({
         href: kontoHref,
         "data-kauf-tab": "tarif",
         onClick: (event) => kaufNavClick(event, kontoHref, onKaufHref),
+        title: view.unavailable ? void 0 : view.tooltip,
+        "data-docuflat": konto?.hatDocuflat ? "true" : void 0,
         className: "flex min-w-0 flex-col gap-1.5 rounded-sm text-xs outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40",
         children: [
           /* @__PURE__ */ jsxs("span", { className: "flex min-w-0 items-baseline gap-1.5", children: [
-            /* @__PURE__ */ jsx("span", { className: "truncate font-semibold text-foreground", children: view.title }),
+            /* @__PURE__ */ jsx("span", { className: "truncate whitespace-nowrap font-semibold text-foreground", children: view.title }),
             view.extra ? /* @__PURE__ */ jsx("span", { className: "shrink-0 font-normal text-muted-foreground", children: view.extra }) : null
           ] }),
           view.subtitle ? /* @__PURE__ */ jsx("span", { className: "truncate text-muted-foreground", children: view.subtitle }) : null,

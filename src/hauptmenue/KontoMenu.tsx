@@ -70,10 +70,12 @@ export function TarifTank({
           href={kontoHref}
           data-kauf-tab="tarif"
           onClick={(event) => kaufNavClick(event, kontoHref, onKaufHref)}
+          title={view.unavailable ? undefined : view.tooltip}
+          data-docuflat={konto?.hatDocuflat ? "true" : undefined}
           className="flex min-w-0 flex-col gap-1.5 rounded-sm text-xs outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <span className="flex min-w-0 items-baseline gap-1.5">
-            <span className="truncate font-semibold text-foreground">{view.title}</span>
+            <span className="truncate whitespace-nowrap font-semibold text-foreground">{view.title}</span>
             {view.extra ? <span className="shrink-0 font-normal text-muted-foreground">{view.extra}</span> : null}
           </span>
           {view.subtitle ? <span className="truncate text-muted-foreground">{view.subtitle}</span> : null}

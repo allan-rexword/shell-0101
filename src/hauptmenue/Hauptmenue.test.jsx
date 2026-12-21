@@ -154,3 +154,34 @@ test("Meine Apps uses a responsive grid without a desktop inner scrollbar class"
   expect(src).toContain("sm:max-h-none");
   expect(src).toContain("min-h-11");
 });
+
+
+test("Konto tank shows Document-Flat aktiv on one line with the breakdown as title hint", () => {
+  const konto = { zeichenGesamt: 20464177, paketZeichen: 2494579, hatDocuflat: true, docuflatZeichen: 17969598 };
+  const tank = renderToStaticMarkup(
+    <TarifTank tarif={null} konto={konto} kontoHref="/k" shopHref="/s" status="werte" sprache="de" />,
+  );
+  expect(tank).toContain("Document-Flat aktiv");
+  expect(tank).not.toContain("Kein aktiver Tarif");
+  expect(tank).toContain('data-docuflat="true"');
+  expect(tank).toMatch(/class="truncate whitespace-nowrap font-semibold text-foreground">Document-Flat aktiv</);
+  expect(tank).toContain("Document-Flat (dieser Auftrag): " + fmtZeichen(17969598, "de") + " Zeichen");
+  expect(tank).toContain(fmtZeichen(2494579, "de") + " Paketzeichen (verfallen nie)");
+});
+
+test("Konto tank keeps the plan title when plan and Document-Flat are both active", () => {
+  const konto = { zeichenGesamt: 17971598, hatDocuflat: true, docuflatZeichen: 17969598, tarif: { name: "Profi", gesamt: 50000, uebrig: 2000 } };
+  const tank = renderToStaticMarkup(<TarifTank tarif={null} konto={konto} kontoHref="/k" status="werte" sprache="de" />);
+  expect(tank).toContain(">Profi<");
+  expect(tank).toContain("Document-Flat (dieser Auftrag)");
+  expect(tank).not.toContain("Document-Flat aktiv");
+});
+
+test("Konto tank without plan and Document-Flat still says Kein aktiver Tarif", () => {
+  const tank = renderToStaticMarkup(
+    <TarifTank tarif={null} konto={{ zeichenGesamt: 40000, paketZeichen: 40000 }} kontoHref="/k" status="werte" sprache="de" />,
+  );
+  expect(tank).toContain("Kein aktiver Tarif");
+  expect(tank).not.toContain("data-docuflat");
+});
+

@@ -208,6 +208,10 @@ type KontoStand = {
     basiskorrekturGesamt?: number;
     /** Server total: docuflat + tarif + paket (with `?auftrag=` when on an order). */
     zeichenGesamt?: number;
+    /** Document-Flat of the open order is active (session with ?auftrag=). */
+    hatDocuflat?: boolean;
+    /** Remaining Document-Flat characters of the open order. */
+    docuflatZeichen?: number;
     unlesbar?: boolean;
     loggedIn?: boolean;
 };

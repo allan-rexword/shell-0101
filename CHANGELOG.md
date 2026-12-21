@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2
+
+- Konto-Menü: aktive Document-Flat des offenen Auftrags (`zeichen.hat_docuflat`, `zeichen.docuflat` aus `/session?auftrag=`) wird erkannt. Titel ohne Abo-Tarif kurz und einzeilig „Document-Flat aktiv“ (7 Sprachen) statt „Kein aktiver Tarif“.
+- Hinweis (title-Tooltip am Tank) schlüsselt auf: „Document-Flat (dieser Auftrag): … Zeichen“, Tarif, Paketzeichen, Basis-Korrektur. Mit Abo-Tarif bleibt dessen Name der Titel.
+
 ## 1.3.1
 
 - Document-Flat-Popup nach Kauf in neuem Tab: Kaufstart merkt das Flat-Guthaben (`flatVorher`) in der Vormerkung (localStorage, 7 Tage). Angeboten wird, sobald das Guthaben darüber liegt - unabhängig vom Adapter-Stand beim Rückkehr-Hinweis.

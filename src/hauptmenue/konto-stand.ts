@@ -27,6 +27,10 @@ export type KontoStand = {
   basiskorrekturGesamt?: number;
   /** Server total: docuflat + tarif + paket (with `?auftrag=` when on an order). */
   zeichenGesamt?: number;
+  /** Document-Flat of the open order is active (session with ?auftrag=). */
+  hatDocuflat?: boolean;
+  /** Remaining Document-Flat characters of the open order. */
+  docuflatZeichen?: number;
   unlesbar?: boolean;
   loggedIn?: boolean;
 };
@@ -62,6 +66,8 @@ export const TEXT = {
     erneuert: (d: string) => `, erneuert am ${d}`,
     balkenStand: (p: number) => `Zeichenstand ${p} Prozent`,
     balkenMonat: (p: number) => `Monatskontingent ${p} Prozent`,
+    docuflatAktiv: "Document-Flat aktiv",
+    docuflat: (n: string) => `Document-Flat (dieser Auftrag): ${n} Zeichen`,
     flatrate: "Flatrate",
     guthabenNav: "Guthaben",
     guthabenStand: (n: string) => `${n} Zeichen`,
@@ -80,6 +86,8 @@ export const TEXT = {
     erneuert: (d: string) => `, renews on ${d}`,
     balkenStand: (p: number) => `Character balance ${p} percent`,
     balkenMonat: (p: number) => `Monthly allowance ${p} percent`,
+    docuflatAktiv: "Document Flat active",
+    docuflat: (n: string) => `Document Flat (this order): ${n} characters`,
     flatrate: "Flat rate",
     guthabenNav: "Balance",
     guthabenStand: (n: string) => `${n} characters`,
@@ -98,6 +106,8 @@ export const TEXT = {
     erneuert: (d: string) => `, renouvelé le ${d}`,
     balkenStand: (p: number) => `Solde de caractères ${p} pour cent`,
     balkenMonat: (p: number) => `Quota mensuel ${p} pour cent`,
+    docuflatAktiv: "Document-Flat actif",
+    docuflat: (n: string) => `Document-Flat (cette commande) : ${n} caractères`,
     flatrate: "Forfait",
     guthabenNav: "Solde",
     guthabenStand: (n: string) => `${n} caractères`,
@@ -116,6 +126,8 @@ export const TEXT = {
     erneuert: (d: string) => `, se renueva el ${d}`,
     balkenStand: (p: number) => `Saldo de caracteres ${p} por ciento`,
     balkenMonat: (p: number) => `Cuota mensual ${p} por ciento`,
+    docuflatAktiv: "Document-Flat activo",
+    docuflat: (n: string) => `Document-Flat (este pedido): ${n} caracteres`,
     flatrate: "Tarifa plana",
     guthabenNav: "Saldo",
     guthabenStand: (n: string) => `${n} caracteres`,
@@ -134,6 +146,8 @@ export const TEXT = {
     erneuert: (d: string) => `, si rinnova il ${d}`,
     balkenStand: (p: number) => `Saldo caratteri ${p} per cento`,
     balkenMonat: (p: number) => `Quota mensile ${p} per cento`,
+    docuflatAktiv: "Document-Flat attivo",
+    docuflat: (n: string) => `Document-Flat (questo ordine): ${n} caratteri`,
     flatrate: "Tariffa flat",
     guthabenNav: "Saldo",
     guthabenStand: (n: string) => `${n} caratteri`,
@@ -152,6 +166,8 @@ export const TEXT = {
     erneuert: (d: string) => `, wordt vernieuwd op ${d}`,
     balkenStand: (p: number) => `Tekensaldo ${p} procent`,
     balkenMonat: (p: number) => `Maandbudget ${p} procent`,
+    docuflatAktiv: "Document-Flat actief",
+    docuflat: (n: string) => `Document-Flat (deze opdracht): ${n} tekens`,
     flatrate: "Vast tarief",
     guthabenNav: "Saldo",
     guthabenStand: (n: string) => `${n} tekens`,
@@ -170,6 +186,8 @@ export const TEXT = {
     erneuert: (d: string) => `, renova-se em ${d}`,
     balkenStand: (p: number) => `Saldo de caracteres ${p} por cento`,
     balkenMonat: (p: number) => `Quota mensal ${p} por cento`,
+    docuflatAktiv: "Document-Flat ativo",
+    docuflat: (n: string) => `Document-Flat (este pedido): ${n} caracteres`,
     flatrate: "Tarifa plana",
     guthabenNav: "Saldo",
     guthabenStand: (n: string) => `${n} caracteres`,
@@ -301,6 +319,9 @@ export function readKontoStand(data: unknown): KontoStand {
   if (basiskorrekturGesamt !== undefined) stand.basiskorrekturGesamt = basiskorrekturGesamt;
   const zeichenGesamt = zahl(zeichen?.["gesamt"]) ?? zahl(d["gesamt_zeichen"]) ?? zahl(d["zeichen_gesamt"]) ?? zahl(d["zeichenGesamt"]);
   if (zeichenGesamt !== undefined) stand.zeichenGesamt = zeichenGesamt;
+  if (zeichen?.["hat_docuflat"] === true || d["hat_docuflat"] === true) stand.hatDocuflat = true;
+  const docuflat = zahl(zeichen?.["docuflat"]) ?? zahl(d["docuflat_zeichen"]);
+  if (docuflat !== undefined) stand.docuflatZeichen = docuflat;
   const tarif = readKontoTarif(data);
   if (tarif) stand.tarif = tarif;
   return stand;
@@ -339,6 +360,15 @@ export function tankTooltip(t: Tarif, sprache: KontoSprache = "de"): string | nu
   return s + erneuerung;
 }
 
+export function hatDocuflat(stand: KontoStand): boolean {
+  return Boolean(stand.hatDocuflat);
+}
+
+function docuflatZeile(stand: KontoStand, sprache: KontoSprache): string | null {
+  if (!hatDocuflat(stand)) return null;
+  return TEXT[sprache].docuflat(fmtZeichen(stand.docuflatZeichen ?? 0, sprache));
+}
+
 function paketZeile(stand: KontoStand, sprache: KontoSprache): string | null {
   if (!stand.paketZeichen || stand.paketZeichen <= 0) return null;
   return TEXT[sprache].paket(fmtZeichen(stand.paketZeichen, sprache));
@@ -360,7 +390,7 @@ function tarifZeile(stand: KontoStand, sprache: KontoSprache): string | null {
 }
 
 export function kontoTankTooltip(stand: KontoStand, sprache: KontoSprache = "de"): string | null {
-  const parts = [tarifZeile(stand, sprache), paketZeile(stand, sprache), basiskorrekturZeile(stand, sprache)].filter(
+  const parts = [docuflatZeile(stand, sprache), tarifZeile(stand, sprache), paketZeile(stand, sprache), basiskorrekturZeile(stand, sprache)].filter(
     (x): x is string => Boolean(x),
   );
   return parts.length ? parts.join("\n") : null;
@@ -424,13 +454,16 @@ export function kontoTankView(stand: KontoStand, status: TankStatus = "werte", s
   }
 
   const verfuegbar = verfuegbarZeichen(stand);
+  // Subscription plan name wins; otherwise a short one-line Document-Flat label (breakdown lives in the tooltip).
   const title = hatAktivenTarif(stand)
-    ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : tx.keinTarif)
-    : tx.keinTarif;
+    ? stand.tarif?.name ?? (stand.hasFlatrate ? tx.flatrate : hatDocuflat(stand) ? tx.docuflatAktiv : tx.keinTarif)
+    : hatDocuflat(stand)
+      ? tx.docuflatAktiv
+      : tx.keinTarif;
   const standKurz = tx.guthabenStand(fmtZeichen(verfuegbar, sprache));
   const gauge = balken(stand);
   const tooltip =
-    kontoTankTooltip(stand, sprache) ?? (hatAktivenTarif(stand) ? tx.tarifZeichen : tx.keinTarif);
+    kontoTankTooltip(stand, sprache) ?? (hatAktivenTarif(stand) || hatDocuflat(stand) ? tx.tarifZeichen : tx.keinTarif);
 
   return {
     title,
@@ -442,7 +475,9 @@ export function kontoTankView(stand: KontoStand, status: TankStatus = "werte", s
     barHidden: gauge.hidden,
     barLabel:
       gauge.hidden || gauge.percent === null
-        ? tx.keinTarif
+        ? hatDocuflat(stand)
+          ? tx.docuflatAktiv
+          : tx.keinTarif
         : gauge.monat
           ? tx.balkenMonat(gauge.percent)
           : tx.balkenStand(gauge.percent),

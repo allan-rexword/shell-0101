@@ -239,3 +239,70 @@ describe("konto tank without a plan", () => {
     expect(guthabenStandKurz(stand, "werte")).not.toMatch(/unbegrenzt/i);
   });
 });
+
+
+describe("konto tank with an active Document-Flat (order context)", () => {
+  const session = {
+    logged_in: true,
+    tarif: null,
+    paket_zeichen: 2_494_579,
+    docuflat_zeichen: 17_969_598,
+    gesamt_zeichen: 20_464_177,
+    basiskorrektur_verfuegbar: 10_000_000,
+    basiskorrektur_gesamt: 10_000_000,
+    zeichen: { gesamt: 20_464_177, docuflat: 17_969_598, tarif: 0, paket: 2_494_579, hat_docuflat: true, unlesbar: false },
+  };
+
+  it("reads hat_docuflat and docuflat into the stand", () => {
+    const stand = readKontoStand(session);
+    expect(stand.hatDocuflat).toBe(true);
+    expect(stand.docuflatZeichen).toBe(17_969_598);
+  });
+
+  it("shows a short one-line title and the breakdown in the tooltip (no plan)", () => {
+    const stand = readKontoStand(session);
+    const view = kontoTankView(stand, "werte", "de");
+    expect(view.title).toBe("Document-Flat aktiv");
+    expect(view.title.length).toBeLessThanOrEqual(22);
+    expect(view.stand).toBe(fmtZeichen(20_464_177, "de") + " Zeichen");
+    const lines = view.tooltip.split("\n");
+    expect(lines[0]).toBe("Document-Flat (dieser Auftrag): " + fmtZeichen(17_969_598, "de") + " Zeichen");
+    expect(lines[1]).toBe(fmtZeichen(2_494_579, "de") + " Paketzeichen (verfallen nie)");
+    expect(view.tooltip).not.toContain("Kein aktiver Tarif");
+  });
+
+  it("omits the package line when there are no package characters", () => {
+    const stand = readKontoStand({ ...session, paket_zeichen: 0, zeichen: { ...session.zeichen, paket: 0 } });
+    expect(kontoTankTooltip(stand, "de")).not.toContain("Paketzeichen");
+  });
+
+  it("keeps the subscription plan title and adds the Document-Flat to the tooltip", () => {
+    const stand = readKontoStand({
+      ...session,
+      tarif: { name: "Profi", zeichen_gesamt: 50_000, zeichen_uebrig: 2_000 },
+    });
+    const view = kontoTankView(stand, "werte", "de");
+    expect(view.title).toBe("Profi");
+    expect(view.tooltip.split("\n")[0]).toContain("Document-Flat (dieser Auftrag)");
+    expect(view.tooltip).toContain("2.000 von 50.000 Zeichen übrig");
+  });
+
+  it("keeps Kein aktiver Tarif without plan and without Document-Flat", () => {
+    const stand = readKontoStand({ logged_in: true, paket_zeichen: 40_000, zeichen: { gesamt: 40_000, docuflat: 0, hat_docuflat: false, paket: 40_000 } });
+    expect(stand.hatDocuflat).toBeUndefined();
+    expect(kontoTankView(stand, "werte", "de").title).toBe("Kein aktiver Tarif");
+    expect(kontoTankTooltip(stand, "de")).not.toContain("Document-Flat");
+  });
+
+  it("has short, localized titles and tooltip lines in all 7 languages", () => {
+    const stand = readKontoStand(session);
+    for (const lang of ["de", "en", "fr", "es", "it", "nl", "pt"] as const) {
+      const view = kontoTankView(stand, "werte", lang);
+      expect(view.title).toMatch(/^Document[- ]Flat \S+$/);
+      expect(view.title.length).toBeLessThanOrEqual(22);
+      expect(view.tooltip.split("\n")[0]).toContain(fmtZeichen(17_969_598, lang));
+    }
+    expect(kontoTankView(stand, "werte", "en").title).toBe("Document Flat active");
+  });
+});
+

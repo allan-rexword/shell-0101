@@ -14,13 +14,13 @@ function docWithLinks(hrefs: string[]): Document {
 describe("support menu slot", () => {
   it("derives the loader URL from the shared /theme/v1/ stylesheet", () => {
     expect(supportLoaderUrl(docWithLinks(["https://fonts.example/css", "https://app.example/theme/v1/brand-theme-v1.css"]))).toBe(
-      "https://app.example/theme/v1/shell-support.js",
+      "https://app.example/theme/v1/shell-support.js?v=20261225-auth2",
     );
   });
 
   it("keeps the origin of a stage theme stylesheet", () => {
     expect(supportLoaderUrl(docWithLinks(["https://stage.example/theme/v1/brand-theme-v1.css?v=2"]))).toBe(
-      "https://stage.example/theme/v1/shell-support.js",
+      "https://stage.example/theme/v1/shell-support.js?v=20261225-auth2",
     );
   });
 

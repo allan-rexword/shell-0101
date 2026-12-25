@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.4
+
+- Support-Loader wird mit `?v=20261225-auth2` geladen, damit Browser und CDN nicht die ein Jahr gecachte alte `shell-support.js` weiterverwenden.
+
 ## 1.3.3
 
 - Hauptmenü: Mount-Points für den Support-Button (`[data-shell-support-slot="desktop"]` am Ende der Desktop-Navigation, `[data-shell-support-slot="mobile"]` in der mobilen Kopfzeile links neben dem Hamburger). Das Paket lädt `shell-support.js` aus dem Verzeichnis des bereits eingebundenen gemeinsamen `/theme/v1/`-Stylesheets; ohne dieses Stylesheet bleiben die Mount-Points leer und unsichtbar. Keine Host-Änderung nötig.

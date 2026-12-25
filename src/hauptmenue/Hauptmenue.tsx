@@ -1,5 +1,6 @@
 import { shellTexte } from "../i18n/shell-texte";
 import { type ReactNode } from "react";
+import { SupportSlot, useSupportLoader } from "./support-slot";
 import { Menu } from "lucide-react";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
@@ -92,6 +93,7 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
   const includeBrand = props.includeBrand ?? true;
   const apps = props.apps ?? cfg?.apps;
   const neuesManuskript = props.neuesManuskript ?? { mode: "organizer" as const, returnHref: "" };
+  useSupportLoader();
 
   // SM-152: href carries the current UI language too (middle-click / new tab), not only the window.open path.
   const spracheHome = typeof sprache === "string" ? sprache : undefined;
@@ -155,8 +157,10 @@ export function Hauptmenue(props: HauptmenueProps = {}) {
           onKaufHref={onKaufHref}
           apps={apps}
         />
+        <SupportSlot platz="desktop" />
         </div>
       </nav>
+      <SupportSlot platz="mobile" />
       <Sheet>
         <SheetTrigger className="sh-nav-toggle" aria-label={texte.menu} data-nav-toggle="">
           <Menu className="size-5" aria-hidden="true" />

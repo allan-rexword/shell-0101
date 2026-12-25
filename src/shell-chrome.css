@@ -90,3 +90,27 @@ nav.sh-nav-desktop > :not([data-sh-own]) {
 .sh-nav-sheet nav button {
   text-align: start;
 }
+
+/* Support mount points: filled at runtime by the shared support widget loader.
+   Desktop slot sits at the end of the desktop nav; the mobile slot sits in the
+   header bar left of the hamburger (outside the drawer, so the dialog survives
+   closing the drawer). Empty slots take no space. */
+span.sh-support-slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+span.sh-support-slot:empty {
+  display: none;
+}
+span.sh-support-slot[data-shell-support-slot="mobile"] {
+  margin-left: auto;
+}
+span.sh-support-slot[data-shell-support-slot="mobile"] + button.sh-nav-toggle {
+  margin-left: 0.25rem;
+}
+@media (min-width: 64rem) {
+  span.sh-support-slot[data-shell-support-slot="mobile"] {
+    display: none;
+  }
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3
+
+- Hauptmenü: Mount-Points für den Support-Button (`[data-shell-support-slot="desktop"]` am Ende der Desktop-Navigation, `[data-shell-support-slot="mobile"]` in der mobilen Kopfzeile links neben dem Hamburger). Das Paket lädt `shell-support.js` aus dem Verzeichnis des bereits eingebundenen gemeinsamen `/theme/v1/`-Stylesheets; ohne dieses Stylesheet bleiben die Mount-Points leer und unsichtbar. Keine Host-Änderung nötig.
+
 ## 1.3.2
 
 - Konto-Menü: aktive Document-Flat des offenen Auftrags (`zeichen.hat_docuflat`, `zeichen.docuflat` aus `/session?auftrag=`) wird erkannt. Titel ohne Abo-Tarif kurz und einzeilig „Document-Flat aktiv“ (7 Sprachen) statt „Kein aktiver Tarif“.

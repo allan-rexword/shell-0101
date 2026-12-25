@@ -1692,6 +1692,38 @@ function AppGruppe({
     })
   ] });
 }
+var SUPPORT_LOADER_FILE = "shell-support.js";
+var SUPPORT_LOADER_ATTR = "data-shell-support-loader";
+function supportLoaderUrl(doc) {
+  const links = Array.from(doc.querySelectorAll('link[rel~="stylesheet"][href]'));
+  for (const link of links) {
+    let url;
+    try {
+      url = new URL(link.href, doc.baseURI);
+    } catch {
+      continue;
+    }
+    if (!/\/theme\/v1\/[^/]+$/.test(url.pathname)) continue;
+    return new URL(SUPPORT_LOADER_FILE, url).href;
+  }
+  return null;
+}
+function useSupportLoader() {
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (document.querySelector(`script[${SUPPORT_LOADER_ATTR}]`)) return;
+    const src = supportLoaderUrl(document);
+    if (!src) return;
+    const script = document.createElement("script");
+    script.src = src;
+    script.defer = true;
+    script.setAttribute(SUPPORT_LOADER_ATTR, "");
+    document.head.appendChild(script);
+  }, []);
+}
+function SupportSlot({ platz }) {
+  return /* @__PURE__ */ jsx("span", { className: "sh-support-slot", "data-shell-support-slot": platz, "data-sh-support": "" });
+}
 var buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-transform duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg:not([data-app-icon])]:size-4 [&_svg]:shrink-0",
   {
@@ -1959,6 +1991,7 @@ function Hauptmenue(props = {}) {
   const includeBrand = props.includeBrand ?? true;
   const apps = props.apps ?? cfg?.apps;
   const neuesManuskript = props.neuesManuskript ?? { mode: "organizer", returnHref: "" };
+  useSupportLoader();
   const spracheHome = typeof sprache === "string" ? sprache : void 0;
   const home = homepageUrl({ ...urls, homepage: urls.homepage ?? cfg?.urls.homepage }, spracheHome);
   const frischHome = (el) => {
@@ -1986,34 +2019,38 @@ function Hauptmenue(props = {}) {
         ]
       }
     ) : null,
-    /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMain, "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsx("div", { "data-sh-own": "", style: { display: "contents" }, children: /* @__PURE__ */ jsx(
-      NavEintraege,
-      {
-        aktuelleApp,
-        auth,
-        kontext,
-        urls: { ...urls, apps },
-        Link,
-        hostLink,
-        neuesManuskript,
-        onFahrplan,
-        fahrplanSichtbar,
-        appWechselnSichtbar,
-        organizerHref,
-        kontoHref,
-        shopHref,
-        loginHref,
-        preiseHref,
-        tarif,
-        konto,
-        tankStatus,
-        sprache,
-        sprachwahl: props.sprachwahl,
-        onLogout,
-        onKaufHref,
-        apps
-      }
-    ) }) }),
+    /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMain, "data-nav-desktop": "", className: "sh-nav-desktop", children: /* @__PURE__ */ jsxs("div", { "data-sh-own": "", style: { display: "contents" }, children: [
+      /* @__PURE__ */ jsx(
+        NavEintraege,
+        {
+          aktuelleApp,
+          auth,
+          kontext,
+          urls: { ...urls, apps },
+          Link,
+          hostLink,
+          neuesManuskript,
+          onFahrplan,
+          fahrplanSichtbar,
+          appWechselnSichtbar,
+          organizerHref,
+          kontoHref,
+          shopHref,
+          loginHref,
+          preiseHref,
+          tarif,
+          konto,
+          tankStatus,
+          sprache,
+          sprachwahl: props.sprachwahl,
+          onLogout,
+          onKaufHref,
+          apps
+        }
+      ),
+      /* @__PURE__ */ jsx(SupportSlot, { platz: "desktop" })
+    ] }) }),
+    /* @__PURE__ */ jsx(SupportSlot, { platz: "mobile" }),
     /* @__PURE__ */ jsxs(Sheet, { children: [
       /* @__PURE__ */ jsx(SheetTrigger, { className: "sh-nav-toggle", "aria-label": texte.menu, "data-nav-toggle": "", children: /* @__PURE__ */ jsx(Menu, { className: "size-5", "aria-hidden": "true" }) }),
       /* @__PURE__ */ jsx(SheetContent, { side: "right", closeLabel: texte.close, className: "sh-nav-sheet flex flex-col gap-4 overflow-y-auto", "data-nav-sheet": "", children: /* @__PURE__ */ jsx("nav", { "aria-label": texte.navMobile, className: "flex flex-col items-stretch gap-3 pt-8", children: /* @__PURE__ */ jsx(

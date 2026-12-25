@@ -1693,6 +1693,7 @@ function AppGruppe({
   ] });
 }
 var SUPPORT_LOADER_FILE = "shell-support.js";
+var SUPPORT_LOADER_VERSION = "20261225-auth2";
 var SUPPORT_LOADER_ATTR = "data-shell-support-loader";
 function supportLoaderUrl(doc) {
   const links = Array.from(doc.querySelectorAll('link[rel~="stylesheet"][href]'));
@@ -1704,7 +1705,9 @@ function supportLoaderUrl(doc) {
       continue;
     }
     if (!/\/theme\/v1\/[^/]+$/.test(url.pathname)) continue;
-    return new URL(SUPPORT_LOADER_FILE, url).href;
+    const loader = new URL(SUPPORT_LOADER_FILE, url);
+    loader.searchParams.set("v", SUPPORT_LOADER_VERSION);
+    return loader.href;
   }
   return null;
 }

@@ -10,6 +10,7 @@ import { useEffect } from "react";
  * is loaded and the mount points stay empty (and invisible).
  */
 export const SUPPORT_LOADER_FILE = "shell-support.js";
+export const SUPPORT_LOADER_VERSION = "20261225-auth2";
 export const SUPPORT_LOADER_ATTR = "data-shell-support-loader";
 
 export function supportLoaderUrl(doc: Document): string | null {
@@ -22,7 +23,9 @@ export function supportLoaderUrl(doc: Document): string | null {
       continue;
     }
     if (!/\/theme\/v1\/[^/]+$/.test(url.pathname)) continue;
-    return new URL(SUPPORT_LOADER_FILE, url).href;
+    const loader = new URL(SUPPORT_LOADER_FILE, url);
+    loader.searchParams.set("v", SUPPORT_LOADER_VERSION);
+    return loader.href;
   }
   return null;
 }

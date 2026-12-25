@@ -6,7 +6,7 @@ import { supportLoaderUrl } from "./support-slot";
 function docWithLinks(hrefs: string[]): Document {
   const links = hrefs.map((href) => ({ href }));
   return {
-    baseURI: "https://textbuddy.example/intern",
+    baseURI: "https://editor.example/intern",
     querySelectorAll: () => links,
   } as unknown as Document;
 }
